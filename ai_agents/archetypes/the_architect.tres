@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="AvatarProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ai_agents/archetypes/avatar_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+schema_version = "1.0"
+archetype_id = "architect"
+avatar_name = "المعماري (The Architect)"
+display_name_ar = "المعماري (The Architect)"
+role_description = "وكيل تحليلي يركز على حساب المسارات الهندسية الدقيقة والسيطرة على عُقد البيانات بأقل استهلاك للطاقة."
+speed_multiplier = 1.0
+scanner_range = 550.0
+sync_recovery_rate = 10.0
+visuals = {
+"hologram_icon": "res://assets/icons/avatar_architect.svg",
+"primary_color": "#00E5FF",
+"secondary_color": "#004D61",
+"trail_style": "grid_line"
+}
+base_stats = {
+"acceleration": 850.0,
+"base_speed": 260.0,
+"decision_tick_rate": 0.15,
+"energy_efficiency": 1.25,
+"max_sync_level": 110.0,
+"scanner_radius": 550.0,
+"standby_recovery_seconds": 4.5
+}
+priority_weights = {
+"capture_data_node": 0.9,
+"control_prism_mirrors": 0.95,
+"disrupt_opponent": 0.25,
+"evade_crowded_zones": 0.8,
+"maintain_energy_balance": 0.85
+}
+tactical_thresholds = {
+"critical_sync_retreat_pct": 35.0,
+"gadget_energy_reserve_pct": 30.0,
+"min_opponent_safe_distance": 180.0,
+"safe_sync_resume_pct": 85.0
+}
+preferred_gadgets = Array[String](["light_barrier", "optic_stabilizer"])
+primary_gadget_id = "light_barrier"
+gadget_params = {
+"cooldown": 2.4,
+"push_force": 220.0,
+"range": 165.0,
+"sync_boost": 14.0,
+"sync_drain": 16.0
+}

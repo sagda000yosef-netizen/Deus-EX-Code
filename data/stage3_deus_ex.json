@@ -1,0 +1,110 @@
+{
+  "arena": {
+    "width": 1600,
+    "height": 648,
+    "walk_rect": { "x": 70, "y": 315, "w": 1460, "h": 225 },
+    "chip_spawn": { "x": 680, "y": 430 },
+    "deus_ex_room": { "x": 1270, "y": 310, "w": 280, "h": 240 },
+    "terminal_pos": { "x": 1440, "y": 425 },
+    "plant_duration_sec": 3.0,
+    "match_duration_sec": 120
+  },
+  "weapons": {
+    "rubber_rounds": {
+      "label_ar": "طلقات مطاطية",
+      "sync_drain": 14.0,
+      "cooldown": 0.42,
+      "range": 520.0,
+      "speed": 760.0,
+      "knockback": 130.0,
+      "slow_factor": 1.0,
+      "slow_duration": 0.0
+    },
+    "stun_blade": {
+      "label_ar": "سيف الإغماء",
+      "sync_drain": 26.0,
+      "cooldown": 0.68,
+      "range": 96.0,
+      "knockback": 240.0,
+      "slow_factor": 0.75,
+      "slow_duration": 1.0
+    },
+    "stun_dagger": {
+      "label_ar": "خنجر التشويش",
+      "sync_drain": 18.0,
+      "cooldown": 0.34,
+      "range": 70.0,
+      "knockback": 95.0,
+      "slow_factor": 0.58,
+      "slow_duration": 1.5
+    },
+    "stun_grenade": {
+      "label_ar": "قنبلة الإغماء",
+      "sync_drain": 32.0,
+      "cooldown": 4.2,
+      "range": 380.0,
+      "blast_radius": 140.0,
+      "knockback": 220.0,
+      "slow_factor": 0.48,
+      "slow_duration": 2.5
+    }
+  },
+  "units": {
+    "player_nr07": {
+      "name": "نورا فينس (NR-07)",
+      "max_sync": 100.0,
+      "base_speed": 255.0,
+      "standby_seconds": 5.0
+    },
+    "rival_arc9": {
+      "name": "كينجي رايدن (ARC-9)",
+      "max_sync": 110.0,
+      "base_speed": 225.0,
+      "standby_seconds": 5.0
+    },
+    "rival_drone": {
+      "name": "درون الحراسة (DRN-Q02)",
+      "max_sync": 65.0,
+      "base_speed": 245.0,
+      "standby_seconds": 5.0
+    }
+  },
+  "rival_scenarios": [
+    {
+      "id": "AMBUSH_BLITZ",
+      "title_ar": "كمين السيوف الخاطف",
+      "preferred_weapons": ["stun_blade", "stun_dagger", "stun_grenade"],
+      "aggression": 0.95,
+      "guard_bias": 0.25,
+      "intercept_chip": false,
+      "deploy_barrier": false
+    },
+    {
+      "id": "SUPPRESSION_BARRAGE",
+      "title_ar": "تغطية بالطلقات المطاطية والقنابل",
+      "preferred_weapons": ["rubber_rounds", "stun_grenade", "stun_blade"],
+      "aggression": 0.60,
+      "guard_bias": 0.75,
+      "intercept_chip": false,
+      "deploy_barrier": false
+    },
+    {
+      "id": "CHIP_HEIST_COUNTER",
+      "title_ar": "سباق اعتراض شريحة الفيروس",
+      "preferred_weapons": ["stun_dagger", "rubber_rounds", "stun_grenade"],
+      "aggression": 0.85,
+      "guard_bias": 0.35,
+      "intercept_chip": true,
+      "deploy_barrier": false
+    },
+    {
+      "id": "DEUS_EX_LOCKDOWN",
+      "title_ar": "إغلاق طوارئ غرفة Deus EX",
+      "preferred_weapons": ["stun_grenade", "stun_blade", "rubber_rounds"],
+      "aggression": 0.90,
+      "guard_bias": 0.95,
+      "intercept_chip": false,
+      "deploy_barrier": true
+    }
+  ]
+}

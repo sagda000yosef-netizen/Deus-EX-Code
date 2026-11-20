@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://barracks.gd" id="1_barracks"]
+[ext_resource type="PackedScene" path="res://health_bar.tscn" id="2_health_bar"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_building"]
+size = Vector2(100, 80)
+
+[node name="Building" type="StaticBody2D" groups=["buildings", "navigation_obstacles"]]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_barracks")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_building")
+
+[node name="HealthBar" parent="." instance=ExtResource("2_health_bar")]
+position = Vector2(0, -48)

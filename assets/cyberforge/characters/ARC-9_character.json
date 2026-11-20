@@ -1,0 +1,28 @@
+{
+  "schema": "cyberforge-character-1.0",
+  "exportedAt": "2026-11-19T20:00:51.527Z",
+  "character": {
+    "id": "starter-char-samurai",
+    "name": "كينجي رايدن",
+    "callsign": "ARC-9",
+    "archetype": "samurai",
+    "viewMode": "character",
+    "skinTone": "carbon",
+    "hairStyle": "carbon_helmet",
+    "visorStyle": "samurai_slit",
+    "implantStyle": "jaw_plate",
+    "outfitStyle": "samurai_plates",
+    "cyberLimbs": "dual_chrome",
+    "handWeapon": "plasma_katana",
+    "armorColor": "#18181B",
+    "accentColor": "#F59E0B",
+    "hairColor": "#111827",
+    "backdrop": "city_night",
+    "stats": {
+      "health": 88,
+      "attack": 94,
+      "hacking": 52,
+      "mobility": 90
+    }
+  }
+}

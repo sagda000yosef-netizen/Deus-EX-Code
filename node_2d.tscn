@@ -1,0 +1,106 @@
+[gd_scene format=3 uid="uid://b0m5w6bw6vqv8"]
+
+[ext_resource type="Script" uid="uid://bhnhwjr6a2f44" path="res://core/broadcast_camera2d.gd" id="1_wtcfe"]
+[ext_resource type="Script" uid="uid://47ci5j6c3nt" path="res://selection_box.gd" id="2_0e48y"]
+[ext_resource type="PackedScene" path="res://unit.tscn" id="3_unit"]
+[ext_resource type="Script" uid="uid://bw6jtnggeyu1m" path="res://world_navigation.gd" id="5_navigation"]
+[ext_resource type="PackedScene" path="res://building.tscn" id="6_building"]
+[ext_resource type="Script" uid="uid://ddtiyj5ih5drv" path="res://game_manager.gd" id="7_game_manager"]
+[ext_resource type="PackedScene" path="res://resource_node.tscn" id="8_resource"]
+[ext_resource type="Script" uid="uid://crh2nh8i2qqdk" path="res://landscape_tile_generator.gd" id="9_landscape"]
+[ext_resource type="PackedScene" path="res://cave.tscn" id="10_cave"]
+
+[node name="World" type="Node2D" unique_id=1572017174]
+y_sort_enabled = true
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1457248288]
+position = Vector2(0, 620)
+script = ExtResource("1_wtcfe")
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=1519091426]
+script = ExtResource("5_navigation")
+
+[node name="selection_box" type="Node2D" parent="." unique_id=1057359391]
+z_index = 20
+script = ExtResource("2_0e48y")
+
+[node name="Terrain" type="Node2D" parent="." unique_id=1808288815]
+z_index = -10
+script = ExtResource("9_landscape")
+tile_indices = PackedInt32Array()
+
+[node name="PlayerUnit" parent="." unique_id=1377593992 instance=ExtResource("3_unit")]
+position = Vector2(-198, 561)
+unit_color = Color(1, 0.41568628, 1, 1)
+
+[node name="EnemyUnit" parent="." unique_id=2027163605 instance=ExtResource("3_unit")]
+position = Vector2(198, 759)
+unit_color = Color(0.44705883, 1, 1, 1)
+vehicle_type = "Police"
+team_id = 2
+
+[node name="CivilianCar1" parent="." unique_id=2101001001 instance=ExtResource("3_unit")]
+position = Vector2(-462, 429)
+combat_enabled = false
+unit_color = Color(0.35, 0.35, 0.42, 1)
+vehicle_type = "Civilian Sedan"
+auto_patrol = true
+patrol_waypoints = PackedVector2Array(462, 891, -528, 396)
+patrol_move_duration = 2.4
+speed = 150.0
+
+[node name="CivilianCar2" parent="." unique_id=2101001002 instance=ExtResource("3_unit")]
+position = Vector2(396, 462)
+combat_enabled = false
+unit_color = Color(0.35, 0.35, 0.42, 1)
+vehicle_type = "Civilian Sedan"
+auto_patrol = true
+patrol_waypoints = PackedVector2Array(-462, 891, 528, 396)
+patrol_move_duration = 2.0
+patrol_stop_duration = 1.6
+speed = 145.0
+
+[node name="Taxi1" parent="." unique_id=2101001003 instance=ExtResource("3_unit")]
+position = Vector2(-132, 594)
+combat_enabled = false
+unit_color = Color(1, 0.84, 0.2, 1)
+vehicle_type = "Taxi"
+auto_patrol = true
+patrol_waypoints = PackedVector2Array(0, 660, 462, 429, 0, 660, -462, 429)
+patrol_stop_duration = 1.4
+speed = 165.0
+
+[node name="Taxi2" parent="." unique_id=2101001004 instance=ExtResource("3_unit")]
+position = Vector2(-198, 759)
+combat_enabled = false
+unit_color = Color(1, 0.84, 0.2, 1)
+vehicle_type = "Taxi"
+auto_patrol = true
+patrol_waypoints = PackedVector2Array(462, 429, -462, 891)
+patrol_move_duration = 1.8
+patrol_stop_duration = 1.3
+speed = 160.0
+
+[node name="Taxi3" parent="." unique_id=2101001005 instance=ExtResource("3_unit")]
+position = Vector2(330, 825)
+combat_enabled = false
+unit_color = Color(1, 0.84, 0.2, 1)
+vehicle_type = "Taxi"
+auto_patrol = true
+patrol_waypoints = PackedVector2Array(0, 660, -396, 858, 0, 660, 528, 924)
+patrol_move_duration = 2.5
+speed = 155.0
+
+[node name="ResourceNode" parent="." unique_id=1261876075 instance=ExtResource("8_resource")]
+position = Vector2(0, 462)
+
+[node name="Cave" parent="." unique_id=1058300860 instance=ExtResource("10_cave")]
+position = Vector2(330, 759)
+
+[node name="GameManager" type="Node2D" parent="." unique_id=2049605558 groups=["game_manager"]]
+script = ExtResource("7_game_manager")
+unit_scene = ExtResource("3_unit")
+building_scenes = Array[PackedScene]([ExtResource("6_building"), ExtResource("6_building"), ExtResource("6_building")])
+test_vehicle_scene = ExtResource("3_unit")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=2003610359]

@@ -1,0 +1,5 @@
+{
+  "api_key": "YOUR_FIREBASE_WEB_API_KEY",
+  "project_id": "YOUR_FIREBASE_PROJECT_ID",
+  "database_url": "https://YOUR_FIREBASE_PROJECT_ID-default-rtdb.firebaseio.com"
+}

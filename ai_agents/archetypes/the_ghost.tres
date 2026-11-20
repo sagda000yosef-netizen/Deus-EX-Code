@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="AvatarProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ai_agents/archetypes/avatar_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+schema_version = "1.0"
+archetype_id = "ghost"
+avatar_name = "الطيف الشبكي (The Ghost)"
+display_name_ar = "الطيف الشبكي (The Ghost)"
+role_description = "وكيل سريع البديهة يعتمد على المناورة الحركية، خطف النقاط السريعة، وتفادي موجات التشويش."
+speed_multiplier = 1.3077
+scanner_range = 450.0
+sync_recovery_rate = 8.0
+visuals = {
+"hologram_icon": "res://assets/icons/avatar_ghost.svg",
+"primary_color": "#B388FF",
+"secondary_color": "#311B92",
+"trail_style": "digital_pulse"
+}
+base_stats = {
+"acceleration": 1200.0,
+"base_speed": 340.0,
+"decision_tick_rate": 0.1,
+"energy_efficiency": 1.0,
+"max_sync_level": 90.0,
+"scanner_radius": 450.0,
+"standby_recovery_seconds": 3.5
+}
+priority_weights = {
+"capture_data_node": 0.95,
+"control_prism_mirrors": 0.6,
+"disrupt_opponent": 0.7,
+"evade_crowded_zones": 0.9,
+"maintain_energy_balance": 0.5
+}
+tactical_thresholds = {
+"critical_sync_retreat_pct": 25.0,
+"gadget_energy_reserve_pct": 15.0,
+"min_opponent_safe_distance": 240.0,
+"safe_sync_resume_pct": 70.0
+}
+preferred_gadgets = Array[String](["logic_scramble", "phase_dash"])
+primary_gadget_id = "logic_scramble"
+gadget_params = {
+"cooldown": 2.0,
+"push_force": 180.0,
+"range": 150.0,
+"sync_boost": 12.0,
+"sync_drain": 15.0
+}

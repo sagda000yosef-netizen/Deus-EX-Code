@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="AvatarProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ai_agents/archetypes/avatar_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+schema_version = "1.0"
+archetype_id = "dynamo"
+avatar_name = "الدينامو الحركي (The Dynamo)"
+display_name_ar = "الدينامو الحركي (The Dynamo)"
+role_description = "وكيل دفاعي قوي يتمركز في منصات الطاقة ويدفع المنافسين خارج مناطق التسجيل بشعاع الدفع غير الضار."
+speed_multiplier = 0.8462
+scanner_range = 400.0
+sync_recovery_rate = 7.2
+visuals = {
+"hologram_icon": "res://assets/icons/avatar_dynamo.svg",
+"primary_color": "#FFD740",
+"secondary_color": "#FF6F00",
+"trail_style": "heavy_wave"
+}
+base_stats = {
+"acceleration": 650.0,
+"base_speed": 220.0,
+"decision_tick_rate": 0.25,
+"energy_efficiency": 0.9,
+"max_sync_level": 140.0,
+"scanner_radius": 400.0,
+"standby_recovery_seconds": 5.0
+}
+priority_weights = {
+"capture_data_node": 0.65,
+"control_prism_mirrors": 0.5,
+"disrupt_opponent": 0.9,
+"evade_crowded_zones": 0.15,
+"maintain_energy_balance": 0.9
+}
+tactical_thresholds = {
+"critical_sync_retreat_pct": 20.0,
+"gadget_energy_reserve_pct": 20.0,
+"min_opponent_safe_distance": 90.0,
+"safe_sync_resume_pct": 65.0
+}
+preferred_gadgets = Array[String](["kinetic_beam", "sync_shield"])
+primary_gadget_id = "kinetic_beam"
+gadget_params = {
+"cooldown": 2.6,
+"push_force": 280.0,
+"range": 175.0,
+"sync_boost": 18.0,
+"sync_drain": 20.0
+}

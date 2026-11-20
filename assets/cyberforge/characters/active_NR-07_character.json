@@ -1,0 +1,28 @@
+{
+  "schema": "cyberforge-character-1.0",
+  "exportedAt": "2026-11-19T20:00:50.901Z",
+  "character": {
+    "id": "char-starter-1",
+    "name": "نورا فينس",
+    "callsign": "NR-07",
+    "archetype": "netrunner",
+    "viewMode": "character",
+    "skinTone": "warm",
+    "hairStyle": "cyber_bob",
+    "visorStyle": "tactical_visor",
+    "implantStyle": "temple_jack",
+    "outfitStyle": "tech_jacket",
+    "cyberLimbs": "left_chrome",
+    "handWeapon": "plasma_katana",
+    "armorColor": "#1E293B",
+    "accentColor": "#14B8A6",
+    "hairColor": "#111827",
+    "backdrop": "studio_dark",
+    "stats": {
+      "health": 78,
+      "attack": 82,
+      "hacking": 94,
+      "mobility": 86
+    }
+  }
+}
