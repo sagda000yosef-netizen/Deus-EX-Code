@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/weapon_data.gd" id="1_weapon_data"]
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_id = "kinetic_baton"
+display_name_ar = "عصا النبضة الحركية"
+fire_mode = "melee"
+sync_drain = 35.0
+cooldown = 0.35
+range_px = 100.0
+projectile_speed = 0.0
+knockback = 240.0
+auto_fire = false
+accent_color = Color(0, 0.941176, 1, 1)
+weapon_texture_path = ""
+fire_sfx_id = "kinetic_strike"
+impact_sfx_id = "sync_hit"
+equip_sfx_id = "weapon_switch"
+pitch_min = 0.93
+pitch_max = 1.08
+volume_offset_db = 0.0

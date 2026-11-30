@@ -1,0 +1,522 @@
+class_name RTSCombatUnit
+extends CharacterBody2D
+
+## وحدة قتال وحركة إيزومترية (CharacterBody2D) لنظام DEUS EX CODE.
+## - تدعم عرض Sprite2D حقيقي للأصول الشفافة في assets/processed/deus/ مع fallback نظيف.
+## - تتبع قواعد AGENTS.md: sync_level (0..100) + STANDBY 5 ثوانٍ + فصل كامل عن RTSCombatBrain.
+
+signal sync_changed(unit: Node2D, current_sync: float, max_sync: float)
+signal standby_changed(unit: Node2D, is_standby: bool)
+signal selection_changed(unit: Node2D, selected: bool)
+
+const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const SENTINEL_FRAMES_PATH: String = "res://data/animations/sentinel_sprite_frames.tres"
+
+@export var unit_data: Resource = null
+@export var faction_id: String = "deus"
+@export var sprite_path: String = ""
+@export var sprite_scale: float = 0.085
+@export var attack_range: float = 195.0
+@export var attack_disruption: float = 18.0
+@export var attack_cooldown: float = 0.95
+
+var sync_level: float = 100.0
+var max_sync: float = 100.0
+var standby_duration: float = 5.0
+var is_in_standby: bool = false
+var is_selected: bool = false
+var control_group_id: int = -1
+var permanent_neutralize_on_zero: bool = false
+
+var _standby_timer: float = 0.0
+var _desired_velocity: Vector2 = Vector2.ZERO
+var _facing: Vector2 = Vector2(1.0, 0.5).normalized()
+var _order_target: Vector2 = Vector2.ZERO
+var _has_order_target: bool = false
+var _beam_target_world: Vector2 = Vector2.ZERO
+var _beam_timer: float = 0.0
+var _beam_is_laser: bool = false
+var _recoil_offset: Vector2 = Vector2.ZERO
+var _muzzle_flash_timer: float = 0.0
+var _volley_counter: int = 0
+var _burst_shots_left: int = 0
+var _burst_timer: float = 0.0
+var _burst_target: Node2D = null
+var _sprite: Sprite2D = null
+var _anim_sprite: AnimatedSprite2D = null
+var _attack_anim_timer: float = 0.0
+var _hit_flash_timer: float = 0.0
+var _base_anim_scale: float = 0.30
+var _collision_shape: CollisionShape2D = null
+
+
+class TankShellFX:
+	extends Node2D
+
+	var target_node: Node2D = null
+	var target_pos: Vector2 = Vector2.ZERO
+	var speed: float = 560.0
+	var disruption: float = 32.0
+	var splash_radius: float = 48.0
+	var owner_faction: String = "deus"
+	var shell_color: Color = Color("#F59E0B")
+	var _vel_dir: Vector2 = Vector2.RIGHT
+	var _impacted: bool = false
+	var _blast_timer: float = 0.0
+
+	func _process(delta: float) -> void:
+		if _impacted:
+			_blast_timer -= delta
+			if _blast_timer <= 0.0:
+				queue_free()
+				return
+			queue_redraw()
+			return
+
+		if target_node != null and is_instance_valid(target_node):
+			target_pos = target_node.global_position + Vector2(0.0, -10.0)
+		var to_t: Vector2 = target_pos - global_position
+		var dist: float = to_t.length()
+		if dist > 0.01:
+			_vel_dir = to_t / dist
+		var step: float = speed * delta
+		if dist <= step + 8.0:
+			global_position = target_pos
+			_detonate()
+		else:
+			global_position += _vel_dir * step
+		queue_redraw()
+
+	func _detonate() -> void:
+		_impacted = true
+		_blast_timer = 0.24
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			var deck: Node = tree.get_first_node_in_group("rts_audio_deck")
+			if deck != null and deck.has_method("play_sfx_at"):
+				deck.call("play_sfx_at", "tank_impact", global_position)
+			var enemy_group: String = "faction_ares" if owner_faction == "deus" else "faction_deus"
+			for n: Node in tree.get_nodes_in_group(enemy_group):
+				if not (n is Node2D) or not is_instance_valid(n) or bool(n.get("is_in_standby")):
+					continue
+				var u := n as Node2D
+				var d: float = u.global_position.distance_to(global_position)
+				if u == target_node:
+					if u.has_method("apply_sync_disruption"):
+						u.call("apply_sync_disruption", disruption)
+				elif d <= splash_radius:
+					if u.has_method("apply_sync_disruption"):
+						u.call("apply_sync_disruption", disruption * 0.45)
+
+	func _draw() -> void:
+		if _impacted:
+			var t: float = 1.0 - clampf(_blast_timer / 0.24, 0.0, 1.0)
+			var r: float = lerpf(10.0, splash_radius, t)
+			var a: float = 1.0 - t
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 24, Color(shell_color.r, shell_color.g, shell_color.b, a * 0.85), 3.0)
+			draw_circle(Vector2.ZERO, r * 0.38, Color(1.0, 0.92, 0.65, a * 0.75))
+			return
+		draw_line(-_vel_dir * 16.0, _vel_dir * 6.0, Color(shell_color.r, shell_color.g, shell_color.b, 0.55), 5.0, true)
+		draw_circle(Vector2.ZERO, 4.2, shell_color)
+		draw_circle(Vector2.ZERO, 2.0, Color.WHITE)
+
+
+class PulseBoltFX:
+	extends Node2D
+
+	var target_node: Node2D = null
+	var target_pos: Vector2 = Vector2.ZERO
+	var speed: float = 720.0
+	var disruption: float = 7.0
+	var bolt_color: Color = Color("#00F0FF")
+	var _vel_dir: Vector2 = Vector2.RIGHT
+
+	func _process(delta: float) -> void:
+		if target_node != null and is_instance_valid(target_node):
+			target_pos = target_node.global_position + Vector2(0.0, -10.0)
+		var to_t: Vector2 = target_pos - global_position
+		var dist: float = to_t.length()
+		if dist > 0.01:
+			_vel_dir = to_t / dist
+		var step: float = speed * delta
+		if dist <= step + 8.0:
+			if target_node != null and is_instance_valid(target_node) and not bool(target_node.get("is_in_standby")):
+				if target_node.has_method("apply_sync_disruption"):
+					target_node.call("apply_sync_disruption", disruption)
+			queue_free()
+			return
+		global_position += _vel_dir * step
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_line(-_vel_dir * 14.0, _vel_dir * 5.0, bolt_color, 2.8, true)
+		draw_circle(Vector2.ZERO, 2.6, Color.WHITE)
+
+
+func _ready() -> void:
+	add_to_group("rts_units")
+	add_to_group("faction_" + faction_id)
+	collision_layer = 2
+	collision_mask = 1 | 2
+	if unit_data != null:
+		max_sync = float(unit_data.get("max_sync"))
+		standby_duration = float(unit_data.get("standby_duration"))
+		var u_class: String = str(unit_data.get("unit_class"))
+		if u_class == "medium_tank":
+			sprite_scale = 0.11
+			attack_range = 285.0
+			attack_disruption = 32.0
+			attack_cooldown = 1.35
+		elif u_class == "recon":
+			sprite_scale = 0.078
+			attack_range = 210.0
+			attack_disruption = 14.0
+			attack_cooldown = 0.78
+		else:
+			sprite_scale = 0.085
+			attack_range = 230.0
+			attack_disruption = 20.0
+			attack_cooldown = 0.88
+	sync_level = max_sync
+	_ensure_collider()
+	_setup_sprite()
+	queue_redraw()
+
+
+func _ensure_collider() -> void:
+	_collision_shape = CollisionShape2D.new()
+	_collision_shape.name = "CollisionShape2D"
+	var circle := CircleShape2D.new()
+	circle.radius = get_collision_radius()
+	_collision_shape.shape = circle
+	add_child(_collision_shape)
+
+
+func _get_sentinel_base_tint() -> Color:
+	return Color(1.0, 0.62, 0.56, 1.0) if max_sync > 110.0 else Color(1.0, 0.76, 0.76, 1.0)
+
+
+func _setup_sprite() -> void:
+	if sprite_path.is_empty():
+		if faction_id == "ares" and ResourceLoader.exists(SENTINEL_FRAMES_PATH):
+			var sf: SpriteFrames = load(SENTINEL_FRAMES_PATH) as SpriteFrames
+			if sf != null:
+				_anim_sprite = AnimatedSprite2D.new()
+				_anim_sprite.name = "SentinelAnimatedSprite"
+				_anim_sprite.sprite_frames = sf
+				_anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
+				_anim_sprite.scale = Vector2(_base_anim_scale, _base_anim_scale)
+				_anim_sprite.position = Vector2(0.0, -24.0)
+				_anim_sprite.modulate = _get_sentinel_base_tint()
+				_anim_sprite.play("idle")
+				add_child(_anim_sprite)
+		return
+	if not ResourceLoader.exists(sprite_path):
+		return
+	var tex: Texture2D = load(sprite_path) as Texture2D
+	if tex == null:
+		return
+	_sprite = Sprite2D.new()
+	_sprite.name = "UnitSprite"
+	_sprite.texture = tex
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_sprite.scale = Vector2(sprite_scale, sprite_scale)
+	_sprite.position = Vector2(0.0, -10.0)
+	add_child(_sprite)
+
+
+func get_unit_id() -> String:
+	return str(unit_data.get("unit_id")) if unit_data != null else "unit"
+
+
+func get_display_name_ar() -> String:
+	return str(unit_data.get("display_name_ar")) if unit_data != null else "وحدة"
+
+
+func get_unit_class() -> String:
+	return str(unit_data.get("unit_class")) if unit_data != null else "infantry_robot"
+
+
+func get_move_speed() -> float:
+	return float(unit_data.get("move_speed")) if unit_data != null else 170.0
+
+
+func get_acceleration() -> float:
+	return float(unit_data.get("acceleration")) if unit_data != null else 950.0
+
+
+func get_collision_radius() -> float:
+	return float(unit_data.get("collision_radius")) if unit_data != null else 15.0
+
+
+func get_selection_radius() -> float:
+	return float(unit_data.get("selection_radius")) if unit_data != null else 24.0
+
+
+func set_selected(selected: bool) -> void:
+	if faction_id != "deus":
+		return
+	if is_selected == selected:
+		return
+	is_selected = selected
+	selection_changed.emit(self, is_selected)
+	queue_redraw()
+
+
+func set_move_intent(desired_vel: Vector2, order_target: Vector2 = Vector2.ZERO, has_target: bool = false) -> void:
+	if is_in_standby:
+		_desired_velocity = Vector2.ZERO
+		_has_order_target = false
+		return
+	_desired_velocity = desired_vel
+	_order_target = order_target
+	_has_order_target = has_target
+	if desired_vel.length_squared() > 4.0:
+		_facing = desired_vel.normalized()
+		if _sprite != null:
+			_sprite.flip_h = _facing.x < -0.1
+
+
+func _play_unit_sfx(sfx_key: String, world_pos: Vector2) -> void:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	var deck: Node = tree.get_first_node_in_group("rts_audio_deck")
+	if deck != null and deck.has_method("play_sfx_at"):
+		deck.call("play_sfx_at", sfx_key, world_pos)
+
+
+func _spawn_tank_shell(target_unit: Node2D) -> void:
+	var parent_layer: Node = get_parent()
+	if parent_layer == null:
+		return
+	var shell := TankShellFX.new()
+	shell.global_position = global_position + Vector2(0.0, -14.0) + _facing * 20.0
+	shell.target_node = target_unit
+	shell.target_pos = target_unit.global_position + Vector2(0.0, -10.0)
+	shell.disruption = attack_disruption
+	shell.owner_faction = faction_id
+	shell.shell_color = Color("#F59E0B") if faction_id == "deus" else Color("#FF5252")
+	parent_layer.add_child(shell)
+
+
+func _spawn_pulse_bolt(target_unit: Node2D, bolt_disruption: float) -> void:
+	var parent_layer: Node = get_parent()
+	if parent_layer == null or target_unit == null or not is_instance_valid(target_unit):
+		return
+	var bolt := PulseBoltFX.new()
+	bolt.global_position = global_position + Vector2(0.0, -10.0) + _facing * 14.0
+	bolt.target_node = target_unit
+	bolt.target_pos = target_unit.global_position + Vector2(0.0, -10.0)
+	bolt.disruption = bolt_disruption
+	bolt.bolt_color = Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D")
+	parent_layer.add_child(bolt)
+	_play_unit_sfx("rapid_shot", global_position)
+
+
+func fire_pulse_at(target_unit: Node2D) -> void:
+	if is_in_standby or target_unit == null or not is_instance_valid(target_unit):
+		return
+	var dir: Vector2 = target_unit.global_position - global_position
+	var dist: float = dir.length()
+	if dir.length_squared() > 1.0:
+		_facing = dir.normalized()
+		if _sprite != null:
+			_sprite.flip_h = _facing.x < -0.1
+		if _anim_sprite != null:
+			_anim_sprite.flip_h = _facing.x < -0.1
+
+	_attack_anim_timer = 0.22
+	var u_class: String = get_unit_class()
+	if u_class == "medium_tank":
+		_recoil_offset = -_facing * 6.0
+		_muzzle_flash_timer = 0.12
+		_spawn_tank_shell(target_unit)
+		_play_unit_sfx("tank_cannon", global_position)
+		queue_redraw()
+		return
+
+	_volley_counter += 1
+	if dist > attack_range * 0.65 or (_volley_counter % 2 == 0):
+		_beam_target_world = target_unit.global_position
+		_beam_is_laser = true
+		_beam_timer = 0.22
+		if target_unit.has_method("apply_sync_disruption"):
+			target_unit.call("apply_sync_disruption", attack_disruption)
+		_play_unit_sfx("laser_beam", global_position)
+	else:
+		_burst_target = target_unit
+		_burst_shots_left = 3
+		_burst_timer = 0.0
+	queue_redraw()
+
+
+func apply_sync_disruption(amount: float) -> void:
+	if is_in_standby or amount <= 0.0:
+		return
+	sync_level = maxf(0.0, sync_level - amount)
+	_hit_flash_timer = 0.18
+	sync_changed.emit(self, sync_level, max_sync)
+	if sync_level <= 0.0:
+		_enter_standby()
+	queue_redraw()
+
+
+func _enter_standby() -> void:
+	is_in_standby = true
+	_standby_timer = standby_duration
+	_desired_velocity = Vector2.ZERO
+	_has_order_target = false
+	_burst_shots_left = 0
+	_burst_target = null
+	velocity = Vector2.ZERO
+	if _sprite != null:
+		_sprite.modulate = Color(0.55, 0.62, 0.72, 0.72)
+	if _anim_sprite != null:
+		_anim_sprite.modulate = Color(0.48, 0.54, 0.65, 0.65)
+		if _anim_sprite.is_playing():
+			_anim_sprite.pause()
+	standby_changed.emit(self, true)
+	queue_redraw()
+
+
+func _exit_standby() -> void:
+	is_in_standby = false
+	sync_level = max_sync
+	if _sprite != null:
+		_sprite.modulate = Color.WHITE
+	if _anim_sprite != null:
+		_anim_sprite.modulate = _get_sentinel_base_tint()
+	sync_changed.emit(self, sync_level, max_sync)
+	standby_changed.emit(self, false)
+	queue_redraw()
+
+
+func _physics_process(delta: float) -> void:
+	if _beam_timer > 0.0:
+		_beam_timer = maxf(0.0, _beam_timer - delta)
+		queue_redraw()
+	if _muzzle_flash_timer > 0.0:
+		_muzzle_flash_timer = maxf(0.0, _muzzle_flash_timer - delta)
+		queue_redraw()
+	_attack_anim_timer = maxf(0.0, _attack_anim_timer - delta)
+	_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
+	if _recoil_offset.length_squared() > 0.01:
+		_recoil_offset = _recoil_offset.move_toward(Vector2.ZERO, 28.0 * delta)
+	else:
+		_recoil_offset = Vector2.ZERO
+
+	if is_in_standby:
+		_burst_shots_left = 0
+		velocity = Vector2.ZERO
+		if _anim_sprite != null:
+			_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
+			DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
+		if not permanent_neutralize_on_zero:
+			_standby_timer -= delta
+			if _standby_timer <= 0.0:
+				_exit_standby()
+		return
+
+	if _burst_shots_left > 0:
+		_burst_timer -= delta
+		if _burst_timer <= 0.0:
+			if _burst_target != null and is_instance_valid(_burst_target) and not bool(_burst_target.get("is_in_standby")):
+				_spawn_pulse_bolt(_burst_target, attack_disruption / 3.0)
+				_burst_shots_left -= 1
+				_burst_timer = 0.075
+			else:
+				_burst_shots_left = 0
+
+	velocity = velocity.move_toward(_desired_velocity, get_acceleration() * delta)
+	move_and_slide()
+	if _sprite != null:
+		DEPTH_PERSP.apply_to_visual(_sprite, sprite_scale, global_position.y)
+		_sprite.position = Vector2(0.0, -10.0) + _recoil_offset
+	if _anim_sprite != null:
+		_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
+		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
+		_update_sentinel_animation()
+	if velocity.length_squared() > 9.0 or _has_order_target:
+		queue_redraw()
+
+
+func _update_sentinel_animation() -> void:
+	if _anim_sprite == null or _anim_sprite.sprite_frames == null:
+		return
+	var sf: SpriteFrames = _anim_sprite.sprite_frames
+	_anim_sprite.modulate = Color(1.0, 0.36, 0.36, 1.0) if _hit_flash_timer > 0.0 else _get_sentinel_base_tint()
+	var moving_vertical: bool = velocity.length_squared() > 20.0 and absf(velocity.y) > absf(velocity.x) * 1.1
+	_anim_sprite.flip_h = false if moving_vertical else (_facing.x < -0.1)
+
+	var target_anim: StringName = &"idle"
+	if _attack_anim_timer > 0.0 and sf.has_animation(&"strike"):
+		target_anim = &"strike"
+	elif velocity.length_squared() > 20.0:
+		if velocity.y < -20.0 and absf(velocity.y) > absf(velocity.x) * 1.1 and sf.has_animation(&"back"):
+			target_anim = &"back"
+		elif velocity.y > 20.0 and absf(velocity.y) > absf(velocity.x) * 1.1 and sf.has_animation(&"front"):
+			target_anim = &"front"
+		elif sf.has_animation(&"walk"):
+			target_anim = &"walk"
+
+	if _anim_sprite.animation != target_anim:
+		_anim_sprite.play(target_anim)
+	elif not _anim_sprite.is_playing():
+		_anim_sprite.play(target_anim)
+
+
+func _draw() -> void:
+	var primary: Color = unit_data.get("primary_color") if unit_data != null else Color("#00D4FF")
+	var trim: Color = unit_data.get("trim_color") if unit_data != null else Color("#F8FAFC")
+	var sel_r: float = get_selection_radius()
+
+	if is_selected and not is_in_standby:
+		draw_arc(Vector2.ZERO, attack_range, 0.0, TAU, 48, Color(0.0, 0.85, 1.0, 0.14), 1.2)
+	if is_selected and _has_order_target and not is_in_standby:
+		var lt: Vector2 = to_local(_order_target)
+		draw_line(Vector2.ZERO, lt, Color(0.0, 0.94, 1.0, 0.45), 1.8)
+		draw_circle(lt, 4.0, Color("#00F0FF"))
+
+	# ظل وحلقة التحديد
+	draw_set_transform(Vector2(0.0, 10.0), 0.0, Vector2(1.0, 0.5))
+	draw_circle(Vector2.ZERO, sel_r * 0.9, Color(0.0, 0.0, 0.0, 0.36))
+	if is_selected:
+		draw_arc(Vector2.ZERO, sel_r * 1.18, 0.0, TAU, 28, Color("#00FFA3"), 2.8)
+	elif faction_id == "ares":
+		draw_arc(Vector2.ZERO, sel_r * 1.05, 0.0, TAU, 28, Color(0.94, 0.27, 0.27, 0.65), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# رسم fallback إذا لم يتوفر Sprite2D أو AnimatedSprite2D
+	if _sprite == null and _anim_sprite == null:
+		var body_col: Color = Color("#64748B") if is_in_standby else primary
+		draw_rect(Rect2(-12.0, -18.0, 24.0, 22.0), body_col, true)
+		draw_rect(Rect2(-12.0, -18.0, 24.0, 22.0), trim, false, 1.8)
+		draw_circle(Vector2(0.0, -21.0), 6.0, body_col.lightened(0.2))
+		draw_line(Vector2(0.0, -8.0), Vector2(0.0, -8.0) + _facing * 18.0, Color("#FF5252") if faction_id == "ares" else Color("#00F0FF"), 2.6)
+
+	# وميض فوهة مدفع الدبابة
+	if _muzzle_flash_timer > 0.0:
+		var muzzle_pos: Vector2 = Vector2(0.0, -14.0) + _facing * 22.0
+		draw_circle(muzzle_pos, 9.0, Color(1.0, 0.72, 0.18, 0.78))
+		draw_circle(muzzle_pos, 4.5, Color(1.0, 0.98, 0.82, 0.95))
+
+	# شعاع الليزر ثنائي النواة
+	if _beam_timer > 0.0:
+		var beam_col: Color = Color("#00FFA3") if (_beam_is_laser and faction_id == "deus") else (Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D"))
+		var p_start := Vector2(0.0, -10.0)
+		var p_end: Vector2 = to_local(_beam_target_world) + Vector2(0.0, -10.0)
+		draw_line(p_start, p_end, Color(beam_col.r, beam_col.g, beam_col.b, 0.45), 6.5, true)
+		draw_line(p_start, p_end, beam_col, 3.0, true)
+		draw_line(p_start, p_end, Color.WHITE, 1.2, true)
+		draw_circle(p_end, 7.0, beam_col)
+		draw_circle(p_end, 3.0, Color.WHITE)
+
+	# شريط التزامن sync_level
+	var bar_w: float = 36.0
+	var bar_y: float = -34.0
+	var ratio: float = clampf(sync_level / maxf(max_sync, 1.0), 0.0, 1.0)
+	draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w, 4.0), Color(0.05, 0.08, 0.14, 0.85), true)
+	var bar_col: Color = Color("#F59E0B") if is_in_standby else (Color("#00FFA3") if faction_id == "deus" else Color("#EF4444"))
+	draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w * ratio, 4.0), bar_col, true)

@@ -1,0 +1,23 @@
+{
+  "name": "deus-ex-code",
+  "engine": "godot",
+  "launch": {
+    "cmd": "C:\\godot\\Godot_v4.7.2-stable_win64.exe",
+    "args": [
+      "--path",
+      ".",
+      "--position",
+      "40,40",
+      "--resolution",
+      "1600x900"
+    ]
+  },
+  "log": {
+    "stdout": true
+  },
+  "ready": "Godot Engine v",
+  "sourceRoots": [
+    "."
+  ],
+  "vars": {}
+}

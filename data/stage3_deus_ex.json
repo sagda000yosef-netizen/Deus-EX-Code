@@ -20,6 +20,25 @@
       "slow_factor": 1.0,
       "slow_duration": 0.0
     },
+    "rapid_pulse_rifle": {
+      "label_ar": "البندقية سريعة الطلقات",
+      "sync_drain": 9.0,
+      "cooldown": 0.14,
+      "range": 560.0,
+      "speed": 880.0,
+      "knockback": 65.0,
+      "slow_factor": 1.0,
+      "slow_duration": 0.0
+    },
+    "kinetic_laser": {
+      "label_ar": "سلاح الليزر التكتيكي",
+      "sync_drain": 26.0,
+      "cooldown": 0.78,
+      "range": 640.0,
+      "knockback": 145.0,
+      "slow_factor": 0.85,
+      "slow_duration": 0.8
+    },
     "stun_blade": {
       "label_ar": "سيف الإغماء",
       "sync_drain": 26.0,

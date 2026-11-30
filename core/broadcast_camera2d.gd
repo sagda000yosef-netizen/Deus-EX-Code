@@ -79,11 +79,10 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(director_target):
 		director_target = current_target
 
-	# تحديد الهدف بناءً على وضع الكاميرا الحالي في المخرج التلفزيوني
+	# تحديد الهدف بناءً على وضع الكاميرا الحالي
 	match mode_val:
 		BroadcastCameraDirector.CamMode.BROADCAST_SIDE:
-			# التركيز على منتصف الملعب أو تتبع الكرة بذكاء إذا كانت في وضع اللعب
-			_track_ball_or_center(delta)
+			global_position = global_position.lerp(_get_stage_center(), clampf(follow_speed * delta, 0.0, 1.0))
 		BroadcastCameraDirector.CamMode.PLAYER_FOLLOW:
 			if is_instance_valid(director_target):
 				var target_pos: Vector2 = director_target.global_position
@@ -93,24 +92,6 @@ func _process(delta: float) -> void:
 			global_position = global_position.lerp(_get_stage_center(), clampf(follow_speed * delta, 0.0, 1.0))
 
 	_clamp_to_bounds()
-
-
-## دالة ذكية لتتبع كرة التنس إذا كانت متحركة، أو البقاء في المنتصف بذكاء
-func _track_ball_or_center(delta: float) -> void:
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return
-
-	var balls: Array[Node] = tree.get_nodes_in_group("tennis_balls")
-	if not balls.is_empty() and is_instance_valid(balls[0]) and balls[0] is Node2D:
-		var ball: Node2D = balls[0] as Node2D
-		# تتبع أفقي ناعم للكرة مع ثبات رأسي نسبي لضمان استقرار رؤية الملعب والجمهور
-		var desired_x: float = clampf(ball.global_position.x, 350.0, 800.0)
-		var target_pos: Vector2 = Vector2(desired_x, 324.0)
-		global_position = global_position.lerp(target_pos, clampf(follow_speed * delta * 0.7, 0.0, 1.0))
-	else:
-		# إذا لم تكن الكرة نشطة، تعود الكاميرا لهدوء منتصف المرحلة الحالية
-		global_position = global_position.lerp(_get_stage_center(), clampf(follow_speed * delta, 0.0, 1.0))
 
 
 func _get_stage_center() -> Vector2:

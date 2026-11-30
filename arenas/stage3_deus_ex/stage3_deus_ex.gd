@@ -7,7 +7,12 @@ const CONFIG_JSON_PATH: String = "res://data/stage3_deus_ex.json"
 const CYBERFORGE_ASSETS := preload("res://core/cyberforge_assets.gd")
 const STAGE3_UNIT_SCRIPT := preload("res://arenas/stage3_deus_ex/stage3_kinetic_unit.gd")
 const STAGE3_BRAIN_SCRIPT := preload("res://arenas/stage3_deus_ex/stage3_avatar_brain.gd")
+const DEPTH_BACKGROUND_SCRIPT := preload("res://arenas/components/depth_background.gd")
+const BG_CATALOG_SCRIPT := preload("res://core/background_catalog.gd")
+const LORE_CATALOG_SCRIPT := preload("res://core/lore_campaign_catalog.gd")
 const MATCH_SUMMARY_SCENE := preload("res://ui/match_summary/match_summary_popup.tscn")
+
+static var pending_faction_id: String = ""
 
 var _cfg: Dictionary = {}
 var _walk_rect: Rect2 = Rect2(70.0, 315.0, 1460.0, 225.0)
@@ -36,6 +41,10 @@ var _breach_trigger_used: bool = false
 var _arena_tex: Texture2D
 var _terminal_tex: Texture2D
 var _chip_tex: Texture2D
+var _depth_bg_layers: Array[Node2D] = []
+var _active_bg_id: String = "skybridge_rain"
+var _arena_bg_sprite: Sprite2D = null
+var _sky_rect: ColorRect = null
 var _rain_phase: float = 0.0
 var _rain_drops: Array[Vector3] = []
 var _core_pulse: float = 0.0
@@ -55,6 +64,8 @@ var _chip_status_label: Label
 var _scenario_banner: PanelContainer
 var _scenario_label: Label
 var _banner_timer: float = 0.0
+var _mouse_fire_held: bool = false
+var _mouse_parallax: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -63,9 +74,15 @@ func _ready() -> void:
 	_load_textures()
 	_init_rain()
 	_spawn_units_and_camera()
+	_setup_depth_backgrounds()
 	_setup_stage3_systems()
 	_connect_input_hub()
-	_trigger_next_surprise_scenario(true)
+	if not pending_faction_id.is_empty():
+		var f_id: String = pending_faction_id
+		pending_faction_id = ""
+		apply_faction_encounter(f_id)
+	else:
+		_trigger_next_surprise_scenario(true)
 	queue_redraw()
 
 
@@ -111,7 +128,17 @@ func _load_stage_config() -> void:
 
 
 func _load_textures() -> void:
-	_arena_tex = CYBERFORGE_ASSETS.load_texture(CYBERFORGE_ASSETS.CONCEPT_ARENA)
+	var arena_d: Dictionary = _cfg.get("arena", {}) as Dictionary
+	var cfg_bg_id: String = str(arena_d.get("background_id", ""))
+	if not cfg_bg_id.is_empty():
+		var cat_tex: Texture2D = BG_CATALOG_SCRIPT.load_texture_by_id(cfg_bg_id)
+		if cat_tex != null:
+			_arena_tex = cat_tex
+			_active_bg_id = cfg_bg_id
+	if _arena_tex == null:
+		_arena_tex = CYBERFORGE_ASSETS.load_texture(CYBERFORGE_ASSETS.BG_SKYBRIDGE_RAIN)
+		if _arena_tex == null:
+			_arena_tex = CYBERFORGE_ASSETS.load_texture(CYBERFORGE_ASSETS.CONCEPT_ARENA)
 	_terminal_tex = CYBERFORGE_ASSETS.load_texture(CYBERFORGE_ASSETS.ASSET_TERMINAL)
 	_chip_tex = CYBERFORGE_ASSETS.load_texture(CYBERFORGE_ASSETS.ASSET_NEURAL_CHIP)
 
@@ -193,6 +220,153 @@ func _spawn_units_and_camera() -> void:
 	_rival_brains.append(drone_brain)
 
 
+func _setup_depth_backgrounds() -> void:
+	var player_scaler: DepthScaler = null
+	if _player_unit != null:
+		player_scaler = _player_unit._depth_scaler as DepthScaler
+	if player_scaler == null:
+		return
+
+	_depth_bg_layers.clear()
+	var center_pos := Vector2(800.0, 324.0)
+
+	# 1. طبقة السماء البعيدة (zoom_strength = 0.20) مع هامش أكبر من الشاشة وتتبع للكاميرا
+	var sky_layer: Node2D = DEPTH_BACKGROUND_SCRIPT.new() as Node2D
+	sky_layer.name = "SkyDepthLayer"
+	sky_layer.position = center_pos
+	sky_layer.z_index = -30
+	sky_layer.set("zoom_strength", 0.20)
+	_sky_rect = ColorRect.new()
+	_sky_rect.position = Vector2(-1050.0, -480.0)
+	_sky_rect.size = Vector2(2100.0, 960.0)
+	_sky_rect.color = Color("#08101C")
+	_sky_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky_layer.add_child(_sky_rect)
+	add_child(sky_layer)
+	sky_layer.call("bind_scaler", player_scaler)
+	sky_layer.call("bind_camera", _camera, 0.65)
+	_depth_bg_layers.append(sky_layer)
+
+	# 2. طبقة الخلفية المتوسطة / جسر السماء (zoom_strength = 0.70) مع هامش overscan 1.12x
+	var mid_layer: Node2D = DEPTH_BACKGROUND_SCRIPT.new() as Node2D
+	mid_layer.name = "MidArenaDepthLayer"
+	mid_layer.position = center_pos
+	mid_layer.z_index = -20
+	mid_layer.set("zoom_strength", 0.70)
+	_arena_bg_sprite = Sprite2D.new()
+	_arena_bg_sprite.name = "ArenaBgSprite"
+	if _arena_tex != null:
+		_arena_bg_sprite.texture = _arena_tex
+		var tex_sz: Vector2 = _arena_tex.get_size()
+		if tex_sz.x > 0.0 and tex_sz.y > 0.0:
+			_arena_bg_sprite.scale = Vector2(1792.0 / tex_sz.x, 726.0 / tex_sz.y)
+	mid_layer.add_child(_arena_bg_sprite)
+	add_child(mid_layer)
+	mid_layer.call("bind_scaler", player_scaler)
+	mid_layer.call("bind_camera", _camera, 0.20)
+	_depth_bg_layers.append(mid_layer)
+
+	# 3. طبقة الأعمدة القريبة / الأفقية (zoom_strength = 0.85) موزعة حول المنتصف مع overscan
+	var near_layer: Node2D = DEPTH_BACKGROUND_SCRIPT.new() as Node2D
+	near_layer.name = "NearAccentDepthLayer"
+	near_layer.position = center_pos
+	near_layer.z_index = -10
+	near_layer.set("zoom_strength", 0.85)
+	var left_pillar := ColorRect.new()
+	left_pillar.position = Vector2(-860.0, -356.0)
+	left_pillar.size = Vector2(28.0, 712.0)
+	left_pillar.color = Color(0.0, 0.94, 1.0, 0.12)
+	left_pillar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	near_layer.add_child(left_pillar)
+	var right_pillar := ColorRect.new()
+	right_pillar.position = Vector2(832.0, -356.0)
+	right_pillar.size = Vector2(28.0, 712.0)
+	right_pillar.color = Color(0.70, 0.53, 1.0, 0.12)
+	right_pillar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	near_layer.add_child(right_pillar)
+	var top_beam := ColorRect.new()
+	top_beam.position = Vector2(-860.0, -356.0)
+	top_beam.size = Vector2(1720.0, 18.0)
+	top_beam.color = Color(0.0, 0.85, 1.0, 0.10)
+	top_beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	near_layer.add_child(top_beam)
+	add_child(near_layer)
+	near_layer.call("bind_scaler", player_scaler)
+	near_layer.call("bind_camera", _camera, 0.0)
+	_depth_bg_layers.append(near_layer)
+
+
+func apply_background_by_id(bg_id: String) -> bool:
+	var entry: Dictionary = BG_CATALOG_SCRIPT.get_background_by_id(bg_id)
+	var tex: Texture2D = BG_CATALOG_SCRIPT.load_texture_by_id(bg_id)
+	if tex == null:
+		return false
+	_active_bg_id = bg_id
+	_arena_tex = tex
+	if _arena_bg_sprite != null:
+		_arena_bg_sprite.texture = tex
+		var tex_sz: Vector2 = tex.get_size()
+		if tex_sz.x > 0.0 and tex_sz.y > 0.0:
+			_arena_bg_sprite.scale = Vector2(1792.0 / tex_sz.x, 726.0 / tex_sz.y)
+	if _sky_rect != null and entry.has("sky_tint"):
+		_sky_rect.color = Color(str(entry["sky_tint"]))
+	queue_redraw()
+	return true
+
+
+func cycle_next_background() -> String:
+	var all_bgs: Array[Dictionary] = BG_CATALOG_SCRIPT.get_all_backgrounds()
+	if all_bgs.is_empty():
+		return _active_bg_id
+	var cur_idx: int = -1
+	for i: int in range(all_bgs.size()):
+		if str(all_bgs[i].get("id", "")) == _active_bg_id:
+			cur_idx = i
+			break
+	var next_entry: Dictionary = all_bgs[(cur_idx + 1) % all_bgs.size()]
+	var next_id: String = str(next_entry.get("id", ""))
+	if apply_background_by_id(next_id):
+		var bus: Node = get_node_or_null("/root/TelemetryBus")
+		if bus != null and _player_unit != null:
+			bus.emit_signal("world_feedback_requested", _player_unit.global_position + Vector2(0.0, -52.0), "🖼️ " + str(next_entry.get("title_ar", next_id)), Color("#38BDF8"), "data_collect")
+	return _active_bg_id
+
+
+func apply_faction_encounter(faction_id: String) -> bool:
+	var faction: Dictionary = LORE_CATALOG_SCRIPT.get_faction_by_id(faction_id)
+	if faction.is_empty():
+		return false
+
+	var primary_bg: String = str(faction.get("primary_bg_id", ""))
+	if not primary_bg.is_empty():
+		apply_background_by_id(primary_bg)
+
+	var doctrine: Dictionary = faction.get("ai_doctrine", {}) as Dictionary
+	for brain: STAGE3_BRAIN_SCRIPT in _rival_brains:
+		if is_instance_valid(brain) and not doctrine.is_empty():
+			brain.apply_scenario(doctrine)
+
+	if _rival_boss != null and is_instance_valid(_rival_boss):
+		_rival_boss.display_name = str(faction.get("rival_name_ar", _rival_boss.display_name))
+		_rival_boss.is_neutralized = false
+		_rival_boss.is_in_standby = false
+		_rival_boss.sync_level = _rival_boss.max_sync
+		_rival_boss.emit_signal("sync_changed", _rival_boss, _rival_boss.sync_level, _rival_boss.max_sync)
+		_rival_boss.queue_redraw()
+
+	var m_title: String = str(faction.get("mission_title_ar", faction.get("name_ar", "")))
+	if _scenario_label != null and _scenario_banner != null:
+		_scenario_label.text = "%s — %s" % [m_title, str(faction.get("subtitle_ar", ""))]
+		_scenario_banner.visible = true
+		_scenario_banner.modulate.a = 1.0
+		_banner_timer = 6.0
+
+	var bus: Node = get_node_or_null("/root/TelemetryBus")
+	if bus != null and _player_unit != null:
+		bus.emit_signal("world_feedback_requested", _player_unit.global_position + Vector2(0.0, -56.0), "🏛️ " + str(faction.get("name_ar", faction_id)), Color(str(faction.get("accent_color", "#00F0FF"))), "data_collect")
+	return true
+
+
 func _setup_stage3_systems() -> void:
 	_floating_telemetry = FloatingTelemetryManager.new()
 	_floating_telemetry.name = "FloatingTelemetryManager"
@@ -251,46 +425,46 @@ func _build_stage3_overlay_hud() -> void:
 	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(root_ctrl)
 
-	# بطاقة حالة نورا فينس (NR-07) على اليمين
+	# بطاقة حالة نورا فينس (NR-07) مدمجة وشبه شفافة في أقصى أعلى اليمين
 	var card := PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	card.offset_left = -245.0
-	card.offset_top = 64.0
-	card.offset_right = -16.0
-	card.offset_bottom = 166.0
+	card.offset_left = -210.0
+	card.offset_top = 8.0
+	card.offset_right = -10.0
+	card.offset_bottom = 78.0
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = Color(0.05, 0.08, 0.15, 0.88)
-	card_style.border_color = Color("#14B8A6")
-	card_style.set_border_width_all(2)
-	card_style.set_corner_radius_all(12)
-	card_style.content_margin_left = 10.0
-	card_style.content_margin_right = 10.0
-	card_style.content_margin_top = 8.0
-	card_style.content_margin_bottom = 8.0
+	card_style.bg_color = Color(0.05, 0.08, 0.15, 0.58)
+	card_style.border_color = Color(0.08, 0.72, 0.65, 0.65)
+	card_style.set_border_width_all(1)
+	card_style.set_corner_radius_all(8)
+	card_style.content_margin_left = 8.0
+	card_style.content_margin_right = 8.0
+	card_style.content_margin_top = 4.0
+	card_style.content_margin_bottom = 4.0
 	card.add_theme_stylebox_override("panel", card_style)
 	root_ctrl.add_child(card)
 
 	var vbox := VBoxContainer.new()
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 2)
 	card.add_child(vbox)
 
 	_sync_label = Label.new()
 	_sync_label.text = "NR-07 | التزامن: 100/100"
-	_sync_label.add_theme_font_size_override("font_size", 13)
+	_sync_label.add_theme_font_size_override("font_size", 11)
 	_sync_label.add_theme_color_override("font_color", Color("#14B8A6"))
 	vbox.add_child(_sync_label)
 
 	_weapon_label = Label.new()
-	_weapon_label.text = "السلاح: سيف الإغماء (1-4 | Space)"
-	_weapon_label.add_theme_font_size_override("font_size", 12)
+	_weapon_label.text = "السلاح: [1-4]"
+	_weapon_label.add_theme_font_size_override("font_size", 10)
 	_weapon_label.add_theme_color_override("font_color", Color.WHITE)
 	vbox.add_child(_weapon_label)
 
 	_chip_status_label = Label.new()
-	_chip_status_label.text = "المهمة: التقط شريحة الفيروس وسط الجسر"
-	_chip_status_label.add_theme_font_size_override("font_size", 11)
+	_chip_status_label.text = "المهمة: التقط شريحة الفيروس"
+	_chip_status_label.add_theme_font_size_override("font_size", 10)
 	_chip_status_label.add_theme_color_override("font_color", Color("#FFD740"))
 	vbox.add_child(_chip_status_label)
 
@@ -321,12 +495,57 @@ func _build_stage3_overlay_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var tree: SceneTree = get_tree()
 	if _match_concluded or (tree != null and tree.paused) or _player_unit == null or not is_instance_valid(_player_unit):
+		_mouse_fire_held = false
 		return
 
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var aim_vec: Vector2 = (get_global_mouse_position() - _player_unit.global_position).normalized()
-		if aim_vec.length_squared() > 0.001:
-			_player_unit.use_weapon(_player_unit.active_weapon_id, aim_vec)
+	if event is InputEventMouseMotion:
+		var aim_hover: Vector2 = get_global_mouse_position() - _player_unit.global_position
+		if aim_hover.length_squared() > 1.0:
+			_player_unit.set_aim_direction(aim_hover)
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_fire_held = event.pressed
+			if event.pressed:
+				var aim_vec: Vector2 = (get_global_mouse_position() - _player_unit.global_position).normalized()
+				if aim_vec.length_squared() > 0.001:
+					_player_unit.set_aim_direction(aim_vec)
+					_player_unit.use_weapon(_player_unit.active_weapon_id, aim_vec)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			_player_unit.cycle_next_weapon()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			_player_unit.cycle_next_weapon()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			_player_unit.cycle_next_weapon()
+	elif event is InputEventKey:
+		var ke: InputEventKey = event as InputEventKey
+		if ke.pressed and not ke.echo:
+			if ke.keycode == KEY_SPACE:
+				_player_unit.trigger_jump()
+				try_neutralize_nearby_enemies()
+			elif ke.keycode == KEY_ALT:
+				try_neutralize_nearby_enemies()
+			elif ke.keycode == KEY_1:
+				_player_unit.select_weapon("stun_blade")
+			elif ke.keycode == KEY_2:
+				_player_unit.select_weapon("rapid_pulse_rifle")
+			elif ke.keycode == KEY_3:
+				_player_unit.select_weapon("kinetic_laser")
+			elif ke.keycode == KEY_4:
+				_player_unit.select_weapon("stun_grenade")
+			elif ke.keycode == KEY_Q:
+				_player_unit.cycle_next_weapon()
+
+
+func try_neutralize_nearby_enemies(radius: float = 115.0) -> int:
+	if _player_unit == null or not is_instance_valid(_player_unit) or _player_unit.is_in_standby:
+		return 0
+	var count: int = 0
+	for enemy_unit: STAGE3_UNIT_SCRIPT in [_rival_boss, _rival_drone]:
+		if enemy_unit != null and is_instance_valid(enemy_unit) and not enemy_unit.is_neutralized:
+			if _player_unit.global_position.distance_to(enemy_unit.global_position) <= radius:
+				enemy_unit.neutralize_permanently()
+				count += 1
+	return count
 
 
 func _process(delta: float) -> void:
@@ -353,6 +572,25 @@ func _process(delta: float) -> void:
 		return
 
 	_handle_player_movement(delta)
+	if DisplayServer.get_name() != "headless" and _player_unit != null and is_instance_valid(_player_unit):
+		var mouse_aim: Vector2 = get_global_mouse_position() - _player_unit.global_position
+		if mouse_aim.length_squared() > 1.0:
+			_player_unit.set_aim_direction(mouse_aim)
+		var vp_size: Vector2 = get_viewport().get_visible_rect().size
+		if vp_size.x > 1.0 and vp_size.y > 1.0:
+			var mp: Vector2 = get_viewport().get_mouse_position()
+			var mouse_norm := Vector2(
+				clampf((mp.x / vp_size.x - 0.5) * 2.0, -1.0, 1.0),
+				clampf((mp.y / vp_size.y - 0.5) * 2.0, -1.0, 1.0)
+			)
+			var target_p := Vector2(mouse_norm.x * 26.0, mouse_norm.y * 18.0 - float(_player_unit.jump_height) * 0.14)
+			_mouse_parallax = _mouse_parallax.lerp(target_p, clampf(delta * 8.0, 0.0, 1.0))
+			if _arena_bg_sprite != null and is_instance_valid(_arena_bg_sprite):
+				_arena_bg_sprite.position = -_mouse_parallax * 0.7
+	if _mouse_fire_held and _player_unit != null and is_instance_valid(_player_unit):
+		var aim_vec: Vector2 = (get_global_mouse_position() - _player_unit.global_position).normalized()
+		if aim_vec.length_squared() > 0.001:
+			_player_unit.use_weapon(_player_unit.active_weapon_id, aim_vec)
 	_update_chip_and_deus_ex_logic(delta)
 	_update_dynamic_surprise_scenarios(delta)
 	_update_camera_and_hud(delta)
@@ -375,11 +613,15 @@ func _handle_player_movement(_delta: float) -> void:
 			move_vec.y += 1.0
 		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 			move_vec.y -= 1.0
+	var wants_crawl: bool = Input.is_key_pressed(KEY_CTRL)
+	var wants_crouch: bool = Input.is_key_pressed(KEY_SHIFT)
+	_player_unit.set_crawling(wants_crawl)
+	_player_unit.set_crouching(wants_crouch)
 	_player_unit.set_desired_movement(move_vec)
 	if hub != null and hub.has_method("get_aim_vector"):
 		var aim_v: Vector2 = hub.call("get_aim_vector", Vector2.ZERO) as Vector2
 		if aim_v.length_squared() > 0.05:
-			_player_unit.facing_dir = aim_v.normalized()
+			_player_unit.set_aim_direction(aim_v)
 
 
 func _update_chip_and_deus_ex_logic(delta: float) -> void:
@@ -406,6 +648,11 @@ func _update_chip_and_deus_ex_logic(delta: float) -> void:
 		_planting_requested_timer = maxf(_planting_requested_timer - delta, 0.0)
 	var hub: Node = get_node_or_null("/root/PlayerInputHub")
 	var holding_e: bool = (hub != null and hub.has_method("is_interact_held") and hub.call("is_interact_held") == true) or Input.is_key_pressed(KEY_E) or _planting_requested_timer > 0.0
+	if holding_e and not _player_unit.is_in_standby:
+		for enemy_unit: STAGE3_UNIT_SCRIPT in [_rival_boss, _rival_drone]:
+			if enemy_unit != null and is_instance_valid(enemy_unit) and enemy_unit.is_in_standby and not enemy_unit.is_neutralized:
+				if _player_unit.global_position.distance_to(enemy_unit.global_position) <= 95.0:
+					enemy_unit.neutralize_permanently()
 	var near_terminal: bool = _player_unit.global_position.distance_to(_terminal_pos) <= 115.0
 
 	if _player_unit.carrying_virus_chip and near_terminal and not _player_unit.is_in_standby and holding_e:
@@ -485,6 +732,11 @@ func _conclude_deus_ex_victory() -> void:
 	_core_destroyed = true
 	_plant_progress = _plant_duration
 
+	# تسجيل إكمال المرحلة 4 في الحملة (يحفظ التقدم ويفتح الفصائل المتبقية)
+	var cs: Node = get_node_or_null("/root/CampaignState")
+	if cs != null and cs.has_method("complete_stage"):
+		cs.call("complete_stage", "stage_04_deus_ex_arena")
+
 	var bus: Node = get_node_or_null("/root/TelemetryBus")
 	if bus != null:
 		bus.emit_signal("score_updated", 0, 100)
@@ -497,7 +749,7 @@ func _on_uplink_command(cmd_name: String) -> void:
 		return
 
 	match cmd_name:
-		"rubber_rounds", "stun_blade", "stun_dagger", "stun_grenade":
+		"rubber_rounds", "rapid_pulse_rifle", "kinetic_laser", "stun_blade", "stun_dagger", "stun_grenade":
 			_player_unit.select_weapon(cmd_name)
 			_player_unit.use_weapon(cmd_name, _player_unit.facing_dir)
 		"deploy_light_barrier":
@@ -556,13 +808,11 @@ func _on_hub_quick_slot(slot_idx: int) -> void:
 	var aim_vec: Vector2 = hub.call("get_aim_vector", _player_unit.facing_dir) as Vector2 if (hub != null and hub.has_method("get_aim_vector")) else _player_unit.facing_dir
 	match slot_idx:
 		1:
-			_player_unit.select_weapon("rubber_rounds")
+			_player_unit.select_weapon("rapid_pulse_rifle")
 		2:
-			_player_unit.select_weapon("stun_blade")
+			_player_unit.select_weapon("kinetic_laser")
 		3:
-			_player_unit.select_weapon("stun_dagger")
-			if is_gamepad:
-				_player_unit.use_weapon("stun_dagger", aim_vec)
+			_player_unit.select_weapon("stun_blade")
 		4:
 			_player_unit.select_weapon("stun_grenade")
 			if is_gamepad:
@@ -605,11 +855,14 @@ func _update_camera_and_hud(delta: float) -> void:
 
 
 func _draw() -> void:
-	# 1. خلفية جسر السماء الممطر من CyberForge
-	if _arena_tex != null:
-		draw_texture_rect(_arena_tex, Rect2(Vector2.ZERO, Vector2(1600.0, 648.0)), false)
-	else:
-		draw_rect(Rect2(Vector2.ZERO, Vector2(1600.0, 648.0)), Color("#08101C"), true)
+	# 1. خلفية احتياطية فقط إذا لم تُبنَ طبقات DepthBackground
+	if _depth_bg_layers.is_empty():
+		if _arena_tex != null:
+			draw_texture_rect(_arena_tex, Rect2(-_mouse_parallax * 0.5, Vector2(1600.0, 648.0) + _mouse_parallax.abs()), false)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, Vector2(1600.0, 648.0)), Color("#08101C"), true)
+
+	_draw_parallax_skyline()
 
 	# 2. تظليل أرضية الممر 2.5D وحدود الحركة
 	draw_rect(_walk_rect, Color(0.03, 0.08, 0.14, 0.42), true)
@@ -649,3 +902,40 @@ func _draw() -> void:
 		var p1 := Vector2(drop.x, drop.y)
 		var p2 := p1 + Vector2(-4.0, 18.0)
 		draw_line(p1, p2, rain_col, 1.2, true)
+
+
+func _draw_parallax_skyline() -> void:
+	var camera_position: Vector2 = _camera.global_position if is_instance_valid(_camera) else Vector2.ZERO
+	for layer_index: int in range(2):
+		var scroll_factor: float = 0.18 if layer_index == 0 else 0.42
+		var camera_weight: float = 1.0 - scroll_factor
+		var layer_alpha: float = 0.34 if layer_index == 0 else 0.18
+		draw_set_transform(
+			Vector2(camera_position.x * camera_weight - _mouse_parallax.x * (0.4 + 0.3 * layer_index), camera_position.y * camera_weight * 0.24 - _mouse_parallax.y * 0.4),
+			0.0,
+			Vector2.ONE
+		)
+		for building_index: int in range(13):
+			var width: float = 62.0 + fposmod(float(building_index * 37 + layer_index * 19), 76.0)
+			var height: float = 110.0 + fposmod(float(building_index * 61 + layer_index * 43), 155.0)
+			var x: float = -120.0 + float(building_index) * 145.0
+			var top: float = 365.0 - height
+			draw_rect(
+				Rect2(Vector2(x, top), Vector2(width, height)),
+				Color(0.015, 0.035, 0.075, layer_alpha),
+				true
+			)
+			draw_rect(
+				Rect2(Vector2(x, top), Vector2(2.0, height)),
+				Color(0.05, 0.74, 0.92, layer_alpha * 0.75),
+				true
+			)
+			for window_index: int in range(4):
+				var window_y: float = top + 18.0 + float(window_index) * 30.0
+				if window_y < 355.0:
+					draw_rect(
+						Rect2(Vector2(x + 12.0, window_y), Vector2(7.0, 3.0)),
+						Color(0.18, 0.83, 1.0, layer_alpha * 0.65),
+						true
+					)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

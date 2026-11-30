@@ -120,7 +120,7 @@ func trigger_wireless_push() -> void:
 				bot.global_position,
 				"🌊 KINETIC PUSH",
 				team_col,
-				"gadget_pulse"
+				"kinetic_push"
 			)
 			bus.emit_signal("stat_gadget_activated", bot.team_id, "kinetic_beam")
 
@@ -219,7 +219,7 @@ func trigger_light_barrier() -> void:
 			barrier_node.global_position,
 			"🛡️ LIGHT BARRIER",
 			team_col,
-			"gadget_pulse"
+			"light_barrier"
 		)
 		bus.emit_signal("stat_gadget_activated", bot_team_id, "light_barrier")
 
@@ -285,7 +285,7 @@ func trigger_logic_scramble() -> void:
 				nearest_opponent.global_position,
 				"🌀 LOGIC SCRAMBLE",
 				team_col,
-				"gadget_pulse"
+				"logic_scramble"
 			)
 			bus.emit_signal("stat_gadget_activated", bot.team_id, "logic_scramble")
 
@@ -307,19 +307,23 @@ func _start_cooldown(gadget_id: String) -> void:
 			var palette: Dictionary = TeamPalette.get_team_colors(bot.team_id)
 			var team_color: Color = palette.get("primary", Color("#00F0FF")) as Color
 			var label_text: String = "⚡ GADGET"
+			var feedback_sfx: String = "gadget_pulse"
 			match gadget_id:
 				"kinetic_beam":
 					label_text = "🌊 KINETIC PUSH"
+					feedback_sfx = "kinetic_push"
 				"light_barrier":
 					label_text = "🛡️ LIGHT BARRIER"
+					feedback_sfx = "light_barrier"
 				"logic_scramble":
 					label_text = "🌀 LOGIC SCRAMBLE"
+					feedback_sfx = "logic_scramble"
 			bus.emit_signal(
 				"world_feedback_requested",
 				bot.global_position + Vector2(0.0, -26.0),
 				label_text,
 				team_color,
-				"gadget_pulse"
+				feedback_sfx
 			)
 
 

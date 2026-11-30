@@ -1,0 +1,64 @@
+[gd_resource type="AudioBusLayout" format=3 uid="uid://dogowh4tgl5s1"]
+
+[sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_master"]
+resource_name = "Limiter"
+ceiling_db = -0.5
+threshold_db = -2.0
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_weapons"]
+resource_name = "Compressor"
+threshold = -10.0
+ratio = 3.0
+attack_us = 2000.0
+release_ms = 90.0
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_weapons"]
+resource_name = "Reverb"
+room_size = 0.22
+damping = 0.65
+wet = 0.07
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_voice"]
+resource_name = "Compressor"
+threshold = -14.0
+ratio = 3.5
+
+[resource]
+bus/0/effect/0/effect = SubResource("AudioEffectLimiter_master")
+bus/0/effect/0/enabled = true
+bus/1/name = &"BGM"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"Weapons"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("AudioEffectCompressor_weapons")
+bus/2/effect/0/enabled = true
+bus/2/effect/1/effect = SubResource("AudioEffectReverb_weapons")
+bus/2/effect/1/enabled = true
+bus/3/name = &"SFX"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"Voice"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 1.0
+bus/4/send = &"Master"
+bus/4/effect/0/effect = SubResource("AudioEffectCompressor_voice")
+bus/4/effect/0/enabled = true
+bus/5/name = &"Ambience"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = -2.0
+bus/5/send = &"Master"

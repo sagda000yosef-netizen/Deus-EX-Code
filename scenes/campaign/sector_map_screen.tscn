@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/campaign/sector_map_screen.gd" id="1_sector_map"]
+
+[node name="SectorMapScreen" type="Node2D"]
+script = ExtResource("1_sector_map")

@@ -1,0 +1,91 @@
+class_name RTSEconomyManager
+extends Node
+
+## مدير اقتصاد الموارد للنسخة الأولى (ENERGY + ALLOYS) مع دعم التوسع لـ DATA و CORE FRAGMENTS.
+
+signal resources_changed(energy_used: int, energy_capacity: int, alloys: int, data_res: int, core_fragments: int)
+
+var energy_capacity: int = 40
+var energy_used: int = 0
+var alloys: float = 400.0
+var data_res: int = 0
+var core_fragments: int = 0
+var alloy_income_per_sec: float = 0.0
+
+var _last_emitted_alloys: int = -1
+
+
+func setup_initial(start_energy_cap: int, start_alloys: int) -> void:
+	energy_capacity = start_energy_cap
+	energy_used = 0
+	alloys = float(start_alloys)
+	data_res = 0
+	core_fragments = 0
+	alloy_income_per_sec = 0.0
+	_emit_now()
+
+
+func register_building(energy_out: int, energy_in: int, income_per_sec: float) -> void:
+	energy_capacity += energy_out
+	energy_used += energy_in
+	alloy_income_per_sec += income_per_sec
+	_emit_now()
+
+
+## يعكس تأثير register_building عند تدمير/إزالة منشأة حتى لا تبقى القدرة والدخل والعبء زائدة.
+func unregister_building(energy_out: int, energy_in: int, income_per_sec: float) -> void:
+	energy_capacity = maxi(0, energy_capacity - energy_out)
+	energy_used = maxi(0, energy_used - energy_in)
+	alloy_income_per_sec = maxf(0.0, alloy_income_per_sec - income_per_sec)
+	_emit_now()
+
+
+func can_afford(alloy_cost: int, extra_energy_needed: int = 0) -> bool:
+	if int(alloys) < alloy_cost:
+		return false
+	if extra_energy_needed > 0 and (energy_used + extra_energy_needed) > energy_capacity:
+		return false
+	return true
+
+
+func spend_alloys(amount: int) -> bool:
+	if int(alloys) < amount:
+		return false
+	alloys -= float(amount)
+	_emit_now()
+	return true
+
+
+func add_energy_upkeep(amount: int) -> void:
+	energy_used += amount
+	_emit_now()
+
+
+func is_low_power() -> bool:
+	return energy_used > energy_capacity
+
+
+func get_alloys_int() -> int:
+	return int(alloys)
+
+
+func add_salvage_resources(add_alloys: int, add_data: int) -> void:
+	if add_alloys > 0:
+		alloys += float(add_alloys)
+	if add_data > 0:
+		data_res += add_data
+	_emit_now()
+
+
+func _process(delta: float) -> void:
+	if alloy_income_per_sec > 0.0:
+		var mult: float = 0.5 if is_low_power() else 1.0
+		alloys += alloy_income_per_sec * mult * delta
+		var cur_i: int = int(alloys)
+		if cur_i != _last_emitted_alloys:
+			_emit_now()
+
+
+func _emit_now() -> void:
+	_last_emitted_alloys = int(alloys)
+	resources_changed.emit(energy_used, energy_capacity, _last_emitted_alloys, data_res, core_fragments)

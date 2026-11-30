@@ -4,6 +4,30 @@ extends Node
 const SAVE_FILE_PATH: String = "user://deus_ex_code_save.json"
 
 
+## هل شاهد اللاعب المقدمة من قبل؟ (يُحفظ داخل ملف الحفظ المحلي)
+static func was_intro_seen() -> bool:
+	var data: Dictionary = load_game_data()
+	return bool(data.get("intro_seen", false))
+
+
+## يُسجّل مشاهدة المقدمة داخل ملف الحفظ المحلي مع بقية بيانات اللاعب.
+static func mark_intro_seen() -> void:
+	var data: Dictionary = load_game_data()
+	if bool(data.get("intro_seen", false)):
+		return
+	data["intro_seen"] = true
+	save_game_data(data)
+
+
+## يُعادة ضبط علامة المقدمة حتى تظهر مرة أخرى («بدء حملة جديدة»).
+static func reset_intro_seen() -> void:
+	var data: Dictionary = load_game_data()
+	if data.get("intro_seen", false) == false:
+		return
+	data["intro_seen"] = false
+	save_game_data(data)
+
+
 ## حفظ بيانات اللاعب محلياً بصيغة JSON لضمان الموثوقية بدون إنترنت
 static func save_game_data(data: Dictionary) -> bool:
 	var file: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.WRITE)
@@ -71,5 +95,6 @@ static func _get_default_save_data() -> Dictionary:
 			"total_score": 0,
 		},
 		"pending_sync": false,
+		"intro_seen": false,
 		"last_local_save": 0,
 	}

@@ -9,7 +9,6 @@ signal manual_control_changed(enabled: bool)
 signal control_guide_toggled()
 signal primary_action_triggered()
 signal quick_slot_triggered(slot_index: int)
-signal camera_cycle_triggered()
 signal throttle_step_triggered(delta_step: float)
 
 var active_input_mode: String = "keyboard"
@@ -41,7 +40,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
-			if ke.keycode == KEY_F1 or (ke.keycode == KEY_H and not text_focused):
+			# F1 فقط: H محجوز لأمر "إيقاف الوحدات" (Hold) في الساحة الاستراتيجية
+			if ke.keycode == KEY_F1:
 				control_guide_toggled.emit()
 				return
 	elif event is InputEventJoypadButton:
@@ -61,22 +61,22 @@ func _input(event: InputEvent) -> void:
 		if not key_ev.pressed or key_ev.echo:
 			return
 		match key_ev.keycode:
-			KEY_1:
+			KEY_F1:
+				pass # معالج في الأعلى
+			KEY_F2:
 				quick_slot_triggered.emit(1)
-			KEY_2:
+			KEY_F3:
 				quick_slot_triggered.emit(2)
-			KEY_3:
+			KEY_F4:
 				quick_slot_triggered.emit(3)
-			KEY_4, KEY_F:
+			KEY_F5:
 				quick_slot_triggered.emit(4)
-			KEY_5, KEY_Q:
+			KEY_F6:
 				quick_slot_triggered.emit(5)
-			KEY_6, KEY_E:
+			KEY_F7:
 				quick_slot_triggered.emit(6)
 			KEY_SPACE:
 				primary_action_triggered.emit()
-			KEY_C:
-				camera_cycle_triggered.emit()
 			KEY_BRACKETRIGHT, KEY_EQUAL:
 				throttle_step_triggered.emit(0.25)
 			KEY_BRACKETLEFT, KEY_MINUS:
@@ -98,8 +98,6 @@ func _input(event: InputEvent) -> void:
 				quick_slot_triggered.emit(4)
 			JOY_BUTTON_X:
 				quick_slot_triggered.emit(6)
-			JOY_BUTTON_RIGHT_STICK:
-				camera_cycle_triggered.emit()
 			JOY_BUTTON_LEFT_STICK:
 				throttle_step_triggered.emit(0.25)
 

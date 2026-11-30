@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/mission_01_system_reboot.gd" id="1_m01"]
+
+[node name="Mission01SystemReboot" type="Node2D"]
+script = ExtResource("1_m01")

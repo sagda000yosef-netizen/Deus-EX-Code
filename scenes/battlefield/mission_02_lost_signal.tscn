@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/mission_02_lost_signal.gd" id="1_m02"]
+
+[node name="Mission02LostSignal" type="Node2D"]
+script = ExtResource("1_m02")

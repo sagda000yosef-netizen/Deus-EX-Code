@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "deus_recon_drone"
+display_name = "DEUS Recon Drone"
+display_name_ar = "طائرة استطلاع DEUS"
+faction_id = "deus"
+unit_class = "recon"
+move_speed = 250.0
+acceleration = 1350.0
+collision_radius = 13.0
+selection_radius = 22.0
+max_sync = 100.0
+standby_duration = 5.0
+alloy_cost = 60
+energy_upkeep = 4
+primary_color = Color(0.219608, 0.741176, 0.972549, 1)
+trim_color = Color(0.972549, 0.980392, 0.988235, 1)

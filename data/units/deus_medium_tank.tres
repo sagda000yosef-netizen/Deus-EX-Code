@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "deus_medium_tank"
+display_name = "DEUS Medium Tank"
+display_name_ar = "دبابة متوسطة DEUS"
+faction_id = "deus"
+unit_class = "medium_tank"
+move_speed = 138.0
+acceleration = 720.0
+collision_radius = 20.0
+selection_radius = 30.0
+max_sync = 100.0
+standby_duration = 5.0
+alloy_cost = 160
+energy_upkeep = 10
+primary_color = Color(0.054902, 0.647059, 0.913725, 1)
+trim_color = Color(1, 1, 1, 1)

@@ -8,16 +8,19 @@
 
 config_version=5
 
+"ï»¿config_version"=5
+
 [application]
 
 config/name="Deus Ex Code"
-run/main_scene="res://arenas/stage3d/stage2_tennis_3d.tscn"
+run/main_scene="res://scenes/campaign/sector_map_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 TelemetryBus="*res://core/telemetry_bus.gd"
+CampaignState="*res://core/campaign_state.gd"
 DataLoader="*res://core/data_loader.gd"
 FirebaseManager="*res://firebase_manager.gd"
 FirebaseBridge="*res://firebase_bridge.gd"
@@ -28,6 +31,11 @@ PlayerInputHub="*res://core/player_input_hub.gd"
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://ui/theme/deus_theme.tres"
+theme/custom_font="res://assets/fonts/NotoNaskhArabic-Variable.ttf"
 
 [input]
 

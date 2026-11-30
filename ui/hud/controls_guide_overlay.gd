@@ -92,7 +92,7 @@ class VirtualJoystickPad:
 var _guide_data: Dictionary = {}
 var _current_stage_num: int = 1
 var _selected_mode: String = "keyboard"
-var _selected_stage_key: String = "stage1"
+var _selected_stage_key: String = "levels_2d"
 var _is_guide_open: bool = false
 
 var _hint_strip: PanelContainer
@@ -149,13 +149,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func set_current_stage(stage_num: int) -> void:
 	_current_stage_num = clampi(stage_num, 1, 3)
-	_selected_stage_key = "stage%d" % _current_stage_num
+	_selected_stage_key = _stage_num_to_key(_current_stage_num)
 	_refresh_all()
+
+
+func set_hint_strip_collapsed(collapsed: bool) -> void:
+	if _hint_strip != null:
+		_hint_strip.visible = not collapsed
+
+
+func _stage_num_to_key(stage_num: int) -> String:
+	match stage_num:
+		3:
+			return "stage3"
+		_:
+			return "levels_2d"
 
 
 func open_guide() -> void:
 	_is_guide_open = true
-	_selected_stage_key = "stage%d" % _current_stage_num
+	_selected_stage_key = _stage_num_to_key(_current_stage_num)
 	var hub: Node = _get_hub()
 	if hub != null:
 		_selected_mode = str(hub.get("active_input_mode"))
@@ -213,11 +226,12 @@ func _build_ui() -> void:
 func _build_hint_strip(parent_ctrl: Control) -> void:
 	_hint_strip = PanelContainer.new()
 	_hint_strip.name = "LiveControlsHintStrip"
+	_hint_strip.visible = false
 	_hint_strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint_strip.offset_left = 14.0
-	_hint_strip.offset_top = -158.0
+	_hint_strip.offset_top = -102.0
 	_hint_strip.offset_right = -14.0
-	_hint_strip.offset_bottom = -128.0
+	_hint_strip.offset_bottom = -78.0
 	_hint_strip.mouse_filter = Control.MOUSE_FILTER_PASS
 	_hint_strip.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.07, 0.14, 0.86), Color(0.0, 0.94, 1.0, 0.55), 8, 1))
 	parent_ctrl.add_child(_hint_strip)
@@ -262,17 +276,17 @@ func _build_mobile_controls(parent_ctrl: Control) -> void:
 	_joystick.name = "VirtualJoystick"
 	_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_joystick.offset_left = 20.0
-	_joystick.offset_top = -316.0
+	_joystick.offset_top = -256.0
 	_joystick.offset_right = 168.0
-	_joystick.offset_bottom = -168.0
+	_joystick.offset_bottom = -108.0
 	_mobile_layer_ctrl.add_child(_joystick)
 
 	var action_box := HBoxContainer.new()
 	action_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	action_box.offset_left = -246.0
-	action_box.offset_top = -246.0
+	action_box.offset_top = -186.0
 	action_box.offset_right = -18.0
-	action_box.offset_bottom = -172.0
+	action_box.offset_bottom = -112.0
 	action_box.add_theme_constant_override("separation", 8)
 	action_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mobile_layer_ctrl.add_child(action_box)
@@ -371,16 +385,15 @@ func _build_guide_modal(parent_ctrl: Control) -> void:
 		mode_row.add_child(btn)
 		_mode_tab_btns[mode_id] = btn
 
-	# ألسنة المراحل (المرحلة 1 | المرحلة 2 | المرحلة 3)
+	# ألسنة المراحل الجانبية 2D وغرفة Deus EX
 	var stage_row := HBoxContainer.new()
 	stage_row.add_theme_constant_override("separation", 8)
 	main_vbox.add_child(stage_row)
 	var stage_names: Dictionary = {
-		"stage1": "🏟️ المرحلة 1: الحلبة (2.5D)",
-		"stage2": "🎾 المرحلة 2: التنس (2.5D / 3D)",
-		"stage3": "⚔️ المرحلة 3: غرفة Deus EX",
+		"levels_2d": "🏃 المراحل 2D",
+		"stage3": "⚔️ غرفة Deus EX",
 	}
-	for s_key: String in ["stage1", "stage2", "stage3"]:
+	for s_key: String in ["levels_2d", "stage3"]:
 		var s_btn := _make_pill_button(str(stage_names.get(s_key, s_key)), Color("#0F1B26"), Color("#00FFA3"), 12)
 		s_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		s_btn.pressed.connect(func() -> void:
@@ -427,7 +440,7 @@ func _refresh_hint_strip() -> void:
 	var mode_id: String = str(hub.get("active_input_mode")) if hub != null else _selected_mode
 	var manual_on: bool = bool(hub.get("manual_control_enabled")) if hub != null else true
 	var stages_d: Dictionary = _guide_data.get("stages", {}) as Dictionary
-	var stage_d: Dictionary = stages_d.get("stage%d" % _current_stage_num, {}) as Dictionary
+	var stage_d: Dictionary = stages_d.get(_stage_num_to_key(_current_stage_num), {}) as Dictionary
 	var hints_d: Dictionary = stage_d.get("quick_hint", {}) as Dictionary
 	var modes_d: Dictionary = _guide_data.get("modes", {}) as Dictionary
 	var mode_info: Dictionary = modes_d.get(mode_id, {}) as Dictionary

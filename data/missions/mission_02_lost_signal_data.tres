@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_02_lost_signal"
+chapter_title_ar = "الفصل الأول: THE AWAKENING"
+mission_title_ar = "المهمة 2: LOST SIGNAL"
+briefing_ar = "بعد إعادة تشغيل مركز قيادة DEUS، رصد النظام إشارات متقطعة لوحدات صديقة مفقودة في منطقة صناعية مهجورة وسط تشويش إلكتروني مجهول المصدر. أرسل وحدة الاستطلاع لاستعادة شبكة الاتصالات."
+deus_hq_cell = Vector2i(3, 3)
+relay_alpha_cell = Vector2i(10, 7)
+relay_beta_cell = Vector2i(16, 14)
+jammer_cell = Vector2i(17, 11)
+stranded_squad_cell = Vector2i(18, 17)
+starting_energy = 80
+starting_alloys = 380

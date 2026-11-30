@@ -5,7 +5,7 @@ extends Node
 ## Runs an evaluation tick to choose between COLLECT_DATA, CONTROL_MIRROR,
 ## RECHARGE_SYNC, and EVADE_HAZARD using data-driven AvatarProfile weights.
 
-enum TacticalState { IDLE, COLLECT_DATA, CONTROL_MIRROR, RECHARGE_SYNC, EVADE_HAZARD, STANDBY, TENNIS_REFLEX }
+enum TacticalState { IDLE, COLLECT_DATA, CONTROL_MIRROR, RECHARGE_SYNC, EVADE_HAZARD, STANDBY }
 
 const TICK_INTERVAL := 0.2
 const RECHARGE_THRESHOLD := 0.30
@@ -16,7 +16,6 @@ const RECHARGE_EXIT_RATIO := 0.85
 @export var archetypes_json_path: String = "res://ai_agents/archetypes/archetypes.json"
 @export var tick_interval: float = TICK_INTERVAL
 @export var brain_enabled: bool = true
-@export var tennis_reflex_mode: bool = false
 
 var current_state: TacticalState = TacticalState.IDLE
 var _bot: KineticBot
@@ -109,17 +108,6 @@ func set_manual_override(active: bool) -> void:
 	_manual_override_active = active
 
 
-func set_tennis_reflex_mode(enabled: bool) -> void:
-	tennis_reflex_mode = enabled
-	if tennis_reflex_mode:
-		tick_interval = 0.08
-	elif avatar_profile != null:
-		tick_interval = clampf(avatar_profile.get_base_stat("decision_tick_rate", TICK_INTERVAL), 0.05, 1.0)
-	else:
-		tick_interval = TICK_INTERVAL
-	sync_tick_timer()
-
-
 func issue_wireless_order(order_key: String, duration: float = 6.0) -> void:
 	if _bot == null or not is_instance_valid(_bot) or _bot.is_in_standby or _bot.is_benched:
 		return
@@ -131,10 +119,6 @@ func issue_wireless_order(order_key: String, duration: float = 6.0) -> void:
 		if _bot.gadget_controller != null:
 			_bot.gadget_controller.trigger_virtual_weapon()
 		return
-	if normalized in ["TENNIS_SMASH", "TENNIS_CROSS", "TENNIS_MIRROR_AIM"]:
-		if _bot.tennis_baton != null:
-			_bot.tennis_baton.set("tactical_shot_mode", normalized)
-			_bot.tennis_baton.set("swing_power", 1.60 if normalized == "TENNIS_SMASH" else 1.15)
 	_forced_order = normalized
 	_forced_order_timer = maxf(duration, 0.5)
 	_on_tick()
@@ -169,10 +153,6 @@ func _on_tick() -> void:
 			return
 		if _forced_order_timer <= 0.0:
 			return
-
-	if tennis_reflex_mode:
-		_execute_tennis_reflex_mode()
-		return
 
 	if avatar_profile == null:
 		avatar_profile = AvatarProfile.load_from_json(archetypes_json_path, archetype_key)
@@ -307,100 +287,6 @@ func _evaluate_tactical_options(
 		_bot.gadget_controller.deploy_light_barrier(nearest_opponent)
 	elif dist_to_opponent <= min_safe_distance * 1.35 and disrupt_weight >= 0.45:
 		_bot.gadget_controller.use_logic_scramble(nearest_opponent)
-
-
-func _execute_tennis_reflex_mode() -> void:
-	_set_state(TacticalState.TENNIS_REFLEX)
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return
-
-	var balls: Array[Node] = tree.get_nodes_in_group("tennis_balls")
-	var ball: Node2D = balls[0] as Node2D if (not balls.is_empty() and balls[0] is Node2D) else null
-	var is_left_team: bool = _bot.team_id == 0
-	var base_defend_x: float = 175.0 if is_left_team else 977.0
-
-	if ball == null or not is_instance_valid(ball) or ball.get("is_waiting_serve") == true:
-		_bot.move_to_target(Vector2(base_defend_x, 320.0))
-		return
-
-	var ball_dir_var: Variant = ball.get("move_direction")
-	var ball_dir: Vector2 = ball_dir_var as Vector2 if ball_dir_var is Vector2 else Vector2.RIGHT
-	var ball_speed: float = float(ball.get("current_speed"))
-	var approaching: bool = (ball_dir.x < 0.0) if is_left_team else (ball_dir.x > 0.0)
-
-	var target_x: float = base_defend_x
-	var target_y: float = 320.0
-	if approaching:
-		# Advance toward net on slow drop shots so the robot reaches the ball cleanly
-		if ball_speed < 200.0:
-			if is_left_team:
-				target_x = clampf(minf(ball.global_position.x + 12.0, 505.0), 110.0, 505.0)
-			else:
-				target_x = clampf(maxf(ball.global_position.x - 12.0, 647.0), 647.0, 1042.0)
-		target_y = _predict_ball_intercept(ball, target_x)
-	else:
-		target_y = lerpf(320.0, ball.global_position.y, 0.45)
-
-	target_y = clampf(target_y, 92.0, 548.0)
-	_bot.move_to_target(Vector2(target_x, target_y))
-	_update_tennis_return_angle(is_left_team)
-
-
-func _predict_ball_intercept(ball: Node2D, target_x: float) -> float:
-	var ball_dir_var: Variant = ball.get("move_direction")
-	var dir: Vector2 = ball_dir_var as Vector2 if ball_dir_var is Vector2 else Vector2.RIGHT
-	if absf(dir.x) < 0.05:
-		return ball.global_position.y
-
-	var travel_dist: float = (target_x - ball.global_position.x) / dir.x
-	if travel_dist <= 0.0:
-		return ball.global_position.y
-
-	var min_y: float = 70.0
-	var max_y: float = 570.0
-	var span: float = max_y - min_y
-	var raw_y: float = ball.global_position.y + dir.y * travel_dist - min_y
-	var wrapped: float = fposmod(raw_y, span * 2.0)
-	if wrapped > span:
-		wrapped = span * 2.0 - wrapped
-	return min_y + wrapped
-
-
-func _update_tennis_return_angle(is_left_team: bool) -> void:
-	if _bot.tennis_baton == null:
-		return
-
-	var shot_mode: String = str(_bot.tennis_baton.get("tactical_shot_mode"))
-	var opponent: KineticBot = _bot.get_nearest_opponent(1400.0)
-	var opp_y: float = opponent.global_position.y if opponent != null else 320.0
-	var open_corner_y: float = 510.0 if opp_y < 320.0 else 130.0
-	var aim_pos: Vector2 = Vector2(960.0 if is_left_team else 192.0, open_corner_y)
-
-	if shot_mode == "TENNIS_MIRROR_AIM":
-		var best_mirror: Node2D = null
-		for m: Node in get_tree().get_nodes_in_group("tennis_speed_mirrors"):
-			if not (m is Node2D) or not is_instance_valid(m):
-				continue
-			if int(m.get("current_mode")) == 0:
-				best_mirror = m as Node2D
-				break
-			if best_mirror == null:
-				best_mirror = m as Node2D
-		if best_mirror != null:
-			aim_pos = best_mirror.global_position
-	elif shot_mode == "TENNIS_SMASH":
-		_bot.tennis_baton.set("swing_power", 1.60)
-		aim_pos.y = lerpf(320.0, open_corner_y, 0.55)
-	elif shot_mode == "TENNIS_CROSS":
-		_bot.tennis_baton.set("swing_power", 1.25)
-		aim_pos = Vector2(880.0 if is_left_team else 272.0, 525.0 if _bot.global_position.y < 320.0 else 115.0)
-	else:
-		_bot.tennis_baton.set("swing_power", 1.15)
-
-	var dir_to_aim: Vector2 = _bot.global_position.direction_to(aim_pos)
-	var signed_deg: float = clampf(rad_to_deg(atan2(dir_to_aim.y, maxf(absf(dir_to_aim.x), 0.15))), -34.0, 34.0)
-	_bot.tennis_baton.set("aim_angle_deg", signed_deg)
 
 
 func _execute_recharge_sync() -> void:

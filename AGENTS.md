@@ -5,3 +5,6 @@
   1. No health/death: Use `sync_level` (0.0 to 100.0). At 0, unit enters `STANDBY` state for 5 seconds to recalibrate.
   2. Architecture: Strict separation between `KineticUnit` (CharacterBody2D physics/movement) and `AvatarBrain` (Node handling AI state machine & decisions).
   3. Data-Driven: AI Avatar archetypes and gadget parameters must be loaded from JSON or Custom Resources (`Resource`).
+  4. Universal Depth & Hero Motion Standard (Mandatory for ALL stages and ALL moving entities):
+     - Every moving entity (Hero, units, vehicles, drones, enemies, shuttles) in every stage/screen MUST apply continuous inward/outward perspective depth scaling (`RTSDepthPerspective` / `DepthScaler`: smaller when moving inward/upward, larger when moving outward/downward) with Y-sorted rendering.
+     - The DEUS Hero Commander (`hero_sprite_frames.tres` via `RTSHeroCommander`) MUST support full movement, inward/outward depth, 360° mouse aiming, 3-weapon switching (`1/2/3` & Right-Click), Left-Click firing, Jump (`Space`), Crouch (`Shift`), and Crawl (`Ctrl`) across all stages.

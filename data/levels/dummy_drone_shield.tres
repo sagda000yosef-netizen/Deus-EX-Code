@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DummyArchetypeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/dummy_archetype_data.gd" id="1_dummy"]
+
+[resource]
+script = ExtResource("1_dummy")
+archetype_id = "hvy01_shield_enforcer"
+display_name = "HVY-01 Shield Enforcer"
+max_sync = 120.0
+move_speed = 135.0
+patrol_radius = 150.0
+standby_duration = 5.0
+sprite_path = "res://assets/cyberforge/characters/HVY-01_cyan_character.png"
+pulse_resistance = 1.15

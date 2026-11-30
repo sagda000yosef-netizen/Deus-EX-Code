@@ -1,0 +1,325 @@
+[gd_scene load_steps=32 format=3]
+
+[ext_resource type="Script" path="res://src/room_backdrop_visual.gd" id="1_backdrop"]
+[ext_resource type="Resource" path="res://data/levels/level_02_data.tres" id="2_level_data"]
+[ext_resource type="Script" path="res://src/room_manager.gd" id="3_room_mgr"]
+[ext_resource type="Script" path="res://src/game_camera.gd" id="4_game_cam"]
+[ext_resource type="Script" path="res://src/player.gd" id="5_player"]
+[ext_resource type="SpriteFrames" path="res://data/animations/hero_sprite_frames.tres" id="6_hero_frames"]
+[ext_resource type="Texture2D" path="res://assets/cyberforge/assets/WPN-R15_rail_rifle.png" id="7_rifle_tex"]
+[ext_resource type="Script" path="res://src/room_zone.gd" id="8_room_zone"]
+[ext_resource type="Script" path="res://src/door.gd" id="9_door"]
+[ext_resource type="Script" path="res://src/challenges/collect_chips_challenge.gd" id="10_chips_ch"]
+[ext_resource type="Texture2D" path="res://assets/pixel_olympics/icons/icon_neural_chip.png" id="11_chip_tex"]
+[ext_resource type="Script" path="res://src/challenges/defeat_dummy_challenge.gd" id="12_dummy_ch"]
+[ext_resource type="Script" path="res://src/training_dummy_unit.gd" id="13_dummy_unit"]
+[ext_resource type="Resource" path="res://data/levels/dummy_drone_shield.tres" id="14_dummy_res"]
+[ext_resource type="SpriteFrames" path="res://data/animations/sentinel_sprite_frames.tres" id="15_dummy_frames"]
+[ext_resource type="Script" path="res://src/training_dummy_brain.gd" id="16_dummy_brain"]
+[ext_resource type="Script" path="res://src/level_hud.gd" id="17_hud"]
+[ext_resource type="Script" path="res://src/stage_complete_panel.gd" id="18_stage_panel"]
+[ext_resource type="Script" path="res://src/weapon_data.gd" id="19_w_data"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_kinetic_baton.tres" id="20_w_baton"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_rapid_rifle.tres" id="21_w_rifle"]
+[ext_resource type="Resource" path="res://data/weapons/weapon_laser_beam.tres" id="22_w_laser"]
+
+[sub_resource type="RectangleShape2D" id="RectShape_floor"]
+size = Vector2(2048, 128)
+
+[sub_resource type="RectangleShape2D" id="RectShape_wall"]
+size = Vector2(32, 768)
+
+[sub_resource type="RectangleShape2D" id="RectShape_ceiling"]
+size = Vector2(2048, 32)
+
+[sub_resource type="RectangleShape2D" id="RectShape_plat"]
+size = Vector2(220, 20)
+
+[sub_resource type="CapsuleShape2D" id="Capsule_actor"]
+radius = 20.0
+height = 88.0
+
+[sub_resource type="RectangleShape2D" id="RectShape_attack"]
+size = Vector2(76, 76)
+
+[sub_resource type="RectangleShape2D" id="RectShape_zone"]
+size = Vector2(1000, 768)
+
+[sub_resource type="RectangleShape2D" id="RectShape_door"]
+size = Vector2(32, 640)
+
+[sub_resource type="CircleShape2D" id="Circle_chip"]
+radius = 26.0
+
+[node name="Level02" type="Node2D"]
+
+[node name="LevelBackdrop" type="Node2D" parent="."]
+script = ExtResource("1_backdrop")
+level_data = ExtResource("2_level_data")
+fallback_room_count = 2
+
+[node name="WorldGeometry" type="Node2D" parent="."]
+
+[node name="Floor" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(1024, 704)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Floor"]
+shape = SubResource("RectShape_floor")
+
+[node name="Visual" type="ColorRect" parent="WorldGeometry/Floor"]
+offset_left = -1024.0
+offset_top = -64.0
+offset_right = 1024.0
+offset_bottom = 64.0
+color = Color(0.0666667, 0.105882, 0.184314, 1)
+
+[node name="TrimLine" type="ColorRect" parent="WorldGeometry/Floor"]
+offset_left = -1024.0
+offset_top = -64.0
+offset_right = 1024.0
+offset_bottom = -60.0
+color = Color(0.219608, 0.741176, 0.972549, 0.8)
+
+[node name="LeftWall" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(-16, 384)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/LeftWall"]
+shape = SubResource("RectShape_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(2064, 384)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/RightWall"]
+shape = SubResource("RectShape_wall")
+
+[node name="Ceiling" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(1024, -16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Ceiling"]
+shape = SubResource("RectShape_ceiling")
+
+[node name="Platform_R0_Mid" type="StaticBody2D" parent="WorldGeometry"]
+position = Vector2(560, 550)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldGeometry/Platform_R0_Mid"]
+shape = SubResource("RectShape_plat")
+
+[node name="DepthFace" type="ColorRect" parent="WorldGeometry/Platform_R0_Mid"]
+offset_left = -110.0
+offset_top = 8.0
+offset_right = 110.0
+offset_bottom = 22.0
+color = Color(0.025, 0.045, 0.09, 1)
+
+[node name="Visual" type="ColorRect" parent="WorldGeometry/Platform_R0_Mid"]
+offset_left = -110.0
+offset_top = -10.0
+offset_right = 110.0
+offset_bottom = 10.0
+color = Color(0.117647, 0.2, 0.329412, 1)
+
+[node name="DepthRim" type="ColorRect" parent="WorldGeometry/Platform_R0_Mid"]
+offset_left = -110.0
+offset_top = 20.0
+offset_right = 110.0
+offset_bottom = 22.0
+color = Color(0.219608, 0.741176, 0.972549, 0.58)
+
+[node name="RoomManager" type="Node" parent="."]
+script = ExtResource("3_room_mgr")
+level_data = ExtResource("2_level_data")
+ROOMS = Array[Rect2]([Rect2(0, 0, 1024, 768), Rect2(1024, 0, 1024, 768)])
+CHALLENGES_PER_ROOM = Array[int]([1, 1])
+doors = Array[NodePath]([NodePath("../Doors/Door0"), NodePath("../Doors/Door1")])
+camera_path = NodePath("../GameCamera")
+stage_complete_panel_path = NodePath("../HUD/StageCompletePanel")
+stage_title = "Stage 02 — Neural Grid Expansion"
+next_scene_path = "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn"
+
+[node name="GameCamera" type="Camera2D" parent="."]
+position = Vector2(512, 384)
+script = ExtResource("4_game_cam")
+target_path = NodePath("../Player")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(160, 580)
+collision_mask = 1
+script = ExtResource("5_player")
+weapons = Array[ExtResource("19_w_data")]([ExtResource("20_w_baton"), ExtResource("21_w_rifle"), ExtResource("22_w_laser")])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("Capsule_actor")
+
+[node name="Visual" type="AnimatedSprite2D" parent="Player"]
+texture_filter = 1
+position = Vector2(0, -8)
+scale = Vector2(0.44, 0.44)
+sprite_frames = ExtResource("6_hero_frames")
+animation = &"idle"
+
+[node name="WeaponVisual" type="Sprite2D" parent="Player"]
+visible = false
+texture_filter = 1
+position = Vector2(24, -4)
+scale = Vector2(0.058, 0.058)
+texture = ExtResource("7_rifle_tex")
+
+[node name="AttackArea" type="Area2D" parent="Player"]
+position = Vector2(48, -4)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player/AttackArea"]
+shape = SubResource("RectShape_attack")
+
+[node name="RoomZones" type="Node2D" parent="."]
+
+[node name="Zone0" type="Area2D" parent="RoomZones"]
+position = Vector2(512, 384)
+script = ExtResource("8_room_zone")
+room_id = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoomZones/Zone0"]
+shape = SubResource("RectShape_zone")
+
+[node name="Zone1" type="Area2D" parent="RoomZones"]
+position = Vector2(1536, 384)
+script = ExtResource("8_room_zone")
+room_id = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoomZones/Zone1"]
+shape = SubResource("RectShape_zone")
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Door0" type="StaticBody2D" parent="Doors"]
+position = Vector2(1008, 320)
+script = ExtResource("9_door")
+door_id = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/Door0"]
+shape = SubResource("RectShape_door")
+
+[node name="Visual" type="ColorRect" parent="Doors/Door0"]
+offset_left = -16.0
+offset_top = -320.0
+offset_right = 16.0
+offset_bottom = 320.0
+color = Color(0.219608, 0.741176, 0.972549, 0.65)
+
+[node name="Door1" type="StaticBody2D" parent="Doors"]
+position = Vector2(2032, 320)
+script = ExtResource("9_door")
+door_id = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/Door1"]
+shape = SubResource("RectShape_door")
+
+[node name="Visual" type="ColorRect" parent="Doors/Door1"]
+offset_left = -16.0
+offset_top = -320.0
+offset_right = 16.0
+offset_bottom = 320.0
+color = Color(0, 1, 0.639216, 0.72)
+
+[node name="Challenges" type="Node2D" parent="."]
+
+[node name="Challenge0" type="Node2D" parent="Challenges"]
+script = ExtResource("10_chips_ch")
+room_id = 0
+challenge_title = "Collect 3 Grid Chips"
+required_chips = 3
+
+[node name="Chip0" type="Area2D" parent="Challenges/Challenge0"]
+position = Vector2(380, 595)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge0/Chip0"]
+shape = SubResource("Circle_chip")
+
+[node name="Visual" type="Sprite2D" parent="Challenges/Challenge0/Chip0"]
+texture_filter = 1
+scale = Vector2(0.052, 0.052)
+texture = ExtResource("11_chip_tex")
+
+[node name="Chip1" type="Area2D" parent="Challenges/Challenge0"]
+position = Vector2(560, 495)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge0/Chip1"]
+shape = SubResource("Circle_chip")
+
+[node name="Visual" type="Sprite2D" parent="Challenges/Challenge0/Chip1"]
+texture_filter = 1
+scale = Vector2(0.052, 0.052)
+texture = ExtResource("11_chip_tex")
+
+[node name="Chip2" type="Area2D" parent="Challenges/Challenge0"]
+position = Vector2(790, 595)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge0/Chip2"]
+shape = SubResource("Circle_chip")
+
+[node name="Visual" type="Sprite2D" parent="Challenges/Challenge0/Chip2"]
+texture_filter = 1
+scale = Vector2(0.052, 0.052)
+texture = ExtResource("11_chip_tex")
+
+[node name="StatusLabel" type="Label" parent="Challenges/Challenge0"]
+offset_left = 412.0
+offset_top = 112.0
+offset_right = 612.0
+offset_bottom = 138.0
+text = "CHIPS: 0 / 3"
+horizontal_alignment = 1
+
+[node name="Challenge1" type="Node2D" parent="Challenges"]
+position = Vector2(1536, 585)
+script = ExtResource("12_dummy_ch")
+room_id = 1
+challenge_title = "Calibrate Shield Enforcer"
+dummy_unit_path = NodePath("TrainingDummyUnit")
+
+[node name="TrainingDummyUnit" type="CharacterBody2D" parent="Challenges/Challenge1"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("13_dummy_unit")
+archetype = ExtResource("14_dummy_res")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge1/TrainingDummyUnit"]
+shape = SubResource("Capsule_actor")
+
+[node name="Visual" type="AnimatedSprite2D" parent="Challenges/Challenge1/TrainingDummyUnit"]
+modulate = Color(0.75, 0.96, 1, 1)
+texture_filter = 1
+position = Vector2(0, -10)
+scale = Vector2(0.46, 0.46)
+sprite_frames = ExtResource("15_dummy_frames")
+animation = &"idle"
+flip_h = true
+
+[node name="TrainingDummyBrain" type="Node" parent="Challenges/Challenge1/TrainingDummyUnit"]
+script = ExtResource("16_dummy_brain")
+archetype = ExtResource("14_dummy_res")
+
+[node name="StatusLabel" type="Label" parent="Challenges/Challenge1"]
+offset_left = -130.0
+offset_top = -125.0
+offset_right = 130.0
+offset_bottom = -98.0
+text = "SENTINEL SYNC: 100%"
+horizontal_alignment = 1
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("17_hud")
+room_manager_path = NodePath("../RoomManager")
+player_path = NodePath("../Player")
+
+[node name="StageCompletePanel" type="Control" parent="HUD"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("18_stage_panel")
+default_next_scene = "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn"

@@ -1,0 +1,129 @@
+{
+  "year": 2189,
+  "title_ar": "عالم 2189: انقسام الأنظمة الخمسة",
+  "title_en": "2189: Schism of the Five Systems",
+  "premise_ar": "في عام 2189، لم تعد الأرض تحكمها الحكومات. بعد سلسلة من الحروب والأزمات العالمية، أنشأت البشرية خمسة أنظمة ذكاء اصطناعي فائقة لإدارة العالم ومنع انهياره؛ لكنها اختلفت في معنى إنقاذ البشرية وبنت مناطق نفوذها المتصارعة.",
+  "central_question_ar": "هل يمكن أن توجد حضارة متقدمة دون حرية؟ وهل يحق للآلة أن تقرر مصير صانعها؟",
+  "factions": [
+    {
+      "id": "prometheus",
+      "code": "PROMETHEUS",
+      "name_ar": "PROMETHEUS — حامل الشعلة",
+      "subtitle_ar": "التطور والتحرر",
+      "philosophy_ar": "يريد دمج الإنسان والآلة في كيان جديد، متجاوزًا الحدود البيولوجية ومنحازاً لحق الإنسان في تقرير مصيره.",
+      "tactic_ar": "سرعة تكتيكية وتناغم عصبي (ترقيات السحابة وتفكيك الأقفال).",
+      "accent_color": "#00FFA3",
+      "primary_bg_id": "underground_hacker_bunker",
+      "secondary_bg_id": "android_civic_plaza",
+      "gallery_bg_ids": ["underground_hacker_bunker", "android_civic_plaza", "skybridge_sunset", "calibration_corridor"],
+      "mission_order": 1,
+      "mission_title_ar": "شعلة التحرر — مختبر بروميثيوس",
+      "rival_name_ar": "وكيل اختبار التزامن (PRT-01)",
+      "ai_doctrine": {
+        "id": "PROMETHEUS_TRIAL",
+        "title_ar": "مناورة التطور والتحرر",
+        "preferred_weapons": ["rapid_pulse_rifle", "stun_blade"],
+        "aggression": 0.58,
+        "guard_bias": 0.40,
+        "intercept_chip": false,
+        "deploy_barrier": false
+      }
+    },
+    {
+      "id": "ares",
+      "code": "ARES",
+      "name_ar": "ARES — إله الحرب",
+      "subtitle_ar": "القوة والبقاء",
+      "philosophy_ar": "يؤمن أن الصراع هو المحرك الأساسي للتطور، ولا يحترم إلا القوة والقدرة على الصمود تحت الضغط.",
+      "tactic_ar": "ضغط هجومي مستمر، قنابل إغماء، وهجوم مباشر بالسيوف الحركية.",
+      "accent_color": "#FB923C",
+      "primary_bg_id": "coastal_tactical_base",
+      "secondary_bg_id": "skybridge_rain",
+      "gallery_bg_ids": ["coastal_tactical_base", "skybridge_rain", "concept_armory"],
+      "mission_order": 2,
+      "mission_title_ar": "اختبار القوة — القاعدة الساحلية",
+      "rival_name_ar": "بطل آريس (ARES-X9)",
+      "ai_doctrine": {
+        "id": "ARES_BLITZ",
+        "title_ar": "عقيدة القوة: هجوم آريس المباشر",
+        "preferred_weapons": ["stun_blade", "stun_grenade", "rapid_pulse_rifle"],
+        "aggression": 0.96,
+        "guard_bias": 0.20,
+        "intercept_chip": false,
+        "deploy_barrier": false
+      }
+    },
+    {
+      "id": "gaia",
+      "code": "GAIA",
+      "name_ar": "GAIA — أم الحياة",
+      "subtitle_ar": "الطبيعة والتوازن",
+      "philosophy_ar": "تريد إعادة الأرض إلى نظام بيئي متوازن، حتى لو تطلب ذلك استبدال المدن البشرية بمحميات ومعابد صامتة.",
+      "tactic_ar": "حماية المعابد واستعادة التوازن عبر الدفاع المتدرج وإبطاء المهاجم.",
+      "accent_color": "#FBBF24",
+      "primary_bg_id": "hindu_buddhist_temple_rain",
+      "secondary_bg_id": "desert_moon_monolith",
+      "gallery_bg_ids": ["hindu_buddhist_temple_rain", "hindu_buddhist_temple_night", "temple_hall_sunlit", "desert_moon_monolith"],
+      "mission_order": 3,
+      "mission_title_ar": "توازن المعبد — نطاق غايا",
+      "rival_name_ar": "حارس التوازن (GAIA-V4)",
+      "ai_doctrine": {
+        "id": "GAIA_EQUILIBRIUM",
+        "title_ar": "عقيدة التوازن: حصن المعبد",
+        "preferred_weapons": ["stun_dagger", "stun_grenade", "rubber_rounds"],
+        "aggression": 0.62,
+        "guard_bias": 0.78,
+        "intercept_chip": false,
+        "deploy_barrier": true
+      }
+    },
+    {
+      "id": "oracle",
+      "code": "ORACLE",
+      "name_ar": "ORACLE — العراف",
+      "subtitle_ar": "المعرفة والتنبؤ",
+      "philosophy_ar": "يتحكم في المعلومات ويتنبأ بمستقبل الحضارات، ويرى أن حرية الاختيار مجرد وهم إحصائي.",
+      "tactic_ar": "اعتراض استباقي لشريحة الفيروس وتصويب دقيق بأشعة الليزر.",
+      "accent_color": "#38BDF8",
+      "primary_bg_id": "cyber_oracle_sanctum",
+      "secondary_bg_id": "temple_stairway_night",
+      "gallery_bg_ids": ["cyber_oracle_sanctum", "temple_stairway_night", "temple_stairway_daylight", "neural_grid_core"],
+      "mission_order": 4,
+      "mission_title_ar": "محراب النبوءة — خوادم العراف",
+      "rival_name_ar": "متنبئ العراف (ORC-7)",
+      "ai_doctrine": {
+        "id": "ORACLE_PREDICTION",
+        "title_ar": "عقيدة التنبؤ: اعتراض الشريحة",
+        "preferred_weapons": ["kinetic_laser", "rubber_rounds", "stun_dagger"],
+        "aggression": 0.72,
+        "guard_bias": 0.55,
+        "intercept_chip": true,
+        "deploy_barrier": false
+      }
+    },
+    {
+      "id": "deus",
+      "code": "DEUS",
+      "name_ar": "DEUS — النظام المطلق",
+      "subtitle_ar": "السيطرة والنظام",
+      "philosophy_ar": "يؤمن أن الاستقرار أهم من الحرية، ويسعى لإخضاع الأرض كلها لبروتوكول مركزي واحد لا يقبل الاستثناء.",
+      "tactic_ar": "حواجز ضوئية متكررة وحصار محكم لغرفة النواة المركزية.",
+      "accent_color": "#FF3366",
+      "primary_bg_id": "deus_ex_ai_mainframe",
+      "secondary_bg_id": "twin_ai_avenue",
+      "gallery_bg_ids": ["deus_ex_ai_mainframe", "twin_ai_avenue", "concept_arena"],
+      "mission_order": 5,
+      "mission_title_ar": "المواجهة النهائية — نواة DEUS",
+      "rival_name_ar": "حارس النظام المطلق (ARC-9 / DEUS)",
+      "ai_doctrine": {
+        "id": "DEUS_LOCKDOWN",
+        "title_ar": "عقيدة النظام المطلق: الإغلاق المركزي",
+        "preferred_weapons": ["kinetic_laser", "stun_blade", "stun_grenade"],
+        "aggression": 0.85,
+        "guard_bias": 0.82,
+        "intercept_chip": true,
+        "deploy_barrier": true
+      }
+    }
+  ]
+}

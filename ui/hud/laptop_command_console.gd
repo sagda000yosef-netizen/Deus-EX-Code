@@ -2,27 +2,22 @@ class_name LaptopCommandConsole
 extends CanvasLayer
 
 ## Unified collapsible bottom Laptop Command Console.
-## Controls Power & Weapon Throttle (1x / 1.5x / 2x), Stage 1 & Stage 2 (Cyber-Tennis)
-## direct wireless orders, stage switching, and opens TacticalTuningDock.
+## Controls power and weapon throttle, direct wireless orders, and opens TacticalTuningDock.
 
 const PANEL_BG: Color = Color(0.043, 0.063, 0.118, 0.92)
 const CYAN_ACCENT: Color = Color("#00F0FF")
 const GOLD_ACCENT: Color = Color("#FFD740")
 const GREEN_ACCENT: Color = Color("#00FFA3")
-const TENNIS_LIME: Color = Color("#CCFF00")
 
 var _deck_holder: Control
 var _deck_panel: PanelContainer
 var _toggle_button: Button
-var _stage_switch_button: Button
 var _stage1_orders_box: HBoxContainer
-var _stage2_orders_box: HBoxContainer
 var _is_collapsed: bool = false
 var _slide_tween: Tween
 
 var _throttle_buttons: Dictionary = {}
 var _current_throttle: float = 1.0
-var _active_stage: int = 1
 
 
 func _ready() -> void:
@@ -30,7 +25,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_console_ui()
 	_refresh_throttle_buttons()
-	_refresh_stage_controls()
 
 
 func _build_console_ui() -> void:
@@ -124,40 +118,9 @@ func _build_console_ui() -> void:
 		o_btn.pressed.connect(func() -> void: _issue_wireless_order(order_key))
 		_stage1_orders_box.add_child(o_btn)
 
-	# 2b) Stage 2 Cyber-Tennis Tactical Orders
-	_stage2_orders_box = HBoxContainer.new()
-	_stage2_orders_box.add_theme_constant_override("separation", 6)
-	_stage2_orders_box.visible = false
-	main_hbox.add_child(_stage2_orders_box)
-
-	var stage2_specs: Array[Dictionary] = [
-		{"key": "TENNIS_SMASH", "label": "⚡ ضربة ساحقة - Smash"},
-		{"key": "TENNIS_CROSS", "label": "📐 زاوية قطرية - Cross"},
-		{"key": "TENNIS_MIRROR_AIM", "label": "🎯 توجيه نحو مرآة التعجيل"},
-	]
-	for t_def: Dictionary in stage2_specs:
-		var shot_key: String = str(t_def["key"])
-		var t_btn: Button = Button.new()
-		t_btn.text = str(t_def["label"])
-		t_btn.custom_minimum_size = Vector2(132.0, 36.0)
-		t_btn.add_theme_font_size_override("font_size", 11)
-		t_btn.add_theme_stylebox_override("normal", _make_style(Color(0.08, 0.16, 0.22, 0.95), Color(TENNIS_LIME.r, TENNIS_LIME.g, TENNIS_LIME.b, 0.80), 10, 1))
-		t_btn.add_theme_stylebox_override("hover", _make_style(Color(0.12, 0.24, 0.30, 1.0), TENNIS_LIME, 10, 2))
-		t_btn.pressed.connect(func() -> void: _issue_wireless_order(shot_key))
-		_stage2_orders_box.add_child(t_btn)
-
 	main_hbox.add_child(VSeparator.new())
 
-	# 3) Stage 2 Tennis Transition & Code Upgrade Buttons
-	_stage_switch_button = Button.new()
-	_stage_switch_button.text = "🎾 المرحلة 2: التنس ورد الفعل"
-	_stage_switch_button.custom_minimum_size = Vector2(166.0, 36.0)
-	_stage_switch_button.add_theme_font_size_override("font_size", 11)
-	_stage_switch_button.add_theme_stylebox_override("normal", _make_style(Color(0.10, 0.22, 0.14, 0.96), TENNIS_LIME, 10, 1))
-	_stage_switch_button.add_theme_stylebox_override("hover", _make_style(Color(0.14, 0.30, 0.18, 1.0), TENNIS_LIME, 10, 2))
-	_stage_switch_button.pressed.connect(_on_stage_switch_pressed)
-	main_hbox.add_child(_stage_switch_button)
-
+	# 3) Code Upgrade and Cloud
 	var upgrade_btn: Button = Button.new()
 	upgrade_btn.text = "💻 الكود والسحابة"
 	upgrade_btn.custom_minimum_size = Vector2(114.0, 36.0)
@@ -182,27 +145,6 @@ func _on_toggle_pressed() -> void:
 	_slide_tween.set_parallel(true)
 	_slide_tween.tween_property(_deck_holder, "offset_top", target_top, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slide_tween.tween_property(_deck_holder, "offset_bottom", target_bottom, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-
-func _on_stage_switch_pressed() -> void:
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return
-	var gm: Node = tree.get_first_node_in_group("game_manager")
-	if gm != null and gm.has_method("toggle_arena_stage"):
-		var new_stage: int = int(gm.call("toggle_arena_stage"))
-		_active_stage = new_stage
-		_refresh_stage_controls()
-
-
-func _refresh_stage_controls() -> void:
-	var is_stage2: bool = _active_stage == 2
-	if _stage1_orders_box != null:
-		_stage1_orders_box.visible = not is_stage2
-	if _stage2_orders_box != null:
-		_stage2_orders_box.visible = is_stage2
-	if _stage_switch_button != null:
-		_stage_switch_button.text = "🏟️ العودة للمرحلة 1: الحلبة" if is_stage2 else "🎾 المرحلة 2: التنس ورد الفعل"
 
 
 func _on_throttle_selected(throttle_value: float) -> void:

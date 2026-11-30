@@ -1,0 +1,225 @@
+{
+  "version": "1.0",
+  "chapters": [
+    {
+      "id": "chapter_1_cyber_city",
+      "title_ar": "الفصل 1: التهيئة والمدينة الرقمية",
+      "title_en": "Chapter 1: Calibration & Cyber City"
+    },
+    {
+      "id": "chapter_2_skybridges_outposts",
+      "title_ar": "الفصل 2: جسور السماء والقواعد التكتيكية",
+      "title_en": "Chapter 2: Skybridges & Tactical Outposts"
+    },
+    {
+      "id": "chapter_3_ancient_temples",
+      "title_ar": "الفصل 3: المعابد القديمة والآثار الميكانيكية",
+      "title_en": "Chapter 3: Ancient Temples & Monoliths"
+    },
+    {
+      "id": "chapter_4_deus_ex_core",
+      "title_ar": "الفصل 4: قدس الأقداس ونواة Deus EX",
+      "title_en": "Chapter 4: Deus EX Sanctum & Mainframe"
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "calibration_corridor",
+      "title_ar": "ممر التهيئة الأولية",
+      "title_en": "Calibration Corridor",
+      "chapter": "chapter_1_cyber_city",
+      "source": "pixel",
+      "path": "res://assets/pixel_olympics/backgrounds/bg_calibration_corridor.png",
+      "accent_color": "#00F0FF",
+      "sky_tint": "#070D19",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "neural_grid_core",
+      "title_ar": "قلب الشبكة العصبية",
+      "title_en": "Neural Grid Core",
+      "chapter": "chapter_1_cyber_city",
+      "source": "pixel",
+      "path": "res://assets/pixel_olympics/backgrounds/bg_neural_grid_core.png",
+      "accent_color": "#38BDF8",
+      "sky_tint": "#06101E",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "android_civic_plaza",
+      "title_ar": "ساحة الأندرويد المدنية",
+      "title_en": "Android Civic Plaza",
+      "chapter": "chapter_1_cyber_city",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_android_civic_plaza.png",
+      "accent_color": "#38BDF8",
+      "sky_tint": "#0C1B2A",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "twin_ai_avenue",
+      "title_ar": "شارع أبراج الذكاء المزدوج",
+      "title_en": "Twin AI Metropolis Avenue",
+      "chapter": "chapter_1_cyber_city",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_twin_ai_avenue.png",
+      "accent_color": "#00F0FF",
+      "sky_tint": "#09101C",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "concept_arena",
+      "title_ar": "الحلبة السايبرية الرئيسية",
+      "title_en": "Cyber-Olympics Main Arena",
+      "chapter": "chapter_1_cyber_city",
+      "source": "concept",
+      "path": "res://assets/cyberforge/concepts/concept-arena.jpg",
+      "accent_color": "#00FFA3",
+      "sky_tint": "#08101C",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "concept_armory",
+      "title_ar": "مستودع التجهيز والترسانة",
+      "title_en": "Cyber Armory Bay",
+      "chapter": "chapter_1_cyber_city",
+      "source": "concept",
+      "path": "res://assets/cyberforge/concepts/concept-armory.jpg",
+      "accent_color": "#F59E0B",
+      "sky_tint": "#120F18",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "skybridge_sunset",
+      "title_ar": "جسر السماء عند الغروب",
+      "title_en": "Skybridge Sunset",
+      "chapter": "chapter_2_skybridges_outposts",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/skybridge_sunset.jpg",
+      "accent_color": "#F59E0B",
+      "sky_tint": "#19110E",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "skybridge_rain",
+      "title_ar": "جسر السماء الممطر",
+      "title_en": "Skybridge Rain",
+      "chapter": "chapter_2_skybridges_outposts",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/skybridge_rain.jpg",
+      "accent_color": "#14B8A6",
+      "sky_tint": "#07111A",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "coastal_tactical_base",
+      "title_ar": "القاعدة الساحلية التكتيكية",
+      "title_en": "Coastal Tactical Base",
+      "chapter": "chapter_2_skybridges_outposts",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_coastal_tactical_base.png",
+      "accent_color": "#FB923C",
+      "sky_tint": "#151412",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "underground_hacker_bunker",
+      "title_ar": "المخبأ التحت أرضي للقرصنة",
+      "title_en": "Underground Hacker Bunker",
+      "chapter": "chapter_2_skybridges_outposts",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_underground_hacker_bunker.png",
+      "accent_color": "#B388FF",
+      "sky_tint": "#090814",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "desert_moon_monolith",
+      "title_ar": "القمر الميكانيكي فوق الصحراء",
+      "title_en": "Orbital Moon Monolith",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_desert_moon_monolith.png",
+      "accent_color": "#F59E0B",
+      "sky_tint": "#16110C",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "temple_hall_sunlit",
+      "title_ar": "قاعة المعبد المشمسة",
+      "title_en": "Sunlit Temple Hall",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/temple_hall_sunlit.jpg",
+      "accent_color": "#FFD740",
+      "sky_tint": "#1A140B",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "temple_stairway_daylight",
+      "title_ar": "درج المعبد النهاري",
+      "title_en": "Temple Stairway Daylight",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/temple_stairway_daylight.jpg",
+      "accent_color": "#FBBF24",
+      "sky_tint": "#19130A",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "temple_stairway_night",
+      "title_ar": "درج المعبد الليلي",
+      "title_en": "Temple Stairway Night",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/temple_stairway_night.jpg",
+      "accent_color": "#F59E0B",
+      "sky_tint": "#0B0E17",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "hindu_buddhist_temple_night",
+      "title_ar": "معابد الضباب الليلية",
+      "title_en": "Misty Twin Temples Night",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/hindu_buddhist_temple_night.jpg",
+      "accent_color": "#38BDF8",
+      "sky_tint": "#070C14",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "hindu_buddhist_temple_rain",
+      "title_ar": "معابد العاصفة الممطرة",
+      "title_en": "Stormy Twin Temples Rain",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "downloads",
+      "path": "res://assets/cyberforge/backgrounds/hindu_buddhist_temple_rain.jpg",
+      "accent_color": "#00F0FF",
+      "sky_tint": "#060B12",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "cyber_oracle_sanctum",
+      "title_ar": "محراب العراف السايبري",
+      "title_en": "Cyber Oracle Sanctum",
+      "chapter": "chapter_4_deus_ex_core",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_cyber_oracle_sanctum.png",
+      "accent_color": "#00F0FF",
+      "sky_tint": "#06101B",
+      "recommended_zoom": 0.7
+    },
+    {
+      "id": "deus_ex_ai_mainframe",
+      "title_ar": "غرفة النواة المركزية Deus EX",
+      "title_en": "Deus EX Neural Mainframe",
+      "chapter": "chapter_4_deus_ex_core",
+      "source": "screenshot",
+      "path": "res://assets/backgrounds_ready/bg_deus_ex_ai_mainframe.png",
+      "accent_color": "#FF3366",
+      "sky_tint": "#050A14",
+      "recommended_zoom": 0.7
+    }
+  ]
+}

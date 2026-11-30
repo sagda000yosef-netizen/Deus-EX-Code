@@ -1,0 +1,149 @@
+class_name RTSMaintenanceDrone
+extends Node2D
+
+## درون الصيانة الآلي (DEUS Maintenance Drone):
+## يراقب جميع منشآت DEUS المتضررة أو المتوقفة (STANDBY)، يتحرك نحوها،
+## ويُصلح تزامنها تدريجيًا عبر شعاع صيانة زمردي مع التوسّع المنظوري للعمق.
+
+const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const DRONE_TEXTURE_PATH: String = "res://assets/processed/deus/units/deus_recon_drone.png"
+
+@export var move_speed: float = 195.0
+@export var repair_range: float = 96.0
+@export var repair_rate: float = 11.5
+@export var base_sprite_scale: float = 0.082
+
+var home_pos: Vector2 = Vector2.ZERO
+var target_building: Node2D = null
+var is_repairing: bool = false
+
+var _sprite: Sprite2D = null
+var _orbit_angle: float = 0.0
+var _beam_phase: float = 0.0
+var _scan_timer: float = 0.0
+
+
+func _ready() -> void:
+	add_to_group("deus_maintenance_drones")
+	if home_pos == Vector2.ZERO:
+		home_pos = global_position
+	_setup_sprite()
+	queue_redraw()
+
+
+func _setup_sprite() -> void:
+	if not ResourceLoader.exists(DRONE_TEXTURE_PATH):
+		return
+	var tex: Texture2D = load(DRONE_TEXTURE_PATH) as Texture2D
+	if tex == null:
+		return
+	_sprite = Sprite2D.new()
+	_sprite.name = "DroneSprite"
+	_sprite.texture = tex
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_sprite.modulate = Color("#7DFFCF")
+	_sprite.scale = Vector2(base_sprite_scale, base_sprite_scale)
+	_sprite.position = Vector2(0.0, -24.0)
+	add_child(_sprite)
+
+
+func get_status_text_ar() -> String:
+	if is_repairing and target_building != null and is_instance_valid(target_building):
+		var b_name: String = str(target_building.call("get_display_name_ar")) if target_building.has_method("get_display_name_ar") else "منشأة"
+		var pct: int = int(target_building.call("get_readiness_pct")) if target_building.has_method("get_readiness_pct") else 100
+		return "🔧 يُصلح %s (%d%%)" % [b_name, pct]
+	if target_building != null and is_instance_valid(target_building):
+		return "🛫 متجه للصيانة"
+	return "✅ جاهز"
+
+
+func _find_most_damaged_building() -> Node2D:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	var best: Node2D = null
+	var best_score: float = INF
+	for b_node: Node in tree.get_nodes_in_group("rts_buildings"):
+		if not (b_node is Node2D) or not is_instance_valid(b_node):
+			continue
+		if str(b_node.get("faction_id")) != "deus":
+			continue
+		var cur_sync: float = float(b_node.get("sync_level"))
+		var max_s: float = maxf(float(b_node.get("max_sync")), 1.0)
+		if cur_sync >= max_s - 0.1:
+			continue
+		var ratio: float = cur_sync / max_s
+		var dist: float = global_position.distance_to((b_node as Node2D).global_position)
+		# الأولوية للمنشأة الأقل جاهزية أو المتوقفة STANDBY
+		var score: float = ratio * 1000.0 + dist * 0.25
+		if bool(b_node.get("is_in_standby")):
+			score -= 350.0
+		if score < best_score:
+			best_score = score
+			best = b_node as Node2D
+	return best
+
+
+func _process(delta: float) -> void:
+	_beam_phase = fmod(_beam_phase + delta * 10.0, TAU)
+	_orbit_angle = fmod(_orbit_angle + delta * 0.85, TAU)
+	_scan_timer -= delta
+
+	var needs_new_scan: bool = _scan_timer <= 0.0
+	if target_building == null or not is_instance_valid(target_building):
+		needs_new_scan = true
+	else:
+		var cur_s: float = float(target_building.get("sync_level"))
+		var max_s: float = float(target_building.get("max_sync"))
+		if cur_s >= max_s - 0.1:
+			target_building = null
+			needs_new_scan = true
+
+	if needs_new_scan:
+		_scan_timer = 0.25
+		target_building = _find_most_damaged_building()
+
+	is_repairing = false
+	if target_building != null and is_instance_valid(target_building):
+		var target_pos: Vector2 = target_building.global_position + Vector2(-42.0, -14.0)
+		var to_b: Vector2 = target_pos - global_position
+		var dist: float = to_b.length()
+		if dist > repair_range * 0.72:
+			var step_v: Vector2 = to_b.normalized() * minf(move_speed * delta, dist)
+			global_position += step_v
+			if _sprite != null and absf(to_b.x) > 4.0:
+				_sprite.flip_h = to_b.x < 0.0
+		if global_position.distance_to(target_building.global_position) <= repair_range + 40.0:
+			is_repairing = true
+			if target_building.has_method("repair_sync"):
+				target_building.call("repair_sync", repair_rate * delta)
+	else:
+		var patrol_pt: Vector2 = home_pos + Vector2(cos(_orbit_angle) * 68.0, sin(_orbit_angle) * 36.0)
+		var to_home: Vector2 = patrol_pt - global_position
+		if to_home.length() > 3.0:
+			global_position += to_home.normalized() * minf(move_speed * 0.65 * delta, to_home.length())
+			if _sprite != null and absf(to_home.x) > 4.0:
+				_sprite.flip_h = to_home.x < 0.0
+
+	if _sprite != null:
+		DEPTH_PERSP.apply_to_visual(_sprite, base_sprite_scale, global_position.y)
+		_sprite.position = Vector2(0.0, -24.0 + sin(_beam_phase * 0.45) * 3.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	# ظل أرضي وهالة الدرون
+	draw_set_transform(Vector2(0.0, 6.0), 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, 15.0, Color(0.0, 0.0, 0.0, 0.36))
+	draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 24, Color("#00FFA3") if is_repairing else Color(0.0, 0.85, 1.0, 0.55), 1.8)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	if is_repairing and target_building != null and is_instance_valid(target_building):
+		var p_start := Vector2(0.0, -22.0)
+		var p_end: Vector2 = to_local(target_building.global_position + Vector2(0.0, -28.0))
+		var pulse: float = 0.55 + 0.45 * sin(_beam_phase)
+		draw_line(p_start, p_end, Color(0.0, 1.0, 0.64, 0.28 + 0.22 * pulse), 7.5, true)
+		draw_line(p_start, p_end, Color("#00FFA3"), 2.8, true)
+		draw_line(p_start, p_end, Color.WHITE, 1.2, true)
+		draw_circle(p_end, 7.0 + 3.0 * pulse, Color(0.0, 1.0, 0.64, 0.65))
+		draw_circle(p_end, 3.2, Color.WHITE)

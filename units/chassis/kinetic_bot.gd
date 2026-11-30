@@ -7,6 +7,7 @@ extends CharacterBody2D
 
 const DEFAULT_STANDBY_DURATION: float = 5.0
 const ROTATION_LERP_SPEED: float = 12.0
+const DEPTH_SCALER_SCRIPT := preload("res://arenas/components/depth_scaler.gd")
 
 signal sync_changed(current_sync: float, max_sync: float)
 signal entered_standby(duration: float)
@@ -50,10 +51,7 @@ var external_push_velocity: Vector2 = Vector2.ZERO
 var visual_renderer: BotVisualRenderer
 var gadget_controller: GadgetController
 var motion_trail: MotionRibbonTrail
-var tennis_baton: Node2D
-## متغيرات حركة التنس
-var tennis_target_position: Vector2 = Vector2.ZERO
-var is_in_tennis_mode: bool = false
+var _depth_scaler: Node2D
 
 var _overclock_timer: float = 0.0
 var _shield_timer: float = 0.0
@@ -63,7 +61,6 @@ var _repulsion_velocity: Vector2 = Vector2.ZERO
 var _has_navigation_order: bool = false
 var _last_bot_nav_target: Vector2 = Vector2(INF, INF)
 var _manual_move_input: Vector2 = Vector2.ZERO
-var _last_manual_aim: Vector2 = Vector2.RIGHT
 
 @onready var nav_agent: NavigationAgent2D = get_node_or_null("NavigationAgent2D") as NavigationAgent2D
 @onready var sync_bar: Node2D = get_node_or_null("HealthBar") as Node2D
@@ -79,10 +76,14 @@ func _ready() -> void:
 	_ensure_visual_renderer()
 	_ensure_gadget_controller()
 	_ensure_motion_trail()
-	_ensure_tennis_baton()
+	_ensure_depth_scaler()
 	_refresh_sync_visuals()
 	_emit_unit_registered()
 	_emit_sync_telemetry()
+
+
+func _process(_delta: float) -> void:
+	_update_depth_appearance()
 
 
 func _emit_unit_registered() -> void:
@@ -99,6 +100,38 @@ func _ensure_visual_renderer() -> void:
 		visual_renderer.name = "BotVisualRenderer"
 		add_child(visual_renderer)
 	visual_renderer.set_render_state(avatar_id, team_id, sync_level, max_sync, is_in_standby)
+
+
+func _ensure_depth_scaler() -> void:
+	if _depth_scaler == null:
+		_depth_scaler = get_node_or_null("DepthScaler") as Node2D
+	if _depth_scaler != null:
+		return
+
+	_depth_scaler = DEPTH_SCALER_SCRIPT.new() as Node2D
+	_depth_scaler.name = "DepthScaler"
+	_depth_scaler.set("target", visual_renderer)
+	_depth_scaler.set("far_y_offset", 0.0)
+	_depth_scaler.set("stage", _depth_stage_for_position())
+	add_child(_depth_scaler)
+	_update_depth_appearance()
+
+
+func _depth_stage_for_position() -> int:
+	if _depth_scaler == null:
+		return 0
+	var progress: float = clampf(
+		(global_position.y - navigation_bounds.position.y) / maxf(navigation_bounds.size.y, 1.0),
+		0.0,
+		1.0
+	)
+	return roundi(progress * float(int(_depth_scaler.get("stages")) - 1))
+
+
+func _update_depth_appearance() -> void:
+	if _depth_scaler == null or not is_instance_valid(_depth_scaler):
+		return
+	_depth_scaler.call("set_stage", _depth_stage_for_position())
 
 
 func _ensure_gadget_controller() -> void:
@@ -122,25 +155,6 @@ func _ensure_motion_trail() -> void:
 	motion_trail.update_trail_palette()
 
 
-func _ensure_tennis_baton() -> void:
-	if tennis_baton == null:
-		tennis_baton = get_node_or_null("TennisRacketBaton") as Node2D
-	if tennis_baton == null:
-		var baton_script: Script = load("res://units/gadgets/tennis_racket_baton.gd") as Script
-		if baton_script != null:
-			tennis_baton = baton_script.new() as Node2D
-			tennis_baton.name = "TennisRacketBaton"
-			add_child(tennis_baton)
-
-
-func set_tennis_baton_enabled(enabled: bool) -> void:
-	_ensure_tennis_baton()
-	if tennis_baton != null:
-		tennis_baton.set("baton_enabled", enabled)
-	if not enabled:
-		is_in_tennis_mode = false
-
-
 func _physics_process(delta: float) -> void:
 	_process_chassis_timers(delta)
 	if is_benched:
@@ -153,10 +167,7 @@ func _physics_process(delta: float) -> void:
 	if direct_player_control:
 		if _manual_move_input.length_squared() > 0.01:
 			_has_navigation_order = false
-			var manual_speed: float = maxf(
-				get_effective_speed() * (1.25 if is_in_tennis_mode else 2.2),
-				(240.0 if is_in_tennis_mode else 175.0) * power_throttle
-			)
+			var manual_speed: float = maxf(get_effective_speed() * 2.2, 175.0 * power_throttle)
 			velocity = velocity.move_toward(
 				_manual_move_input * manual_speed + _repulsion_velocity,
 				maxf(acceleration * 4.5, 900.0) * delta
@@ -171,23 +182,6 @@ func _physics_process(delta: float) -> void:
 			global_position = _clamp_pos_to_bounds(global_position)
 			_update_visual_rotation(delta)
 			return
-
-	if is_in_tennis_mode:
-		# حساب الاتجاه نحو نقطة التنس المستهدفة (محور الحركة غالباً عمودي Y في التنس)
-		var target_pos_clamped: Vector2 = Vector2(global_position.x, tennis_target_position.y)
-		var direction: Vector2 = global_position.direction_to(target_pos_clamped)
-		var distance: float = global_position.distance_to(target_pos_clamped)
-
-		# إذا كان الروبوت بعيداً عن الهدف، يتحرك بسرعة محسوبة، وإذا اقترب يهدأ ليتجنب الاهتزاز
-		if distance > 4.0:
-			var effective_speed: float = get_effective_speed()
-			velocity = velocity.move_toward(direction * effective_speed, acceleration * delta)
-		else:
-			velocity = velocity.move_toward(Vector2.ZERO, acceleration * delta)
-
-		move_and_slide()
-		_update_visual_rotation(delta)
-		return
 
 	if _repulsion_velocity.length_squared() > 4.0 and not _has_navigation_order:
 		velocity = _repulsion_velocity
@@ -494,22 +488,12 @@ func apply_scramble(duration: float = 2.5, speed_factor: float = 0.55) -> void:
 func move_to_target(target_pos: Vector2) -> void:
 	if is_in_standby:
 		return
-	is_in_tennis_mode = false
 	var clamped_pos: Vector2 = _clamp_pos_to_bounds(target_pos)
 	_has_navigation_order = true
 	_set_bot_navigation_target(clamped_pos)
 
 
-## دالة تلقي إحداثيات التنبؤ من AgentBrain وتوجيه الروبوت بسلاسة
-func move_toward_target(target_pos: Vector2) -> void:
-	if is_in_standby or is_benched:
-		return
-	is_in_tennis_mode = true
-	tennis_target_position = _clamp_pos_to_bounds(target_pos)
-
-
 func stop_movement() -> void:
-	is_in_tennis_mode = false
 	_has_navigation_order = false
 	velocity = Vector2.ZERO
 
@@ -518,49 +502,6 @@ func set_direct_movement_input(dir: Vector2) -> void:
 	_manual_move_input = dir.limit_length(1.0)
 	if _manual_move_input.length_squared() > 0.01:
 		_has_navigation_order = false
-		_last_manual_aim = _manual_move_input.normalized()
-
-
-func get_last_manual_aim() -> Vector2:
-	return _last_manual_aim
-
-
-func trigger_manual_tennis_swing(aim_dir: Vector2 = Vector2.ZERO, is_smash: bool = false) -> bool:
-	if is_in_standby or is_benched or tennis_baton == null:
-		return false
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return false
-
-	var best_ball: Node2D = null
-	var best_dist: float = INF
-	for node: Node in tree.get_nodes_in_group("tennis_balls"):
-		if not (node is Node2D) or not is_instance_valid(node):
-			continue
-		var ball: Node2D = node as Node2D
-		if ball.get("is_waiting_serve") == true:
-			continue
-		if int(ball.get("last_hit_team")) == team_id:
-			continue
-		# قانون التنس: يجب أن ترتد الكرة في ملعب اللاعب قبل صدها
-		if ball.has_method("can_be_hit_by_team") and ball.call("can_be_hit_by_team", team_id) != true:
-			continue
-		var d: float = global_position.distance_to(ball.global_position)
-		if d <= 105.0 and d < best_dist:
-			best_dist = d
-			best_ball = ball
-
-	if best_ball == null:
-		return false
-
-	var aim_vec: Vector2 = aim_dir.normalized() if aim_dir.length_squared() > 0.01 else _last_manual_aim
-	var aim_deg: float = clampf(rad_to_deg(atan2(aim_vec.y, absf(aim_vec.x) if absf(aim_vec.x) > 0.15 else 1.0)), -38.0, 38.0)
-	tennis_baton.set("aim_angle_deg", aim_deg)
-	tennis_baton.set("swing_power", 1.60 if is_smash else 1.25)
-	if tennis_baton.has_method("trigger_swing_action"):
-		tennis_baton.call("trigger_swing_action", best_ball)
-	return true
-
 
 func activate_gadget(gadget_id: String, target: Variant = null) -> bool:
 	if is_in_standby or gadget_cooldown_timer > 0.0:

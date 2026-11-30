@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RTSBuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_building_data.gd" id="1_bdata"]
+
+[resource]
+script = ExtResource("1_bdata")
+building_id = "deus_financial_market"
+display_name = "DEUS Financial Market"
+display_name_ar = "السوق المالي DEUS"
+faction_id = "deus"
+sprite_path = "res://assets/processed/deus/buildings/deus_financial_market.png"
+sprite_scale = 0.21
+footprint_cells = Vector2i(2, 2)
+alloy_cost = 180
+energy_output = 0
+energy_consume = 25
+alloy_income_per_sec = 0.0
+can_produce_units = false
+max_sync = 100.0
