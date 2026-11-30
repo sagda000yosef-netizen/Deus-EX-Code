@@ -40,9 +40,11 @@ const UNIT_ARES_RES := preload("res://data/units/ares_assault_bot.tres")
 const SPRITE_RECON: String = "res://assets/processed/deus/units/deus_recon_drone.png"
 const SPRITE_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
 const SPRITE_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_tank.png"
-const SPRITE_ARES_HVY: String = "res://assets/cyberforge/characters/HVY-01_crimson_character.png"
+const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
+const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
+const SPRITE_ARES_TANK: String = "res://assets/processed/ares/vehicles/ares_assault_tank.png"
 const SPRITE_ENG12: String = "res://assets/cyberforge/characters/ENG-12_character.png"
-const SPRITE_SHIELD_DRN: String = "res://assets/cyberforge/assets/DRN-D11_shield_drone.png"
+const SPRITE_SHIELD_DRN: String = "res://assets/processed/deus/units/deus_maintenance_drone.png"
 const ICON_PRIME_CHIP: String = "res://assets/cyberforge/assets/CYB-N99_neural_chip.png"
 
 const VOICE_ONLINE_PATH: String = "res://assets/sounds/voices/voice_online.wav"
@@ -255,33 +257,55 @@ func _spawn_mission_entities() -> void:
 	relay_beta.connect("relay_activated", _on_relay_activated)
 	buildings_layer.add_child(relay_beta)
 
-	# 3. حراس ARES باستخدام HVY-01 Crimson حول المحطة الأولى ومصدر التشويش
-	var guard_cells: Array[Vector2i] = [
-		alpha_cell + Vector2i(1, 1),
-		alpha_cell + Vector2i(-1, 2),
-		jammer_cell + Vector2i(-1, 1),
+	# 3. حراس ARES بأصولهم الجديدة حول المحطة الأولى ومصدر التشويش
+	var guard_specs: Array[Dictionary] = [
+		{"cell": alpha_cell + Vector2i(1, 1), "res": UNIT_ARES_RES, "sprite": SPRITE_ARES_BOT, "scale": 0.135, "off_y": -22.0, "name": "ARES_Guard_01"},
+		{"cell": alpha_cell + Vector2i(-1, 2), "res": UNIT_ARES_RES, "sprite": SPRITE_ARES_MECH, "scale": 0.165, "off_y": -24.0, "name": "ARES_Mech_02"},
+		{"cell": jammer_cell + Vector2i(-1, 1), "res": UNIT_TANK_RES, "sprite": SPRITE_ARES_TANK, "scale": 0.175, "off_y": -12.0, "name": "ARES_Tank_03"},
 	]
-	for i: int in range(guard_cells.size()):
-		var g: CharacterBody2D = _spawn_combat_unit(UNIT_ARES_RES, "ares", SPRITE_ARES_HVY, guard_cells[i], "ARES_Heavy_%02d" % (i + 1))
+	for gs: Dictionary in guard_specs:
+		var g: CharacterBody2D = _spawn_combat_unit(
+			gs["res"],
+			"ares",
+			str(gs["sprite"]),
+			gs["cell"],
+			str(gs["name"]),
+			float(gs["scale"]),
+			float(gs["off_y"]),
+			false
+		)
 		g.set("permanent_neutralize_on_zero", true)
 		_ares_units.append(g)
 
-	# 4. وحدات DEUS المفقودة (ENG-12 + Shield Drone) تبدأ معزولة في حالة STANDBY
+	# 4. وحدات DEUS المفقودة (ENG-12 + درون الصيانة) تبدأ معزولة في حالة STANDBY
 	var strand_cell: Vector2i = MISSION_DATA_RES.get("stranded_squad_cell")
 	var eng_unit: CharacterBody2D = _spawn_combat_unit(UNIT_BOT_RES, "deus", SPRITE_ENG12, strand_cell, "DEUS_Lost_ENG12")
-	var shd_unit: CharacterBody2D = _spawn_combat_unit(UNIT_RECON_RES, "deus", SPRITE_SHIELD_DRN, strand_cell + Vector2i(-1, 1), "DEUS_Lost_ShieldDrone")
+	var shd_unit: CharacterBody2D = _spawn_combat_unit(UNIT_RECON_RES, "deus", SPRITE_SHIELD_DRN, strand_cell + Vector2i(-1, 1), "DEUS_Lost_ShieldDrone", 0.10, -20.0, true)
 	for su: CharacterBody2D in [eng_unit, shd_unit]:
 		su.set("permanent_neutralize_on_zero", true)
 		su.call("apply_sync_disruption", 200.0) # معزولة تمامًا حتى استعادة الشبكة
 		_stranded_units.append(su)
 
 
-func _spawn_combat_unit(u_res: Resource, f_id: String, s_path: String, cell: Vector2i, node_name: String) -> CharacterBody2D:
+func _spawn_combat_unit(
+	u_res: Resource,
+	f_id: String,
+	s_path: String,
+	cell: Vector2i,
+	node_name: String,
+	c_scale: float = 0.0,
+	off_y: float = -10.0,
+	faces_right: bool = true
+) -> CharacterBody2D:
 	var u: CharacterBody2D = COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
 	u.name = node_name
 	u.set("unit_data", u_res)
 	u.set("faction_id", f_id)
 	u.set("sprite_path", s_path)
+	u.set("native_faces_right", faces_right)
+	u.set("sprite_offset_y", off_y)
+	if c_scale > 0.0:
+		u.set("custom_sprite_scale", c_scale)
 	u.position = iso_map.call("cell_to_world", cell)
 
 	var brain: Node = COMBAT_BRAIN_SCRIPT.new()

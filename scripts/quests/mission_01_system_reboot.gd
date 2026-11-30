@@ -33,6 +33,8 @@ const UNIT_ARES_RES := preload("res://data/units/ares_assault_bot.tres")
 const SPRITE_RECON: String = "res://assets/processed/deus/units/deus_recon_drone.png"
 const SPRITE_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
 const SPRITE_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_tank.png"
+const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
+const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
 const MISSION_02_SCENE_PATH: String = "res://scenes/battlefield/mission_02_lost_signal.tscn"
 
 var iso_map: Node2D = null
@@ -134,7 +136,7 @@ func _spawn_initial_base_and_forces() -> void:
 
 	# 2. فرقة DEUS الافتتاحية
 	var deus_specs: Array[Dictionary] = [
-		{"res": UNIT_RECON_RES, "sprite": SPRITE_RECON, "cell": Vector2i(6, 5), "name": "DEUS_Recon_01"},
+		{"res": UNIT_RECON_RES, "sprite": SPRITE_RECON, "cell": Vector2i(7, 5), "name": "DEUS_Recon_01"},
 		{"res": UNIT_BOT_RES, "sprite": SPRITE_BOT, "cell": Vector2i(5, 7), "name": "DEUS_Bot_01"},
 		{"res": UNIT_TANK_RES, "sprite": SPRITE_TANK, "cell": Vector2i(7, 6), "name": "DEUS_Tank_01"},
 	]
@@ -148,18 +150,44 @@ func _spawn_initial_base_and_forces() -> void:
 	# 3. دورية ARES المعادية (هدف المهمة الثالث)
 	var ares_cells: Array[Vector2i] = [Vector2i(14, 14), Vector2i(15, 15), Vector2i(13, 16)]
 	for i: int in range(ares_cells.size()):
-		var enemy: CharacterBody2D = _spawn_combat_unit(UNIT_ARES_RES, "ares", "", ares_cells[i], "ARES_Patrol_%02d" % (i + 1))
+		var is_mech: bool = (i == 2)
+		var sp_path: String = SPRITE_ARES_MECH if is_mech else SPRITE_ARES_BOT
+		var sc: float = 0.165 if is_mech else 0.135
+		var off_y: float = -24.0 if is_mech else -22.0
+		var enemy: CharacterBody2D = _spawn_combat_unit(
+			UNIT_ARES_RES,
+			"ares",
+			sp_path,
+			ares_cells[i],
+			"ARES_Patrol_%02d" % (i + 1),
+			sc,
+			off_y,
+			false
+		)
 		enemy.set("permanent_neutralize_on_zero", true)
 		enemy.connect("standby_changed", _on_ares_standby_changed)
 		_ares_units.append(enemy)
 
 
-func _spawn_combat_unit(u_res: Resource, f_id: String, s_path: String, cell: Vector2i, node_name: String) -> CharacterBody2D:
+func _spawn_combat_unit(
+	u_res: Resource,
+	f_id: String,
+	s_path: String,
+	cell: Vector2i,
+	node_name: String,
+	c_scale: float = 0.0,
+	off_y: float = -10.0,
+	faces_right: bool = true
+) -> CharacterBody2D:
 	var u: CharacterBody2D = COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
 	u.name = node_name
 	u.set("unit_data", u_res)
 	u.set("faction_id", f_id)
 	u.set("sprite_path", s_path)
+	u.set("native_faces_right", faces_right)
+	u.set("sprite_offset_y", off_y)
+	if c_scale > 0.0:
+		u.set("custom_sprite_scale", c_scale)
 	u.position = iso_map.call("cell_to_world", cell)
 
 	var brain: Node = COMBAT_BRAIN_SCRIPT.new()
