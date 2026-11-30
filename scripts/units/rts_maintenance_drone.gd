@@ -6,17 +6,20 @@ extends Node2D
 ## ويُصلح تزامنها تدريجيًا عبر شعاع صيانة زمردي مع التوسّع المنظوري للعمق.
 
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
-const DRONE_TEXTURE_PATH: String = "res://assets/processed/deus/units/deus_recon_drone.png"
+const DRONE_TEXTURE_PATH: String = "res://assets/processed/deus/units/deus_maintenance_drone.png"
+const DRONE_BACK_TEXTURE_PATH: String = "res://assets/processed/deus/units/deus_maintenance_drone_back.png"
 
 @export var move_speed: float = 195.0
 @export var repair_range: float = 96.0
 @export var repair_rate: float = 11.5
-@export var base_sprite_scale: float = 0.082
+@export var base_sprite_scale: float = 0.095
 
 var home_pos: Vector2 = Vector2.ZERO
 var target_building: Node2D = null
 var is_repairing: bool = false
 
+var _front_tex: Texture2D = null
+var _back_tex: Texture2D = null
 var _sprite: Sprite2D = null
 var _orbit_angle: float = 0.0
 var _beam_phase: float = 0.0
@@ -34,17 +37,28 @@ func _ready() -> void:
 func _setup_sprite() -> void:
 	if not ResourceLoader.exists(DRONE_TEXTURE_PATH):
 		return
-	var tex: Texture2D = load(DRONE_TEXTURE_PATH) as Texture2D
-	if tex == null:
+	_front_tex = load(DRONE_TEXTURE_PATH) as Texture2D
+	if _front_tex == null:
 		return
+	if ResourceLoader.exists(DRONE_BACK_TEXTURE_PATH):
+		_back_tex = load(DRONE_BACK_TEXTURE_PATH) as Texture2D
 	_sprite = Sprite2D.new()
 	_sprite.name = "DroneSprite"
-	_sprite.texture = tex
+	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprite.modulate = Color("#7DFFCF")
+	_sprite.modulate = Color.WHITE
 	_sprite.scale = Vector2(base_sprite_scale, base_sprite_scale)
 	_sprite.position = Vector2(0.0, -24.0)
 	add_child(_sprite)
+
+
+func _apply_drone_facing(delta_pos: Vector2) -> void:
+	if _sprite == null:
+		return
+	if absf(delta_pos.x) > 4.0:
+		_sprite.flip_h = delta_pos.x < 0.0
+	if _back_tex != null and _front_tex != null and absf(delta_pos.y) > 4.0:
+		_sprite.texture = _back_tex if delta_pos.y < 0.0 else _front_tex
 
 
 func get_status_text_ar() -> String:
@@ -111,8 +125,7 @@ func _process(delta: float) -> void:
 		if dist > repair_range * 0.72:
 			var step_v: Vector2 = to_b.normalized() * minf(move_speed * delta, dist)
 			global_position += step_v
-			if _sprite != null and absf(to_b.x) > 4.0:
-				_sprite.flip_h = to_b.x < 0.0
+			_apply_drone_facing(to_b)
 		if global_position.distance_to(target_building.global_position) <= repair_range + 40.0:
 			is_repairing = true
 			if target_building.has_method("repair_sync"):
@@ -122,8 +135,7 @@ func _process(delta: float) -> void:
 		var to_home: Vector2 = patrol_pt - global_position
 		if to_home.length() > 3.0:
 			global_position += to_home.normalized() * minf(move_speed * 0.65 * delta, to_home.length())
-			if _sprite != null and absf(to_home.x) > 4.0:
-				_sprite.flip_h = to_home.x < 0.0
+			_apply_drone_facing(to_home)
 
 	if _sprite != null:
 		DEPTH_PERSP.apply_to_visual(_sprite, base_sprite_scale, global_position.y)

@@ -15,7 +15,7 @@ C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-cod
 C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-code"
 ```
 
-المشهد الرئيسي: `res://scenes/battlefield/mission_01_system_reboot.tscn`
+المشهد الرئيسي: `res://scenes/campaign/sector_map_screen.tscn` (خريطة القطاعات — بوابة الحملة، وتفتح المقدمة السينمائية ثم المهام)
 
 ### التحقق بدون واجهة (CI / فحص سريع)
 

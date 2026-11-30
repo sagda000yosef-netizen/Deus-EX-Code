@@ -9,6 +9,8 @@ signal unit_extracted(unit_name_ar: String)
 signal unit_recycled(tech_name_ar: String, xp_gained: int, alloys_gained: int, data_gained: int, delivered_to_lab: bool)
 
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const HELI_FRONT_PATH: String = "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png"
+const HELI_BACK_PATH: String = "res://assets/processed/deus/vehicles/deus_medevac_helicopter_back.png"
 
 const DISCOVERABLE_TECHS: Array[Dictionary] = [
 	{"id": "rail_rifle", "name_ar": "تقنية البندقية الكهرومغناطيسية (ARES)"},
@@ -30,6 +32,7 @@ enum HeliState {
 @export var dropoff_range: float = 72.0
 @export var extract_duration: float = 1.2
 @export var unload_duration: float = 0.8
+@export var base_sprite_scale: float = 0.145
 
 var home_pos: Vector2 = Vector2.ZERO
 var hq_node: Node2D = null
@@ -48,9 +51,13 @@ var _orbit_angle: float = 0.0
 var _rotor_angle: float = 0.0
 var _hover_phase: float = 0.0
 var _facing_dir: int = 1
+var _facing_back: bool = false
 var _carrying_unit: bool = false
 var _carried_label_ar: String = ""
 var _tech_cursor: int = 0
+var _front_tex: Texture2D = null
+var _back_tex: Texture2D = null
+var _sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -58,7 +65,24 @@ func _ready() -> void:
 	add_to_group("deus_medevac_helicopters")
 	if home_pos == Vector2.ZERO:
 		home_pos = global_position
+	_setup_sprite()
 	queue_redraw()
+
+
+func _setup_sprite() -> void:
+	if ResourceLoader.exists(HELI_FRONT_PATH):
+		_front_tex = load(HELI_FRONT_PATH) as Texture2D
+	if ResourceLoader.exists(HELI_BACK_PATH):
+		_back_tex = load(HELI_BACK_PATH) as Texture2D
+	if _front_tex == null:
+		return
+	_sprite = Sprite2D.new()
+	_sprite.name = "HeliSprite"
+	_sprite.texture = _front_tex
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_sprite.scale = Vector2(base_sprite_scale, base_sprite_scale)
+	_sprite.position = Vector2(0.0, -40.0)
+	add_child(_sprite)
 
 
 func set_research_center(lab_node: Node2D) -> void:
@@ -133,6 +157,8 @@ func _move_toward_point(target_pos: Vector2, speed_mult: float, delta: float) ->
 	if dist > 1.0:
 		if absf(to_t.x) > 3.0:
 			_facing_dir = 1 if to_t.x >= 0.0 else -1
+		if absf(to_t.y) > 3.0:
+			_facing_back = to_t.y < 0.0
 		var step: float = minf(move_speed * speed_mult * delta, dist)
 		global_position += (to_t / dist) * step
 	return global_position.distance_to(target_pos)
@@ -196,6 +222,17 @@ func _process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				_complete_recycling()
 
+	if _sprite != null:
+		var depth_s: float = DEPTH_PERSP.compute_depth_factor(global_position.y)
+		var bob_y: float = sin(_hover_phase) * 3.5
+		_sprite.position = Vector2(0.0, -40.0 * depth_s + bob_y)
+		_sprite.scale = Vector2(base_sprite_scale * depth_s, base_sprite_scale * depth_s)
+		_sprite.flip_h = _facing_dir < 0
+		if _back_tex != null and _facing_back:
+			_sprite.texture = _back_tex
+		elif _front_tex != null:
+			_sprite.texture = _front_tex
+
 	queue_redraw()
 
 
@@ -237,7 +274,9 @@ func _draw() -> void:
 		draw_line(air_pos, lab_pos + Vector2(0.0, -24.0), Color(0.96, 0.62, 0.04, 0.40), 9.0, true)
 		draw_line(air_pos, lab_pos + Vector2(0.0, -24.0), Color("#00D4FF"), 2.8, true)
 
-	# 3. هيكل المروحية بهوية DEUS (أبيض + أزرق + فولاذ داكن)
+	# 3. إن توفر السبرايت نكتفي بالظل والشعاع؛ وإلا نرسم الهيكل البرمجي البديل
+	if _sprite != null:
+		return
 	draw_set_transform(air_pos, 0.0, Vector2(depth_s * float(_facing_dir), depth_s))
 
 	# ذيل المروحية ومروحة الذيل

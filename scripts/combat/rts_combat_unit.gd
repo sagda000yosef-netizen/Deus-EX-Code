@@ -15,7 +15,11 @@ const SENTINEL_FRAMES_PATH: String = "res://data/animations/sentinel_sprite_fram
 @export var unit_data: Resource = null
 @export var faction_id: String = "deus"
 @export var sprite_path: String = ""
+@export var back_sprite_path: String = ""
+@export var native_faces_right: bool = true
 @export var sprite_scale: float = 0.085
+@export var custom_sprite_scale: float = 0.0
+@export var sprite_offset_y: float = -10.0
 @export var attack_range: float = 195.0
 @export var attack_disruption: float = 18.0
 @export var attack_cooldown: float = 0.95
@@ -42,6 +46,8 @@ var _volley_counter: int = 0
 var _burst_shots_left: int = 0
 var _burst_timer: float = 0.0
 var _burst_target: Node2D = null
+var _front_tex: Texture2D = null
+var _back_tex: Texture2D = null
 var _sprite: Sprite2D = null
 var _anim_sprite: AnimatedSprite2D = null
 var _attack_anim_timer: float = 0.0
@@ -177,6 +183,8 @@ func _ready() -> void:
 			attack_range = 230.0
 			attack_disruption = 20.0
 			attack_cooldown = 0.88
+	if custom_sprite_scale > 0.0:
+		sprite_scale = custom_sprite_scale
 	sync_level = max_sync
 	_ensure_collider()
 	_setup_sprite()
@@ -217,13 +225,21 @@ func _setup_sprite() -> void:
 	var tex: Texture2D = load(sprite_path) as Texture2D
 	if tex == null:
 		return
+	_front_tex = tex
+	var back_p: String = back_sprite_path
+	if back_p.is_empty() and sprite_path.ends_with(".png"):
+		back_p = sprite_path.replace(".png", "_back.png")
+	if not back_p.is_empty() and ResourceLoader.exists(back_p):
+		_back_tex = load(back_p) as Texture2D
+
 	_sprite = Sprite2D.new()
 	_sprite.name = "UnitSprite"
-	_sprite.texture = tex
+	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_sprite.scale = Vector2(sprite_scale, sprite_scale)
-	_sprite.position = Vector2(0.0, -10.0)
+	_sprite.position = Vector2(0.0, sprite_offset_y)
 	add_child(_sprite)
+	_apply_facing_visual(_facing)
 
 
 func get_unit_id() -> String:
@@ -264,6 +280,16 @@ func set_selected(selected: bool) -> void:
 	queue_redraw()
 
 
+func _apply_facing_visual(dir: Vector2) -> void:
+	if _sprite != null:
+		if absf(dir.x) > 0.08:
+			_sprite.flip_h = (dir.x < 0.0) if native_faces_right else (dir.x > 0.0)
+		if _back_tex != null and _front_tex != null and absf(dir.y) > 0.12:
+			_sprite.texture = _back_tex if dir.y < 0.0 else _front_tex
+	if _anim_sprite != null and absf(dir.x) > 0.08:
+		_anim_sprite.flip_h = dir.x < 0.0
+
+
 func set_move_intent(desired_vel: Vector2, order_target: Vector2 = Vector2.ZERO, has_target: bool = false) -> void:
 	if is_in_standby:
 		_desired_velocity = Vector2.ZERO
@@ -274,8 +300,7 @@ func set_move_intent(desired_vel: Vector2, order_target: Vector2 = Vector2.ZERO,
 	_has_order_target = has_target
 	if desired_vel.length_squared() > 4.0:
 		_facing = desired_vel.normalized()
-		if _sprite != null:
-			_sprite.flip_h = _facing.x < -0.1
+		_apply_facing_visual(_facing)
 
 
 func _play_unit_sfx(sfx_key: String, world_pos: Vector2) -> void:
@@ -322,10 +347,7 @@ func fire_pulse_at(target_unit: Node2D) -> void:
 	var dist: float = dir.length()
 	if dir.length_squared() > 1.0:
 		_facing = dir.normalized()
-		if _sprite != null:
-			_sprite.flip_h = _facing.x < -0.1
-		if _anim_sprite != null:
-			_anim_sprite.flip_h = _facing.x < -0.1
+		_apply_facing_visual(_facing)
 
 	_attack_anim_timer = 0.22
 	var u_class: String = get_unit_class()
@@ -433,7 +455,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if _sprite != null:
 		DEPTH_PERSP.apply_to_visual(_sprite, sprite_scale, global_position.y)
-		_sprite.position = Vector2(0.0, -10.0) + _recoil_offset
+		_sprite.position = Vector2(0.0, sprite_offset_y) + _recoil_offset
 	if _anim_sprite != null:
 		_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
 		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)

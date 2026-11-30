@@ -38,6 +38,9 @@ const UNIT_ARES_RES := preload("res://data/units/ares_assault_bot.tres")
 const SPRITE_RECON: String = "res://assets/processed/deus/units/deus_recon_drone.png"
 const SPRITE_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
 const SPRITE_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_tank.png"
+const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
+const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
+const SPRITE_ARES_TANK: String = "res://assets/processed/ares/vehicles/ares_assault_tank.png"
 const SPRITE_CIV_ENG: String = "res://assets/cyberforge/characters/ENG-12_character.png"
 const SPRITE_CIV_DRN: String = "res://assets/cyberforge/assets/DRN-D11_shield_drone.png"
 const COMBAT_UNIT_SCRIPT := preload("res://scripts/combat/rts_combat_unit.gd")
@@ -236,11 +239,28 @@ func _spawn_deus_unit(res: Resource, sprite_p: String, cell: Vector2i) -> Node2D
 	return unit
 
 
-func _spawn_ares_raider(cell: Vector2i, max_s: float = 100.0) -> Node2D:
+func _spawn_ares_raider(cell: Vector2i, max_s: float = 100.0, archetype: String = "bot") -> Node2D:
 	var raider := COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
-	raider.set("unit_data", UNIT_ARES_RES)
 	raider.set("faction_id", "ares")
 	raider.set("permanent_neutralize_on_zero", true)
+	raider.set("native_faces_right", false)
+	match archetype:
+		"tank":
+			raider.set("unit_data", UNIT_TANK_RES)
+			raider.set("sprite_path", SPRITE_ARES_TANK)
+			raider.set("custom_sprite_scale", 0.175)
+			raider.set("sprite_offset_y", -12.0)
+		"mech":
+			raider.set("unit_data", UNIT_ARES_RES)
+			raider.set("sprite_path", SPRITE_ARES_MECH)
+			raider.set("custom_sprite_scale", 0.165)
+			raider.set("sprite_offset_y", -24.0)
+			raider.set("attack_disruption", 26.0)
+		_:
+			raider.set("unit_data", UNIT_ARES_RES)
+			raider.set("sprite_path", SPRITE_ARES_BOT)
+			raider.set("custom_sprite_scale", 0.135)
+			raider.set("sprite_offset_y", -22.0)
 	raider.position = iso_map.call("cell_to_world", cell)
 	var brain := COMBAT_BRAIN_SCRIPT.new()
 	brain.name = "RTSAvatarBrain"
@@ -268,17 +288,17 @@ func _spawn_wave(wave_idx: int) -> void:
 	_waves_spawned = maxi(_waves_spawned, wave_idx)
 	match wave_idx:
 		1:
-			_spawn_ares_raider(Vector2i(18, 6))
-			_spawn_ares_raider(Vector2i(18, 9))
+			_spawn_ares_raider(Vector2i(18, 6), 100.0, "bot")
+			_spawn_ares_raider(Vector2i(18, 9), 100.0, "bot")
 		2:
-			_spawn_ares_raider(Vector2i(6, 18))
-			_spawn_ares_raider(Vector2i(18, 11))
-			_spawn_ares_raider(Vector2i(17, 15), 150.0)
+			_spawn_ares_raider(Vector2i(6, 18), 100.0, "bot")
+			_spawn_ares_raider(Vector2i(18, 11), 100.0, "bot")
+			_spawn_ares_raider(Vector2i(17, 15), 155.0, "mech")
 		_:
-			_spawn_ares_raider(Vector2i(18, 6))
-			_spawn_ares_raider(Vector2i(18, 10))
-			_spawn_ares_raider(Vector2i(6, 18))
-			_spawn_ares_raider(Vector2i(16, 16), 160.0)
+			_spawn_ares_raider(Vector2i(18, 6), 100.0, "bot")
+			_spawn_ares_raider(Vector2i(18, 10), 100.0, "bot")
+			_spawn_ares_raider(Vector2i(6, 18), 160.0, "mech")
+			_spawn_ares_raider(Vector2i(16, 16), 175.0, "tank")
 	_on_status_message("⚔️ بدأت موجة ARES #%d — دافع عن المنشآت واستعن بدرون الصيانة!" % wave_idx)
 
 

@@ -5,3 +5,21 @@
 # Firebase sensitive configuration
 firebase_config.json
 *.secret.json
+
+# Engine-agnostic foreign assets (moved out of the project)
+Unity/
+Unreal Engine/
+Admurin's Freebies/
+UnrealEngine_Setup.png
+
+# Legacy tutorial scene root (unused; kept only as reference)
+main.tscn
+camera_controller.gd
+camera_controller.gd.uid
+
+# Legacy tutorial scripts (moved out, kept only as reference)
+barracks.gd*
+cave.gd*
+generated_building.gd*
+resource_node.gd*
+health_bar.*

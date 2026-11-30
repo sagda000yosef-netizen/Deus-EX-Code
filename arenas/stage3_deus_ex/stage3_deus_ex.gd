@@ -1,4 +1,4 @@
-extends Node2D
+﻿extends Node2D
 
 ## المرحلة الثالثة: اقتحام غرفة Deus EX عبر جسر السماء الممطر (2.5D)
 ## تحكم كامل للاعب في نورا فينس (NR-07) بالتحرك والأسلحة غير المميتة لمواجهة سيناريوهات الخصم المفاجئة.
@@ -11,6 +11,11 @@ const DEPTH_BACKGROUND_SCRIPT := preload("res://arenas/components/depth_backgrou
 const BG_CATALOG_SCRIPT := preload("res://core/background_catalog.gd")
 const LORE_CATALOG_SCRIPT := preload("res://core/lore_campaign_catalog.gd")
 const MATCH_SUMMARY_SCENE := preload("res://ui/match_summary/match_summary_popup.tscn")
+const STAGE3_RAIN_OVERLAY := preload("res://arenas/stage3_deus_ex/stage3_rain_overlay.gd")
+const STAGE3_RIVAL_DIRECTOR := preload("res://arenas/stage3_deus_ex/stage3_rival_director.gd")
+const STAGE3_HUD_BUILDER := preload("res://arenas/stage3_deus_ex/stage3_hud_builder.gd")
+const STAGE3_SCENE_PAINTER := preload("res://arenas/stage3_deus_ex/stage3_scene_painter.gd")
+const STAGE3_CHIP_OBJECTIVE := preload("res://arenas/stage3_deus_ex/stage3_chip_objective.gd")
 
 static var pending_faction_id: String = ""
 
@@ -19,11 +24,6 @@ var _walk_rect: Rect2 = Rect2(70.0, 315.0, 1460.0, 225.0)
 var _deus_ex_room: Rect2 = Rect2(1270.0, 310.0, 280.0, 240.0)
 var _terminal_pos: Vector2 = Vector2(1440.0, 425.0)
 var _chip_spawn: Vector2 = Vector2(680.0, 430.0)
-var _chip_pos: Vector2 = Vector2(680.0, 430.0)
-var _chip_on_ground: bool = true
-var _plant_duration: float = 3.0
-var _plant_progress: float = 0.0
-var _planting_requested_timer: float = 0.0
 var _match_concluded: bool = false
 
 var _player_unit: STAGE3_UNIT_SCRIPT
@@ -33,10 +33,8 @@ var _rival_brains: Array[STAGE3_BRAIN_SCRIPT] = []
 var _camera: Camera2D
 
 var _scenarios: Array = []
-var _current_scenario_idx: int = -1
-var _scenario_timer: float = 20.0
+var _plant_duration: float = 3.0
 var _chip_trigger_used: bool = false
-var _breach_trigger_used: bool = false
 
 var _arena_tex: Texture2D
 var _terminal_tex: Texture2D
@@ -45,10 +43,14 @@ var _depth_bg_layers: Array[Node2D] = []
 var _active_bg_id: String = "skybridge_rain"
 var _arena_bg_sprite: Sprite2D = null
 var _sky_rect: ColorRect = null
-var _rain_phase: float = 0.0
-var _rain_drops: Array[Vector3] = []
 var _core_pulse: float = 0.0
 var _core_destroyed: bool = false
+
+var _rain: STAGE3_RAIN_OVERLAY
+var _rival_director: STAGE3_RIVAL_DIRECTOR
+var _hud_builder: STAGE3_HUD_BUILDER
+var _painter: STAGE3_SCENE_PAINTER
+var _chip_objective: STAGE3_CHIP_OBJECTIVE
 
 var _uplink_deck: BottomUplinkDeck
 var _tactical_dock: TacticalTuningDock
@@ -57,12 +59,6 @@ var _scoreboard_hud: OlympicScoreboardHUD
 var _synth_audio: SynthAudioManager
 var _floating_telemetry: FloatingTelemetryManager
 
-var _hud_layer: CanvasLayer
-var _sync_label: Label
-var _weapon_label: Label
-var _chip_status_label: Label
-var _scenario_banner: PanelContainer
-var _scenario_label: Label
 var _banner_timer: float = 0.0
 var _mouse_fire_held: bool = false
 var _mouse_parallax: Vector2 = Vector2.ZERO
@@ -73,6 +69,7 @@ func _ready() -> void:
 	_load_stage_config()
 	_load_textures()
 	_init_rain()
+	_init_subsystems()
 	_spawn_units_and_camera()
 	_setup_depth_backgrounds()
 	_setup_stage3_systems()
@@ -82,7 +79,7 @@ func _ready() -> void:
 		pending_faction_id = ""
 		apply_faction_encounter(f_id)
 	else:
-		_trigger_next_surprise_scenario(true)
+		_rival_director.trigger_next(true)
 	queue_redraw()
 
 
@@ -120,11 +117,13 @@ func _load_stage_config() -> void:
 	var cp: Dictionary = arena_d.get("chip_spawn", {}) as Dictionary
 	if not cp.is_empty():
 		_chip_spawn = Vector2(float(cp.get("x", 680.0)), float(cp.get("y", 430.0)))
-	_chip_pos = _chip_spawn
-	_plant_duration = maxf(float(arena_d.get("plant_duration_sec", 3.0)), 1.0)
 	var scenarios_var: Variant = _cfg.get("rival_scenarios", [])
 	if scenarios_var is Array:
 		_scenarios = scenarios_var as Array
+	if _rival_director != null:
+		_rival_director.configure(_scenarios)
+	var arena_d0: Dictionary = _cfg.get("arena", {}) as Dictionary
+	_plant_duration = maxf(float(arena_d0.get("plant_duration_sec", 3.0)), 1.0)
 
 
 func _load_textures() -> void:
@@ -144,9 +143,56 @@ func _load_textures() -> void:
 
 
 func _init_rain() -> void:
-	_rain_drops.clear()
-	for i: int in range(65):
-		_rain_drops.append(Vector3(randf_range(0.0, 1600.0), randf_range(0.0, 648.0), randf_range(380.0, 620.0)))
+	_rain = STAGE3_RAIN_OVERLAY.new()
+	_rain.init()
+
+
+func _init_subsystems() -> void:
+	# منسق الخصوم: يدير المفاجآت والسيناريوهات
+	_rival_director = STAGE3_RIVAL_DIRECTOR.new()
+	_rival_director.banner_setter = _set_scenario_banner
+	_rival_director.feedback_emit = _emit_scenario_feedback
+	_rival_director.brains_getter = func() -> Array: return _rival_brains
+	_rival_director.boss_position_getter = func() -> Vector2:
+		return _rival_boss.global_position if _rival_boss != null and is_instance_valid(_rival_boss) else Vector2(800.0, 220.0)
+
+	# باني HUD المرحلة
+	_hud_builder = STAGE3_HUD_BUILDER.new()
+
+	# رسّام المشهد
+	_painter = STAGE3_SCENE_PAINTER.new()
+
+	# هدف شريحة الفيروس
+	_chip_objective = STAGE3_CHIP_OBJECTIVE.new()
+	_chip_objective.configure(_chip_spawn, _plant_duration)
+	_chip_objective.set_terminal_pos(_terminal_pos)
+	_chip_objective.chip_acquired.connect(_on_chip_acquired)
+	_chip_objective.victory_concluded.connect(_conclude_deus_ex_victory)
+
+
+func _set_scenario_banner(text_banner: String, _is_initial: bool) -> void:
+	if _hud_builder == null or _hud_builder.scenario_label == null or _hud_builder.scenario_banner == null:
+		return
+	_hud_builder.scenario_label.text = text_banner
+	_hud_builder.scenario_banner.visible = true
+	_hud_builder.scenario_banner.modulate.a = 1.0
+	_banner_timer = 5.0
+
+
+func _emit_scenario_feedback(pos: Vector2, text_feedback: String) -> void:
+	var bus: Node = get_node_or_null("/root/TelemetryBus")
+	if bus != null:
+		bus.emit_signal("world_feedback_requested", pos + Vector2(0.0, -48.0), text_feedback, Color("#F59E0B"), "gadget_pulse")
+
+
+func _on_chip_acquired(at: Vector2) -> void:
+	var bus: Node = get_node_or_null("/root/TelemetryBus")
+	if bus != null:
+		bus.emit_signal("world_feedback_requested", at + Vector2(0.0, -44.0), "💾 VIRUS CHIP ACQUIRED!", Color("#14B8A6"), "data_collect")
+	if not _chip_trigger_used:
+		_chip_trigger_used = true
+		_rival_director.trigger_forced("CHIP_HEIST_COUNTER", false)
+
 
 
 func _spawn_units_and_camera() -> void:
@@ -355,10 +401,10 @@ func apply_faction_encounter(faction_id: String) -> bool:
 		_rival_boss.queue_redraw()
 
 	var m_title: String = str(faction.get("mission_title_ar", faction.get("name_ar", "")))
-	if _scenario_label != null and _scenario_banner != null:
-		_scenario_label.text = "%s — %s" % [m_title, str(faction.get("subtitle_ar", ""))]
-		_scenario_banner.visible = true
-		_scenario_banner.modulate.a = 1.0
+	if _hud_builder != null and _hud_builder.scenario_label != null and _hud_builder.scenario_banner != null:
+		_hud_builder.scenario_label.text = "%s — %s" % [m_title, str(faction.get("subtitle_ar", ""))]
+		_hud_builder.scenario_banner.visible = true
+		_hud_builder.scenario_banner.modulate.a = 1.0
 		_banner_timer = 6.0
 
 	var bus: Node = get_node_or_null("/root/TelemetryBus")
@@ -415,81 +461,9 @@ func _setup_stage3_systems() -> void:
 
 
 func _build_stage3_overlay_hud() -> void:
-	_hud_layer = CanvasLayer.new()
-	_hud_layer.name = "Stage3TacticalOverlay"
-	_hud_layer.layer = 14
-	add_child(_hud_layer)
-
-	var root_ctrl := Control.new()
-	root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_layer.add_child(root_ctrl)
-
-	# بطاقة حالة نورا فينس (NR-07) مدمجة وشبه شفافة في أقصى أعلى اليمين
-	var card := PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	card.offset_left = -210.0
-	card.offset_top = 8.0
-	card.offset_right = -10.0
-	card.offset_bottom = 78.0
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = Color(0.05, 0.08, 0.15, 0.58)
-	card_style.border_color = Color(0.08, 0.72, 0.65, 0.65)
-	card_style.set_border_width_all(1)
-	card_style.set_corner_radius_all(8)
-	card_style.content_margin_left = 8.0
-	card_style.content_margin_right = 8.0
-	card_style.content_margin_top = 4.0
-	card_style.content_margin_bottom = 4.0
-	card.add_theme_stylebox_override("panel", card_style)
-	root_ctrl.add_child(card)
-
-	var vbox := VBoxContainer.new()
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 2)
-	card.add_child(vbox)
-
-	_sync_label = Label.new()
-	_sync_label.text = "NR-07 | التزامن: 100/100"
-	_sync_label.add_theme_font_size_override("font_size", 11)
-	_sync_label.add_theme_color_override("font_color", Color("#14B8A6"))
-	vbox.add_child(_sync_label)
-
-	_weapon_label = Label.new()
-	_weapon_label.text = "السلاح: [1-4]"
-	_weapon_label.add_theme_font_size_override("font_size", 10)
-	_weapon_label.add_theme_color_override("font_color", Color.WHITE)
-	vbox.add_child(_weapon_label)
-
-	_chip_status_label = Label.new()
-	_chip_status_label.text = "المهمة: التقط شريحة الفيروس"
-	_chip_status_label.add_theme_font_size_override("font_size", 10)
-	_chip_status_label.add_theme_color_override("font_color", Color("#FFD740"))
-	vbox.add_child(_chip_status_label)
-
-	# لافتة مفاجآت سيناريو الخصم في منتصف الأعلى
-	_scenario_banner = PanelContainer.new()
-	_scenario_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_scenario_banner.offset_left = 290.0
-	_scenario_banner.offset_top = 64.0
-	_scenario_banner.offset_right = -290.0
-	_scenario_banner.offset_bottom = 102.0
-	_scenario_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var banner_style := StyleBoxFlat.new()
-	banner_style.bg_color = Color(0.14, 0.06, 0.08, 0.90)
-	banner_style.border_color = Color("#F59E0B")
-	banner_style.set_border_width_all(2)
-	banner_style.set_corner_radius_all(10)
-	_scenario_banner.add_theme_stylebox_override("panel", banner_style)
-	root_ctrl.add_child(_scenario_banner)
-
-	_scenario_label = Label.new()
-	_scenario_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_scenario_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_scenario_label.add_theme_font_size_override("font_size", 13)
-	_scenario_label.add_theme_color_override("font_color", Color("#FFD740"))
-	_scenario_banner.add_child(_scenario_label)
+	if _hud_builder == null:
+		_hud_builder = STAGE3_HUD_BUILDER.new()
+	_hud_builder.build(self, 14)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -550,22 +524,14 @@ func try_neutralize_nearby_enemies(radius: float = 115.0) -> int:
 
 func _process(delta: float) -> void:
 	_core_pulse += delta * 4.0
-	_rain_phase += delta
-	for i: int in range(_rain_drops.size()):
-		var d: Vector3 = _rain_drops[i]
-		d.y += d.z * delta
-		d.x -= d.z * 0.18 * delta
-		if d.y > 648.0:
-			d.y = -12.0
-			d.x = randf_range(0.0, 1720.0)
-		_rain_drops[i] = d
+	_rain.update(delta)
 
 	if _banner_timer > 0.0:
 		_banner_timer = maxf(_banner_timer - delta, 0.0)
-		if _scenario_banner != null:
-			_scenario_banner.modulate.a = clampf(_banner_timer / 0.5, 0.0, 1.0) if _banner_timer < 0.5 else 1.0
-	elif _scenario_banner != null:
-		_scenario_banner.visible = false
+		if _hud_builder != null and _hud_builder.scenario_banner != null:
+			_hud_builder.scenario_banner.modulate.a = clampf(_banner_timer / 0.5, 0.0, 1.0) if _banner_timer < 0.5 else 1.0
+	elif _hud_builder != null and _hud_builder.scenario_banner != null:
+		_hud_builder.scenario_banner.visible = false
 
 	if _match_concluded:
 		queue_redraw()
@@ -628,111 +594,49 @@ func _update_chip_and_deus_ex_logic(delta: float) -> void:
 	if _player_unit == null:
 		return
 
-	if _chip_on_ground and not _player_unit.is_in_standby:
-		if _player_unit.global_position.distance_to(_chip_pos) <= 44.0:
-			_chip_on_ground = false
-			_player_unit.carrying_virus_chip = true
-			var bus: Node = get_node_or_null("/root/TelemetryBus")
-			if bus != null:
-				bus.emit_signal("world_feedback_requested", _player_unit.global_position + Vector2(0.0, -44.0), "💾 VIRUS CHIP ACQUIRED!", Color("#14B8A6"), "data_collect")
-			if not _chip_trigger_used:
-				_chip_trigger_used = true
-				_trigger_next_surprise_scenario(false, "CHIP_HEIST_COUNTER")
+	var hub: Node = get_node_or_null("/root/PlayerInputHub")
+	var is_interact_held: bool = (hub != null and hub.has_method("is_interact_held") and hub.call("is_interact_held") == true) or Input.is_key_pressed(KEY_E)
+
+	_chip_objective.tick(delta, _player_unit, is_interact_held)
 
 	for brain: STAGE3_BRAIN_SCRIPT in _rival_brains:
 		if is_instance_valid(brain):
-			brain.update_chip_state(_chip_pos, _chip_on_ground)
+			brain.update_chip_state(_chip_objective.chip_pos, _chip_objective.chip_on_ground)
 
-	# متابعة زرع وتفعيل شريحة الفيروس عند غرفة Deus EX
-	if _planting_requested_timer > 0.0:
-		_planting_requested_timer = maxf(_planting_requested_timer - delta, 0.0)
-	var hub: Node = get_node_or_null("/root/PlayerInputHub")
-	var holding_e: bool = (hub != null and hub.has_method("is_interact_held") and hub.call("is_interact_held") == true) or Input.is_key_pressed(KEY_E) or _planting_requested_timer > 0.0
-	if holding_e and not _player_unit.is_in_standby:
+	# تثبيت خصم واقف قريب (التقاط غير المميت عند STANDBY)
+	if is_interact_held and not _player_unit.is_in_standby:
 		for enemy_unit: STAGE3_UNIT_SCRIPT in [_rival_boss, _rival_drone]:
 			if enemy_unit != null and is_instance_valid(enemy_unit) and enemy_unit.is_in_standby and not enemy_unit.is_neutralized:
 				if _player_unit.global_position.distance_to(enemy_unit.global_position) <= 95.0:
 					enemy_unit.neutralize_permanently()
-	var near_terminal: bool = _player_unit.global_position.distance_to(_terminal_pos) <= 115.0
-
-	if _player_unit.carrying_virus_chip and near_terminal and not _player_unit.is_in_standby and holding_e:
-		_plant_progress += delta
-		if _plant_progress >= _plant_duration:
-			_conclude_deus_ex_victory()
-	else:
-		_plant_progress = maxf(_plant_progress - delta * 0.65, 0.0)
-
 
 func _update_dynamic_surprise_scenarios(delta: float) -> void:
 	if _player_unit == null:
 		return
-
-	if not _breach_trigger_used and _player_unit.global_position.x >= 980.0:
-		_breach_trigger_used = true
-		_trigger_next_surprise_scenario(false, "DEUS_EX_LOCKDOWN")
-		return
-
-	_scenario_timer -= delta
-	if _scenario_timer <= 0.0:
-		_scenario_timer = 18.0
-		_trigger_next_surprise_scenario(false)
-
+	_rival_director.tick(delta, _player_unit.global_position.x)
 
 func _trigger_next_surprise_scenario(is_initial: bool, forced_id: String = "") -> void:
-	if _scenarios.is_empty():
-		return
-
-	var chosen: Dictionary = {}
-	if not forced_id.is_empty():
-		for i: int in range(_scenarios.size()):
-			var sc: Dictionary = _scenarios[i] as Dictionary
-			if str(sc.get("id", "")) == forced_id:
-				_current_scenario_idx = i
-				chosen = sc
-				break
-
-	if chosen.is_empty():
-		var next_idx: int = randi() % _scenarios.size()
-		if _scenarios.size() > 1 and next_idx == _current_scenario_idx:
-			next_idx = (next_idx + 1) % _scenarios.size()
-		_current_scenario_idx = next_idx
-		chosen = _scenarios[next_idx] as Dictionary
-
-	for brain: STAGE3_BRAIN_SCRIPT in _rival_brains:
-		if is_instance_valid(brain):
-			brain.apply_scenario(chosen)
-
-	var title_ar: String = str(chosen.get("title_ar", ""))
-	if _scenario_label != null and _scenario_banner != null:
-		_scenario_label.text = ("سيناريو الخصم: " if is_initial else "⚠️ مفاجأة الخصم: ") + title_ar
-		_scenario_banner.visible = true
-		_scenario_banner.modulate.a = 1.0
-		_banner_timer = 5.0
-
-	var bus: Node = get_node_or_null("/root/TelemetryBus")
-	if bus != null:
-		bus.emit_signal("world_feedback_requested", _rival_boss.global_position + Vector2(0.0, -48.0) if is_instance_valid(_rival_boss) else Vector2(800.0, 220.0), "⚡ " + title_ar, Color("#F59E0B"), "gadget_pulse")
-
+	if forced_id.is_empty():
+		_rival_director.trigger_next(is_initial)
+	else:
+		_rival_director.trigger_forced(forced_id, is_initial)
 
 func _on_unit_entered_standby(unit: STAGE3_UNIT_SCRIPT) -> void:
 	if unit == _player_unit and unit.carrying_virus_chip:
 		# تسقط الشريحة عند فقدان الوعي المؤقت
 		unit.carrying_virus_chip = false
-		_chip_pos = unit.global_position
-		_chip_on_ground = true
-		_plant_progress = 0.0
+		_chip_objective.drop_chip(unit.global_position)
 	elif unit == _rival_boss:
-		_trigger_next_surprise_scenario(false, "AMBUSH_BLITZ")
-
+		_rival_director.trigger_forced("AMBUSH_BLITZ", false)
 
 func _conclude_deus_ex_victory() -> void:
 	if _match_concluded:
 		return
 	_match_concluded = true
 	_core_destroyed = true
-	_plant_progress = _plant_duration
+	_chip_objective.plant_progress = _chip_objective.plant_duration
 
-	# تسجيل إكمال المرحلة 4 في الحملة (يحفظ التقدم ويفتح الفصائل المتبقية)
+	# تسجيل إكمال المرحلة في الحملة (يحفظ التقدم ويفتح الفصائل المتبقية)
 	var cs: Node = get_node_or_null("/root/CampaignState")
 	if cs != null and cs.has_method("complete_stage"):
 		cs.call("complete_stage", "stage_04_deus_ex_arena")
@@ -742,7 +646,6 @@ func _conclude_deus_ex_victory() -> void:
 		bus.emit_signal("score_updated", 0, 100)
 		bus.emit_signal("world_feedback_requested", _terminal_pos + Vector2(0.0, -55.0), "💥 تم تدمير نواة Deus EX!", Color("#00FFA3"), "match_whistle")
 		bus.emit_signal("match_ended", 0, {0: 100, 1: 0})
-
 
 func _on_uplink_command(cmd_name: String) -> void:
 	if _match_concluded or _player_unit == null or not is_instance_valid(_player_unit):
@@ -755,7 +658,7 @@ func _on_uplink_command(cmd_name: String) -> void:
 		"deploy_light_barrier":
 			_player_unit.deploy_light_barrier()
 		"plant_virus":
-			_planting_requested_timer = 3.2
+			_chip_objective.planting_requested_timer = 3.2
 
 
 func _on_open_upgrade_dock_requested() -> void:
@@ -820,7 +723,7 @@ func _on_hub_quick_slot(slot_idx: int) -> void:
 		5:
 			_player_unit.deploy_light_barrier()
 		6:
-			_planting_requested_timer = 0.65
+			_chip_objective.planting_requested_timer = 0.65
 
 
 func _on_hub_throttle_step(delta_step: float) -> void:
@@ -832,110 +735,43 @@ func _update_camera_and_hud(delta: float) -> void:
 	if _camera != null and is_instance_valid(_player_unit):
 		_camera.position = _camera.position.lerp(_player_unit.global_position, clampf(delta * 6.0, 0.0, 1.0))
 
-	if _player_unit != null and _sync_label != null:
+	if _player_unit != null and _hud_builder != null and _hud_builder.sync_label != null:
 		if _player_unit.is_in_standby:
-			_sync_label.text = "NR-07 | فاقدة للوعي (%.1fs)" % _player_unit.standby_timer
+			_hud_builder.sync_label.text = "NR-07 | فاقدة للوعي (%.1fs)" % _player_unit.standby_timer
 		else:
-			_sync_label.text = "NR-07 | التزامن: %d / %d" % [roundi(_player_unit.sync_level), roundi(_player_unit.max_sync)]
+			_hud_builder.sync_label.text = "NR-07 | التزامن: %d / %d" % [roundi(_player_unit.sync_level), roundi(_player_unit.max_sync)]
 
-	if _weapon_label != null and _player_unit != null:
+	if _hud_builder != null and _hud_builder.weapon_label != null and _player_unit != null:
 		var w_cfg: Dictionary = (_cfg.get("weapons", {}) as Dictionary).get(_player_unit.active_weapon_id, {}) as Dictionary
 		var w_name: String = str(w_cfg.get("label_ar", _player_unit.active_weapon_id))
-		_weapon_label.text = "السلاح النشط: %s" % w_name
+		_hud_builder.weapon_label.text = "السلاح النشط: %s" % w_name
 
-	if _chip_status_label != null and _player_unit != null:
+	if _hud_builder != null and _hud_builder.chip_status_label != null and _player_unit != null:
 		if _core_destroyed:
-			_chip_status_label.text = "✅ تم تدمير غرفة Deus EX!"
+			_hud_builder.chip_status_label.text = "✅ تم تدمير غرفة Deus EX!"
 		elif not _player_unit.carrying_virus_chip:
-			_chip_status_label.text = "المهمة: التقط شريحة الفيروس وسط الجسر"
+			_hud_builder.chip_status_label.text = "المهمة: التقط شريحة الفيروس وسط الجسر"
 		elif _player_unit.global_position.distance_to(_terminal_pos) <= 115.0:
-			_chip_status_label.text = "اضغط [E] أو (زرع الفيروس) لتدمير Deus EX!"
+			_hud_builder.chip_status_label.text = "اضغط [E] أو (زرع الفيروس) لتدمير Deus EX!"
 		else:
-			_chip_status_label.text = "معك الشريحة! اقتحم غرفة Deus EX يميناً"
+			_hud_builder.chip_status_label.text = "معك الشريحة! اقتحم غرفة Deus EX يميناً"
 
 
 func _draw() -> void:
-	# 1. خلفية احتياطية فقط إذا لم تُبنَ طبقات DepthBackground
-	if _depth_bg_layers.is_empty():
-		if _arena_tex != null:
-			draw_texture_rect(_arena_tex, Rect2(-_mouse_parallax * 0.5, Vector2(1600.0, 648.0) + _mouse_parallax.abs()), false)
-		else:
-			draw_rect(Rect2(Vector2.ZERO, Vector2(1600.0, 648.0)), Color("#08101C"), true)
+	_painter.arena_tex = _arena_tex
+	_painter.terminal_tex = _terminal_tex
+	_painter.chip_tex = _chip_tex
+	_painter.depth_bg_layers_empty = _depth_bg_layers.is_empty()
+	_painter.walk_rect = _walk_rect
+	_painter.deus_ex_room = _deus_ex_room
+	_painter.terminal_pos = _terminal_pos
+	_painter.chip_pos = _chip_objective.chip_pos
+	_painter.chip_on_ground = _chip_objective.chip_on_ground
+	_painter.plant_duration = _chip_objective.plant_duration
+	_painter.plant_progress = _chip_objective.plant_progress
+	_painter.core_destroyed = _core_destroyed
+	_painter.core_pulse = _core_pulse
+	_painter.mouse_parallax = _mouse_parallax
+	_painter.camera_position = _camera.global_position if is_instance_valid(_camera) else Vector2.ZERO
+	_painter.paint(self)
 
-	_draw_parallax_skyline()
-
-	# 2. تظليل أرضية الممر 2.5D وحدود الحركة
-	draw_rect(_walk_rect, Color(0.03, 0.08, 0.14, 0.42), true)
-	draw_rect(_walk_rect, Color(0.08, 0.65, 0.90, 0.35), false, 2.0)
-
-	# 3. غرفة Deus EX المحصنة يمين الجسر
-	var chamber_col: Color = Color("#00FFA3") if _core_destroyed else Color("#FF3366")
-	var glow_alpha: float = 0.25 + 0.12 * sin(_core_pulse)
-	draw_rect(_deus_ex_room, Color(chamber_col.r, chamber_col.g, chamber_col.b, glow_alpha * 0.45), true)
-	draw_rect(_deus_ex_room, chamber_col, false, 3.0)
-	var font: Font = ThemeDB.fallback_font
-	if font != null:
-		draw_string(font, _deus_ex_room.position + Vector2(24.0, 26.0), "غرفة DEUS EX — نواة الهدف", HORIZONTAL_ALIGNMENT_LEFT, 240.0, 14, chamber_col)
-
-	# محطة Deus EX الرئيسية
-	draw_circle(_terminal_pos + Vector2(0.0, 8.0), 34.0, Color(0.0, 0.0, 0.0, 0.55))
-	draw_arc(_terminal_pos, 46.0, 0.0, TAU, 36, chamber_col, 2.5, true)
-	if _terminal_tex != null:
-		draw_texture_rect(_terminal_tex, Rect2(_terminal_pos - Vector2(30.0, 56.0), Vector2(60.0, 64.0)), false)
-
-	# حلقة تقدم زرع شريحة الفيروس
-	if _plant_progress > 0.01:
-		var prog: float = clampf(_plant_progress / _plant_duration, 0.0, 1.0)
-		draw_arc(_terminal_pos + Vector2(0.0, -24.0), 54.0, -PI * 0.5, -PI * 0.5 + TAU * prog, 40, Color("#00FFA3"), 5.5, true)
-
-	# 4. شريحة الفيروس الملقاة على الجسر
-	if _chip_on_ground:
-		var bob_y: float = -4.0 + sin(_core_pulse * 1.4) * 4.0
-		draw_circle(_chip_pos + Vector2(0.0, 8.0), 18.0, Color(0.0, 0.0, 0.0, 0.5))
-		draw_arc(_chip_pos, 24.0, 0.0, TAU, 28, Color("#38BDF8"), 2.2, true)
-		if _chip_tex != null:
-			draw_texture_rect(_chip_tex, Rect2(_chip_pos + Vector2(-18.0, -24.0 + bob_y), Vector2(36.0, 36.0)), false)
-
-	# 5. المطر السيبيراني الخفيف فوق المشهد
-	var rain_col := Color(0.55, 0.88, 1.0, 0.24)
-	for drop: Vector3 in _rain_drops:
-		var p1 := Vector2(drop.x, drop.y)
-		var p2 := p1 + Vector2(-4.0, 18.0)
-		draw_line(p1, p2, rain_col, 1.2, true)
-
-
-func _draw_parallax_skyline() -> void:
-	var camera_position: Vector2 = _camera.global_position if is_instance_valid(_camera) else Vector2.ZERO
-	for layer_index: int in range(2):
-		var scroll_factor: float = 0.18 if layer_index == 0 else 0.42
-		var camera_weight: float = 1.0 - scroll_factor
-		var layer_alpha: float = 0.34 if layer_index == 0 else 0.18
-		draw_set_transform(
-			Vector2(camera_position.x * camera_weight - _mouse_parallax.x * (0.4 + 0.3 * layer_index), camera_position.y * camera_weight * 0.24 - _mouse_parallax.y * 0.4),
-			0.0,
-			Vector2.ONE
-		)
-		for building_index: int in range(13):
-			var width: float = 62.0 + fposmod(float(building_index * 37 + layer_index * 19), 76.0)
-			var height: float = 110.0 + fposmod(float(building_index * 61 + layer_index * 43), 155.0)
-			var x: float = -120.0 + float(building_index) * 145.0
-			var top: float = 365.0 - height
-			draw_rect(
-				Rect2(Vector2(x, top), Vector2(width, height)),
-				Color(0.015, 0.035, 0.075, layer_alpha),
-				true
-			)
-			draw_rect(
-				Rect2(Vector2(x, top), Vector2(2.0, height)),
-				Color(0.05, 0.74, 0.92, layer_alpha * 0.75),
-				true
-			)
-			for window_index: int in range(4):
-				var window_y: float = top + 18.0 + float(window_index) * 30.0
-				if window_y < 355.0:
-					draw_rect(
-						Rect2(Vector2(x + 12.0, window_y), Vector2(7.0, 3.0)),
-						Color(0.18, 0.83, 1.0, layer_alpha * 0.65),
-						true
-					)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
