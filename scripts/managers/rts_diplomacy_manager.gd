@@ -200,8 +200,8 @@ func _build_reinforcement_spec(faction_id: String) -> Dictionary:
 				"tint": Color("#7DD3FC"),
 				"building_heal": 0.0,
 				"units": [
-					{"kind": "bot", "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
-					{"kind": "bot", "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/oracle/units/oracle_trooper.png", "scale": 0.125, "off_y": -22.0, "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/oracle/units/oracle_trooper.png", "scale": 0.125, "off_y": -22.0, "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
 				],
 			}
 		"gaia":
@@ -211,7 +211,9 @@ func _build_reinforcement_spec(faction_id: String) -> Dictionary:
 				"tint": Color("#FDE68A"),
 				"building_heal": 20.0,
 				"units": [
-					{"kind": "tank", "max_sync": 145.0, "attack_range": 295.0},
+					{"kind": "tank", "sprite_path": "res://assets/processed/gaia/vehicles/gaia_vehicle.png", "scale": 0.175, "off_y": -12.0, "max_sync": 150.0, "attack_range": 295.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/gaia/units/gaia_champion.png", "scale": 0.145, "off_y": -24.0, "max_sync": 135.0, "attack_disruption": 26.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/gaia/units/gaia_trooper.png", "scale": 0.125, "off_y": -22.0, "max_sync": 110.0},
 				],
 			}
 		"prometheus":
@@ -221,9 +223,9 @@ func _build_reinforcement_spec(faction_id: String) -> Dictionary:
 				"tint": Color("#6EE7B7"),
 				"building_heal": 0.0,
 				"units": [
-					{"kind": "bot", "attack_disruption": 26.0, "max_sync": 115.0},
-					{"kind": "bot", "attack_disruption": 26.0, "max_sync": 115.0},
-					{"kind": "recon", "attack_disruption": 18.0, "max_sync": 100.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/prometheus/units/prometheus_trooper.png", "scale": 0.125, "off_y": -22.0, "attack_disruption": 24.0, "max_sync": 115.0},
+					{"kind": "tank", "sprite_path": "res://assets/processed/prometheus/vehicles/prometheus_vehicle.png", "scale": 0.17, "off_y": -12.0, "max_sync": 135.0, "attack_range": 280.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/prometheus/units/prometheus_champion.png", "scale": 0.145, "off_y": -24.0, "attack_disruption": 30.0, "max_sync": 140.0},
 				],
 			}
 	return {}

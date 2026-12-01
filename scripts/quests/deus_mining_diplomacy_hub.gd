@@ -228,11 +228,20 @@ func _spawn_starter_base() -> void:
 	units_layer.add_child(_medevac_heli)
 
 
-func _spawn_deus_unit(res: Resource, sprite_p: String, cell: Vector2i) -> Node2D:
+func _spawn_deus_unit(
+	res: Resource,
+	sprite_p: String,
+	cell: Vector2i,
+	c_scale: float = 0.0,
+	off_y: float = -10.0
+) -> Node2D:
 	var unit := COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
 	unit.set("unit_data", res)
 	unit.set("faction_id", "deus")
 	unit.set("sprite_path", sprite_p)
+	unit.set("sprite_offset_y", off_y)
+	if c_scale > 0.0:
+		unit.set("custom_sprite_scale", c_scale)
 	unit.position = iso_map.call("cell_to_world", cell)
 	var brain := COMBAT_BRAIN_SCRIPT.new()
 	brain.name = "RTSAvatarBrain"
@@ -1026,10 +1035,19 @@ func _on_allied_reinforcement_dispatched(_faction_id: String, squad_spec: Dictio
 			res_obj = UNIT_RECON_RES
 			sprite_p = SPRITE_RECON
 
+		var has_custom_art: bool = false
+		var req_sprite: String = str(u_spec.get("sprite_path", ""))
+		if not req_sprite.is_empty() and ResourceLoader.exists(req_sprite):
+			sprite_p = req_sprite
+			has_custom_art = true
+
+		var c_scale: float = float(u_spec.get("scale", 0.0)) if has_custom_art else 0.0
+		var off_y: float = float(u_spec.get("off_y", -10.0)) if has_custom_art else -10.0
+
 		var spawn_cell: Vector2i = _find_walkable_cell_near(anchor, used_cells)
 		used_cells.append(spawn_cell)
 
-		var u: Node2D = _spawn_deus_unit(res_obj, sprite_p, spawn_cell)
+		var u: Node2D = _spawn_deus_unit(res_obj, sprite_p, spawn_cell, c_scale, off_y)
 		if u == null:
 			continue
 		if u_spec.has("max_sync"):
@@ -1044,7 +1062,7 @@ func _on_allied_reinforcement_dispatched(_faction_id: String, squad_spec: Dictio
 			u.set("attack_cooldown", float(u_spec["attack_cooldown"]))
 		var sp: Sprite2D = u.get("_sprite") as Sprite2D
 		if sp != null:
-			sp.modulate = tint_val
+			sp.modulate = Color.WHITE if has_custom_art else tint_val
 
 	var heal_amt: float = float(squad_spec.get("building_heal", 0.0))
 	if heal_amt > 0.0:
