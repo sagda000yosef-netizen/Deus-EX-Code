@@ -1017,7 +1017,7 @@ func _find_walkable_cell_near(origin: Vector2i, used: Array[Vector2i]) -> Vector
 	return origin + Vector2i(3, 3)
 
 
-func _on_allied_reinforcement_dispatched(_faction_id: String, squad_spec: Dictionary) -> void:
+func _on_allied_reinforcement_dispatched(faction_id: String, squad_spec: Dictionary) -> void:
 	var units_list: Array = squad_spec.get("units", []) as Array
 	var tint_val: Color = squad_spec.get("tint", Color.WHITE) as Color
 	var used_cells: Array[Vector2i] = []
@@ -1050,6 +1050,7 @@ func _on_allied_reinforcement_dispatched(_faction_id: String, squad_spec: Dictio
 		var u: Node2D = _spawn_deus_unit(res_obj, sprite_p, spawn_cell, c_scale, off_y)
 		if u == null:
 			continue
+		u.set("visual_faction_id", faction_id)
 		if u_spec.has("max_sync"):
 			var ms: float = float(u_spec["max_sync"])
 			u.set("max_sync", ms)
@@ -1060,9 +1061,13 @@ func _on_allied_reinforcement_dispatched(_faction_id: String, squad_spec: Dictio
 			u.set("attack_disruption", float(u_spec["attack_disruption"]))
 		if u_spec.has("attack_cooldown"):
 			u.set("attack_cooldown", float(u_spec["attack_cooldown"]))
-		var sp: Sprite2D = u.get("_sprite") as Sprite2D
-		if sp != null:
-			sp.modulate = Color.WHITE if has_custom_art else tint_val
+		var final_tint: Color = Color.WHITE if has_custom_art else tint_val
+		if u.has_method("set_base_tint"):
+			u.call("set_base_tint", final_tint)
+		else:
+			var sp: Sprite2D = u.get("_sprite") as Sprite2D
+			if sp != null:
+				sp.modulate = final_tint
 
 	var heal_amt: float = float(squad_spec.get("building_heal", 0.0))
 	if heal_amt > 0.0:

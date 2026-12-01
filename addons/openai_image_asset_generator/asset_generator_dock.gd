@@ -32,7 +32,7 @@ const FACTIONS: Array[Dictionary] = [
 	{
 		"id": "oracle",
 		"label": "ORACLE — العراف",
-		"style": "ORACLE faction palette (crystalline sky-cyan #38BDF8 holographic light, sleek dark navy-indigo alloy & geometric prism sensors).",
+		"style": "ORACLE faction palette (royal amethyst-violet #6D28D9 armor plates, brushed champagne-gold #EAB308 trim and prism bezels, and glowing crystalline sky-cyan #38BDF8 optics and holograms).",
 	},
 ]
 

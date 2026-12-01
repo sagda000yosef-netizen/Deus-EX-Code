@@ -12,8 +12,25 @@ signal selection_changed(unit: Node2D, selected: bool)
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 const SENTINEL_FRAMES_PATH: String = "res://data/animations/sentinel_sprite_frames.tres"
 
+enum FacingQuadrant {
+	SE,
+	SW,
+	NE,
+	NW,
+}
+
+const QUADRANT_NAMES: Array[String] = ["SE", "SW", "NE", "NW"]
+const FACTION_ACCENT_COLORS: Dictionary = {
+	"deus": Color("#00D4FF"),
+	"ares": Color("#FB923C"),
+	"prometheus": Color("#00FFA3"),
+	"gaia": Color("#FBBF24"),
+	"oracle": Color("#38BDF8"),
+}
+
 @export var unit_data: Resource = null
 @export var faction_id: String = "deus"
+@export var visual_faction_id: String = ""
 @export var sprite_path: String = ""
 @export var back_sprite_path: String = ""
 @export var native_faces_right: bool = true
@@ -46,8 +63,12 @@ var _volley_counter: int = 0
 var _burst_shots_left: int = 0
 var _burst_timer: float = 0.0
 var _burst_target: Node2D = null
+var facing_quadrant: int = FacingQuadrant.SE
 var _front_tex: Texture2D = null
 var _back_tex: Texture2D = null
+var _quad_textures: Dictionary = {}
+var _base_tint: Color = Color.WHITE
+var _target_tilt_rad: float = 0.0
 var _sprite: Sprite2D = null
 var _anim_sprite: AnimatedSprite2D = null
 var _attack_anim_timer: float = 0.0
@@ -232,12 +253,28 @@ func _setup_sprite() -> void:
 	if not back_p.is_empty() and ResourceLoader.exists(back_p):
 		_back_tex = load(back_p) as Texture2D
 
+	_quad_textures.clear()
+	if sprite_path.ends_with(".png"):
+		var quad_suffixes: Dictionary = {
+			FacingQuadrant.SE: "_se.png",
+			FacingQuadrant.SW: "_sw.png",
+			FacingQuadrant.NE: "_ne.png",
+			FacingQuadrant.NW: "_nw.png",
+		}
+		for q_key: int in quad_suffixes.keys():
+			var qp: String = sprite_path.replace(".png", str(quad_suffixes[q_key]))
+			if ResourceLoader.exists(qp):
+				var qt: Texture2D = load(qp) as Texture2D
+				if qt != null:
+					_quad_textures[q_key] = qt
+
 	_sprite = Sprite2D.new()
 	_sprite.name = "UnitSprite"
 	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_sprite.scale = Vector2(sprite_scale, sprite_scale)
 	_sprite.position = Vector2(0.0, sprite_offset_y)
+	_sprite.modulate = _base_tint
 	add_child(_sprite)
 	_apply_facing_visual(_facing)
 
@@ -280,14 +317,61 @@ func set_selected(selected: bool) -> void:
 	queue_redraw()
 
 
+func set_base_tint(c: Color) -> void:
+	_base_tint = c
+	if _sprite != null and not is_in_standby:
+		_apply_facing_visual(_facing)
+
+
+func get_facing_quadrant_name() -> String:
+	if facing_quadrant >= 0 and facing_quadrant < QUADRANT_NAMES.size():
+		return QUADRANT_NAMES[facing_quadrant]
+	return "SE"
+
+
+func has_back_angle_texture() -> bool:
+	return _back_tex != null or _quad_textures.has(FacingQuadrant.NE) or _quad_textures.has(FacingQuadrant.NW)
+
+
+func _get_accent_color() -> Color:
+	var key: String = (visual_faction_id if not visual_faction_id.is_empty() else faction_id).to_lower()
+	return FACTION_ACCENT_COLORS.get(key, Color("#00D4FF")) as Color
+
+
 func _apply_facing_visual(dir: Vector2) -> void:
+	var was_right: bool = facing_quadrant == FacingQuadrant.SE or facing_quadrant == FacingQuadrant.NE
+	var was_back: bool = facing_quadrant == FacingQuadrant.NE or facing_quadrant == FacingQuadrant.NW
+	var is_right: bool = was_right if absf(dir.x) <= 0.08 else (dir.x >= 0.0)
+	var is_back: bool = was_back if absf(dir.y) <= 0.12 else (dir.y < 0.0)
+
+	if is_back:
+		facing_quadrant = FacingQuadrant.NE if is_right else FacingQuadrant.NW
+	else:
+		facing_quadrant = FacingQuadrant.SE if is_right else FacingQuadrant.SW
+
 	if _sprite != null:
-		if absf(dir.x) > 0.08:
-			_sprite.flip_h = (dir.x < 0.0) if native_faces_right else (dir.x > 0.0)
-		if _back_tex != null and _front_tex != null and absf(dir.y) > 0.12:
-			_sprite.texture = _back_tex if dir.y < 0.0 else _front_tex
+		if _quad_textures.has(facing_quadrant):
+			_sprite.texture = _quad_textures[facing_quadrant] as Texture2D
+			_sprite.flip_h = false
+		else:
+			_sprite.flip_h = (not is_right) if native_faces_right else is_right
+			if _back_tex != null and _front_tex != null:
+				_sprite.texture = _back_tex if is_back else _front_tex
+			elif _front_tex != null:
+				_sprite.texture = _front_tex
+
+		var pitch_mag: float = 0.075 if get_unit_class() == "medium_tank" else 0.045
+		if facing_quadrant == FacingQuadrant.NE or facing_quadrant == FacingQuadrant.SW:
+			_target_tilt_rad = -pitch_mag
+		else:
+			_target_tilt_rad = pitch_mag
+
+		if not is_in_standby:
+			var needs_depth_shade: bool = is_back and _back_tex == null and not _quad_textures.has(facing_quadrant)
+			_sprite.modulate = _base_tint.darkened(0.08) if needs_depth_shade else _base_tint
+
 	if _anim_sprite != null and absf(dir.x) > 0.08:
-		_anim_sprite.flip_h = dir.x < 0.0
+		_anim_sprite.flip_h = not is_right
 
 
 func set_move_intent(desired_vel: Vector2, order_target: Vector2 = Vector2.ZERO, has_target: bool = false) -> void:
@@ -322,7 +406,7 @@ func _spawn_tank_shell(target_unit: Node2D) -> void:
 	shell.target_pos = target_unit.global_position + Vector2(0.0, -10.0)
 	shell.disruption = attack_disruption
 	shell.owner_faction = faction_id
-	shell.shell_color = Color("#F59E0B") if faction_id == "deus" else Color("#FF5252")
+	shell.shell_color = _get_accent_color() if not visual_faction_id.is_empty() else (Color("#F59E0B") if faction_id == "deus" else Color("#FF5252"))
 	parent_layer.add_child(shell)
 
 
@@ -335,7 +419,7 @@ func _spawn_pulse_bolt(target_unit: Node2D, bolt_disruption: float) -> void:
 	bolt.target_node = target_unit
 	bolt.target_pos = target_unit.global_position + Vector2(0.0, -10.0)
 	bolt.disruption = bolt_disruption
-	bolt.bolt_color = Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D")
+	bolt.bolt_color = _get_accent_color() if not visual_faction_id.is_empty() else (Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D"))
 	parent_layer.add_child(bolt)
 	_play_unit_sfx("rapid_shot", global_position)
 
@@ -385,6 +469,14 @@ func apply_sync_disruption(amount: float) -> void:
 	queue_redraw()
 
 
+func restore_sync(amount: float) -> void:
+	if is_in_standby or amount <= 0.0 or sync_level >= max_sync:
+		return
+	sync_level = minf(max_sync, sync_level + amount)
+	sync_changed.emit(self, sync_level, max_sync)
+	queue_redraw()
+
+
 func _enter_standby() -> void:
 	is_in_standby = true
 	_standby_timer = standby_duration
@@ -407,7 +499,8 @@ func _exit_standby() -> void:
 	is_in_standby = false
 	sync_level = max_sync
 	if _sprite != null:
-		_sprite.modulate = Color.WHITE
+		_sprite.modulate = _base_tint
+		_apply_facing_visual(_facing)
 	if _anim_sprite != null:
 		_anim_sprite.modulate = _get_sentinel_base_tint()
 	sync_changed.emit(self, sync_level, max_sync)
@@ -432,6 +525,8 @@ func _physics_process(delta: float) -> void:
 	if is_in_standby:
 		_burst_shots_left = 0
 		velocity = Vector2.ZERO
+		if _sprite != null:
+			_sprite.rotation = lerpf(_sprite.rotation, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		if _anim_sprite != null:
 			_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
 			DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
@@ -456,6 +551,8 @@ func _physics_process(delta: float) -> void:
 	if _sprite != null:
 		DEPTH_PERSP.apply_to_visual(_sprite, sprite_scale, global_position.y)
 		_sprite.position = Vector2(0.0, sprite_offset_y) + _recoil_offset
+		var goal_tilt: float = _target_tilt_rad if velocity.length_squared() > 9.0 else 0.0
+		_sprite.rotation = lerpf(_sprite.rotation, goal_tilt, clampf(10.0 * delta, 0.0, 1.0))
 	if _anim_sprite != null:
 		_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
 		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
@@ -501,13 +598,24 @@ func _draw() -> void:
 		draw_line(Vector2.ZERO, lt, Color(0.0, 0.94, 1.0, 0.45), 1.8)
 		draw_circle(lt, 4.0, Color("#00F0FF"))
 
-	# ظل وحلقة التحديد
+	# ظل وحلقة التحديد ومؤشر زاوية الاتجاه لكل الفصائل
+	var accent_col: Color = _get_accent_color()
 	draw_set_transform(Vector2(0.0, 10.0), 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, sel_r * 0.9, Color(0.0, 0.0, 0.0, 0.36))
+	if not is_in_standby and _facing.length_squared() > 0.01:
+		var iso_dir := Vector2(_facing.x, _facing.y * 2.0).normalized()
+		var side_v := Vector2(-iso_dir.y, iso_dir.x)
+		var r_head: float = sel_r * 1.15
+		var tip: Vector2 = iso_dir * (r_head + 7.0)
+		var wing_l: Vector2 = iso_dir * (r_head - 2.0) + side_v * 5.0
+		var wing_r: Vector2 = iso_dir * (r_head - 2.0) - side_v * 5.0
+		draw_colored_polygon(PackedVector2Array([tip, wing_l, wing_r]), Color(accent_col.r, accent_col.g, accent_col.b, 0.85))
 	if is_selected:
 		draw_arc(Vector2.ZERO, sel_r * 1.18, 0.0, TAU, 28, Color("#00FFA3"), 2.8)
 	elif faction_id == "ares":
 		draw_arc(Vector2.ZERO, sel_r * 1.05, 0.0, TAU, 28, Color(0.94, 0.27, 0.27, 0.65), 2.0)
+	elif not visual_faction_id.is_empty():
+		draw_arc(Vector2.ZERO, sel_r * 1.05, 0.0, TAU, 28, Color(accent_col.r, accent_col.g, accent_col.b, 0.58), 1.8)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# رسم fallback إذا لم يتوفر Sprite2D أو AnimatedSprite2D
@@ -526,7 +634,7 @@ func _draw() -> void:
 
 	# شعاع الليزر ثنائي النواة
 	if _beam_timer > 0.0:
-		var beam_col: Color = Color("#00FFA3") if (_beam_is_laser and faction_id == "deus") else (Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D"))
+		var beam_col: Color = _get_accent_color() if not visual_faction_id.is_empty() else (Color("#00FFA3") if (_beam_is_laser and faction_id == "deus") else (Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D")))
 		var p_start := Vector2(0.0, -10.0)
 		var p_end: Vector2 = to_local(_beam_target_world) + Vector2(0.0, -10.0)
 		draw_line(p_start, p_end, Color(beam_col.r, beam_col.g, beam_col.b, 0.45), 6.5, true)
@@ -540,5 +648,5 @@ func _draw() -> void:
 	var bar_y: float = -34.0
 	var ratio: float = clampf(sync_level / maxf(max_sync, 1.0), 0.0, 1.0)
 	draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w, 4.0), Color(0.05, 0.08, 0.14, 0.85), true)
-	var bar_col: Color = Color("#F59E0B") if is_in_standby else (Color("#00FFA3") if faction_id == "deus" else Color("#EF4444"))
+	var bar_col: Color = Color("#F59E0B") if is_in_standby else (_get_accent_color() if not visual_faction_id.is_empty() else (Color("#00FFA3") if faction_id == "deus" else Color("#EF4444")))
 	draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w * ratio, 4.0), bar_col, true)

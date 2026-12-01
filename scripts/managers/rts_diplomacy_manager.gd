@@ -201,7 +201,8 @@ func _build_reinforcement_spec(faction_id: String) -> Dictionary:
 				"building_heal": 0.0,
 				"units": [
 					{"kind": "bot", "sprite_path": "res://assets/processed/oracle/units/oracle_trooper.png", "scale": 0.125, "off_y": -22.0, "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
-					{"kind": "bot", "sprite_path": "res://assets/processed/oracle/units/oracle_trooper.png", "scale": 0.125, "off_y": -22.0, "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
+					{"kind": "tank", "sprite_path": "res://assets/processed/oracle/vehicles/oracle_vehicle.png", "scale": 0.17, "off_y": -12.0, "attack_range": 300.0, "max_sync": 135.0},
+					{"kind": "bot", "sprite_path": "res://assets/processed/oracle/units/oracle_champion.png", "scale": 0.145, "off_y": -24.0, "attack_range": 295.0, "attack_cooldown": 0.68, "max_sync": 135.0},
 				],
 			}
 		"gaia":

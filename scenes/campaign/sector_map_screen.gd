@@ -197,6 +197,15 @@ func _build_ui() -> void:
 	DeusUiKit.style_label(hint, 12, DeusUiKit.C_TEXT_DIM)
 	footer_h.add_child(hint)
 
+	var conflict_btn := Button.new()
+	conflict_btn.name = "ConflictScenariosButton"
+	conflict_btn.text = "⚔️ ساحات الصراع (5 فصائل)"
+	conflict_btn.focus_mode = Control.FOCUS_NONE
+	conflict_btn.custom_minimum_size = Vector2(205.0, 36.0)
+	DeusUiKit.style_button(conflict_btn, 12)
+	conflict_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
+	footer_h.add_child(conflict_btn)
+
 	var intro_btn := Button.new()
 	intro_btn.name = "ReplayIntroButton"
 	intro_btn.text = "🎬 المقدمة"

@@ -123,6 +123,9 @@ static func get_index_of(stage_id: String) -> int:
 ## مسار شاشة خريطة القطاعات (بوابة الحملة).
 const SECTOR_MAP_SCENE: String = "res://scenes/campaign/sector_map_screen.tscn"
 
+## مسار مركز سيناريوهات الصراع الحر بين الفصائل الخمسة (3 سيناريوهات × 2 ساحة).
+const CONFLICT_HUB_SCENE: String = "res://scenes/battlefield/conflict_scenarios_hub.tscn"
+
 ## مسار المقدمة السينمائية (شاشة مستقلة بكاميرا/CanvasLayer خاصة بها).
 const INTRO_SCENE: String = "res://scenes/intro/deus_intro_screen.tscn"
 
@@ -183,6 +186,16 @@ static func return_to_sector_map(tree: SceneTree) -> bool:
 	if not ResourceLoader.exists(SECTOR_MAP_SCENE):
 		return false
 	tree.change_scene_to_file(SECTOR_MAP_SCENE)
+	return true
+
+
+## يفتح مركز سيناريوهات الصراع بين الفصائل الخمسة.
+static func open_conflict_hub(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	if not ResourceLoader.exists(CONFLICT_HUB_SCENE):
+		return false
+	tree.change_scene_to_file(CONFLICT_HUB_SCENE)
 	return true
 
 
