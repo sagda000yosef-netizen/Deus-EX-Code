@@ -8,8 +8,10 @@ signal relations_changed(faction_id: String, new_score: int, status_ar: String)
 signal diplomatic_event_logged(message_ar: String)
 signal dispatch_ready(dispatch: Dictionary)
 signal dispatch_resolved(accepted: bool, message_ar: String)
+signal reinforcement_dispatched(faction_id: String, squad_spec: Dictionary)
 
 const BRIEFING_INTERVAL_SEC: float = 180.0 # كل 3 دقائق (180 ثانية)
+const REINFORCEMENT_COOLDOWN_SEC: float = 75.0
 
 var relations: Dictionary = {
 	"ares": -45,
@@ -37,6 +39,11 @@ var briefing_timer: float = BRIEFING_INTERVAL_SEC
 var pending_dispatch: Dictionary = {}
 
 var _proposal_index: int = 0
+var _reinforcement_cooldowns: Dictionary = {
+	"oracle": 0.0,
+	"gaia": 0.0,
+	"prometheus": 0.0,
+}
 var _economy_ref: Node = null
 var _mining_ref: Node2D = null
 var _building_mgr_ref: Node2D = null
@@ -64,6 +71,11 @@ func has_pending_dispatch() -> bool:
 
 
 func _process(delta: float) -> void:
+	for fid: String in ["oracle", "gaia", "prometheus"]:
+		var cd: float = float(_reinforcement_cooldowns.get(fid, 0.0))
+		if cd > 0.0:
+			_reinforcement_cooldowns[fid] = maxf(0.0, cd - delta)
+
 	if not briefing_active:
 		return
 	if not pending_dispatch.is_empty():
@@ -167,6 +179,73 @@ func get_status_ar(faction_id: String) -> String:
 	return "عدائي (HOSTILE)"
 
 
+func is_allied(faction_id: String) -> bool:
+	return bool(treaties.get(faction_id, false)) or get_relation(faction_id) >= 60
+
+
+func get_reinforcement_cooldown(faction_id: String) -> float:
+	return maxf(0.0, float(_reinforcement_cooldowns.get(faction_id, 0.0)))
+
+
+func can_request_reinforcement(faction_id: String) -> bool:
+	return (faction_id in ["oracle", "gaia", "prometheus"]) and is_allied(faction_id) and get_reinforcement_cooldown(faction_id) <= 0.0
+
+
+func _build_reinforcement_spec(faction_id: String) -> Dictionary:
+	match faction_id:
+		"oracle":
+			return {
+				"faction_id": "oracle",
+				"title_ar": "فرقة ليزر ORACLE",
+				"tint": Color("#7DD3FC"),
+				"building_heal": 0.0,
+				"units": [
+					{"kind": "bot", "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
+					{"kind": "bot", "attack_range": 285.0, "attack_cooldown": 0.70, "max_sync": 110.0},
+				],
+			}
+		"gaia":
+			return {
+				"faction_id": "gaia",
+				"title_ar": "درع التوازن GAIA",
+				"tint": Color("#FDE68A"),
+				"building_heal": 20.0,
+				"units": [
+					{"kind": "tank", "max_sync": 145.0, "attack_range": 295.0},
+				],
+			}
+		"prometheus":
+			return {
+				"faction_id": "prometheus",
+				"title_ar": "فرقة اقتحام PROMETHEUS",
+				"tint": Color("#6EE7B7"),
+				"building_heal": 0.0,
+				"units": [
+					{"kind": "bot", "attack_disruption": 26.0, "max_sync": 115.0},
+					{"kind": "bot", "attack_disruption": 26.0, "max_sync": 115.0},
+					{"kind": "recon", "attack_disruption": 18.0, "max_sync": 100.0},
+				],
+			}
+	return {}
+
+
+func request_allied_reinforcement(faction_id: String) -> Dictionary:
+	if not (faction_id in ["oracle", "gaia", "prometheus"]):
+		return {"ok": false, "msg": "هذا الفصيل لا يوفر تعزيزات عسكرية."}
+	if not is_allied(faction_id):
+		return {"ok": false, "msg": "يلزم توقيع اتفاقية تحالف مع %s أولاً." % str(faction_names_ar.get(faction_id, faction_id))}
+	var cd: float = get_reinforcement_cooldown(faction_id)
+	if cd > 0.0:
+		return {"ok": false, "msg": "تعزيزات %s في فترة إعادة التجهيز (%d ثانية)." % [faction_id.to_upper(), ceili(cd)]}
+
+	_reinforcement_cooldowns[faction_id] = REINFORCEMENT_COOLDOWN_SEC
+	var spec: Dictionary = _build_reinforcement_spec(faction_id)
+	reinforcement_dispatched.emit(faction_id, spec)
+	var msg_ar: String = "🤝 وصلت %s لدعم الدفاع عن القاعدة!" % str(spec.get("title_ar", faction_id))
+	diplomatic_event_logged.emit(msg_ar)
+	return {"ok": true, "msg": msg_ar, "spec": spec}
+
+
 func adjust_relation(faction_id: String, delta_score: int, reason_ar: String) -> int:
 	if not relations.has(faction_id):
 		return 0
@@ -187,11 +266,15 @@ func execute_action(action_id: String, economy: Node, mining: Node2D) -> Diction
 			if mining == null or not bool(mining.call("spend_rare_elements", 15)):
 				result["msg"] = "يلزم 15 عنصرًا نادرًا لإبرام اتفاقية البيانات مع ORACLE."
 				return result
+			var was_oracle_ally: bool = is_allied("oracle")
 			if economy != null:
 				economy.set("data_res", int(economy.get("data_res")) + 40)
 				economy.call("_emit_now")
 			treaties["oracle"] = true
 			adjust_relation("oracle", 25, "تم توقيع اتفاقية تبادل المعرفة مع ORACLE (+40 DATA).")
+			if not was_oracle_ally:
+				_reinforcement_cooldowns["oracle"] = 25.0
+				reinforcement_dispatched.emit("oracle", _build_reinforcement_spec("oracle"))
 			result = {"ok": true, "msg": "تم توقيع اتفاقية ORACLE بنجاح (+40 DATA)"}
 
 		"gaia_eco_pact":
@@ -199,11 +282,15 @@ func execute_action(action_id: String, economy: Node, mining: Node2D) -> Diction
 			if economy == null or not bool(economy.call("spend_alloys", 80)):
 				result["msg"] = "يلزم 80 معدنًا (ALLOYS) لإبرام الميثاق البيئي مع GAIA."
 				return result
+			var was_gaia_ally: bool = is_allied("gaia")
 			if mining != null:
 				var cur_m: float = float(mining.get("yield_multiplier"))
 				mining.call("set_yield_multiplier", cur_m + 0.35)
 			treaties["gaia"] = true
 			adjust_relation("gaia", 30, "ميثاق GAIA البيئي مفعّل: كفاءة تعدين البلورات النادرة ارتفعت (+35%).")
+			if not was_gaia_ally:
+				_reinforcement_cooldowns["gaia"] = 25.0
+				reinforcement_dispatched.emit("gaia", _build_reinforcement_spec("gaia"))
 			result = {"ok": true, "msg": "تم تفعيل ميثاق GAIA البيئي (+35% تعدين)"}
 
 		"ares_ceasefire":
@@ -220,12 +307,16 @@ func execute_action(action_id: String, economy: Node, mining: Node2D) -> Diction
 			if mining == null or not bool(mining.call("spend_rare_elements", 20)):
 				result["msg"] = "يلزم 20 عنصرًا نادرًا للتبادل التقني مع PROMETHEUS."
 				return result
+			var was_prom_ally: bool = is_allied("prometheus")
 			if economy != null:
 				economy.set("alloys", float(economy.get("alloys")) + 150.0)
 				economy.set("data_res", int(economy.get("data_res")) + 30)
 				economy.call("_emit_now")
 			treaties["prometheus"] = true
 			adjust_relation("prometheus", 25, "تم التبادل التقني مع PROMETHEUS (+150 ALLOYS, +30 DATA).")
+			if not was_prom_ally:
+				_reinforcement_cooldowns["prometheus"] = 25.0
+				reinforcement_dispatched.emit("prometheus", _build_reinforcement_spec("prometheus"))
 			result = {"ok": true, "msg": "تم التبادل التقني مع PROMETHEUS بنجاح"}
 
 		_:

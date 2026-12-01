@@ -601,7 +601,12 @@ func _on_toggle_manual_pressed() -> void:
 
 
 func _get_hub() -> Node:
-	return get_node_or_null("/root/PlayerInputHub")
+	if not is_inside_tree():
+		return null
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	return tree.root.get_node_or_null("PlayerInputHub")
 
 
 func _make_box_style(bg: Color, border: Color, radius: int, border_w: int, pad: float = 4.0) -> StyleBoxFlat:

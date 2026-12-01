@@ -7,6 +7,7 @@ extends CanvasLayer
 const STAGE3_DEUS_EX_SCENE: String = "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn"
 const AUDIO_BRIDGE_SCRIPT := preload("res://src/stage_audio_bridge.gd")
 const STORY_OVERLAY_SCRIPT := preload("res://ui/hud/story_campaign_overlay.gd")
+const CONTROLS_GUIDE_SCRIPT := preload("res://ui/hud/controls_guide_overlay.gd")
 
 @export var room_manager_path: NodePath
 @export var player_path: NodePath
@@ -19,6 +20,8 @@ var _weapon_buttons: Array[Button] = []
 var _story_button: Button = null
 var _stage3_button: Button = null
 var _story_overlay: CanvasLayer = null
+var _controls_guide: CanvasLayer = null
+var _guide_button: Button = null
 var _player_ref: Node = null
 var _room_count: int = 4
 var _current_room: int = 0
@@ -33,6 +36,13 @@ func _ready() -> void:
 		if _story_overlay.has_signal("faction_mission_requested"):
 			_story_overlay.connect("faction_mission_requested", _on_faction_mission_requested)
 		add_child(_story_overlay)
+	if get_node_or_null("ControlsGuideOverlay") == null:
+		_controls_guide = CONTROLS_GUIDE_SCRIPT.new() as CanvasLayer
+		_controls_guide.name = "ControlsGuideOverlay"
+		add_child(_controls_guide)
+		call_deferred("_set_guide_stage")
+	else:
+		_controls_guide = get_node_or_null("ControlsGuideOverlay") as CanvasLayer
 	if get_node_or_null("StageAudioBridge") == null:
 		var audio_bridge := AUDIO_BRIDGE_SCRIPT.new()
 		audio_bridge.name = "StageAudioBridge"
@@ -70,11 +80,11 @@ func _build_default_top_bar() -> void:
 	bar.offset_left = 12.0
 	bar.offset_top = 10.0
 	bar.offset_right = -12.0
-	bar.offset_bottom = 62.0
+	bar.offset_bottom = 52.0
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.07, 0.14, 0.88)
+	style.bg_color = Color(0.025, 0.055, 0.11, 0.72)
 	style.border_color = Color("#00F0FF")
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(10)
@@ -108,8 +118,9 @@ func _build_default_top_bar() -> void:
 	var controls_lbl := Label.new()
 	controls_lbl.name = "ControlsLabel"
 	controls_lbl.text = "A/D: حركة | W/Space: قفز | 1-3: سلاح | F/Click: إطلاق"
-	controls_lbl.add_theme_font_size_override("font_size", 11)
+	controls_lbl.add_theme_font_size_override("font_size", 9)
 	controls_lbl.add_theme_color_override("font_color", Color("#94A3B8"))
+	controls_lbl.visible = false
 	hbox.add_child(controls_lbl)
 
 	_sync_label = Label.new()
@@ -121,50 +132,29 @@ func _build_default_top_bar() -> void:
 
 	_story_button = Button.new()
 	_story_button.name = "StoryButton"
-	_story_button.text = "🏛️ 2189 [F2]"
+	_story_button.text = "🏛️ 2189"
 	_story_button.focus_mode = Control.FOCUS_NONE
-	_story_button.custom_minimum_size = Vector2(106.0, 30.0)
+	_story_button.custom_minimum_size = Vector2(68.0, 26.0)
+	_story_button.modulate.a = 0.82
 	hbox.add_child(_story_button)
 
 	_stage3_button = Button.new()
 	_stage3_button.name = "Stage3Button"
 	_stage3_button.text = "⚔️ Deus EX"
 	_stage3_button.focus_mode = Control.FOCUS_NONE
-	_stage3_button.custom_minimum_size = Vector2(96.0, 30.0)
+	_stage3_button.custom_minimum_size = Vector2(68.0, 26.0)
+	_stage3_button.modulate.a = 0.82
 	hbox.add_child(_stage3_button)
 
-	# شريط اختيار الأسلحة أسفل اليسار
-	var w_bar := PanelContainer.new()
-	w_bar.name = "WeaponBar"
-	w_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	w_bar.offset_left = 14.0
-	w_bar.offset_top = -64.0
-	w_bar.offset_right = 470.0
-	w_bar.offset_bottom = -14.0
-	w_bar.add_theme_stylebox_override("panel", style)
-	root.add_child(w_bar)
+	_guide_button = Button.new()
+	_guide_button.name = "ControlsGuideButton"
+	_guide_button.text = "📖 دليل"
+	_guide_button.focus_mode = Control.FOCUS_NONE
+	_guide_button.custom_minimum_size = Vector2(64.0, 26.0)
+	_guide_button.modulate.a = 0.90
+	_guide_button.pressed.connect(_on_controls_guide_pressed)
+	hbox.add_child(_guide_button)
 
-	var w_hbox := HBoxContainer.new()
-	w_hbox.add_theme_constant_override("separation", 8)
-	w_bar.add_child(w_hbox)
-
-	_weapon_label = Label.new()
-	_weapon_label.name = "WeaponLabel"
-	_weapon_label.text = "السلاح:"
-	_weapon_label.add_theme_font_size_override("font_size", 12)
-	_weapon_label.add_theme_color_override("font_color", Color("#38BDF8"))
-	w_hbox.add_child(_weapon_label)
-
-	var labels: Array[String] = ["[1] عصا النبضة", "[2] بندقية سريعة", "[3] سلاح الليزر"]
-	for i: int in range(labels.size()):
-		var wb := Button.new()
-		wb.name = "WeaponBtn_%d" % i
-		wb.text = labels[i]
-		wb.focus_mode = Control.FOCUS_NONE
-		wb.custom_minimum_size = Vector2(118.0, 32.0)
-		wb.pressed.connect(_on_weapon_btn_pressed.bind(i))
-		w_hbox.add_child(wb)
-		_weapon_buttons.append(wb)
 
 
 func _bind_scene_signals() -> void:
@@ -221,6 +211,8 @@ func _on_room_entered(room_id: int, _room_rect: Rect2, room_name: String) -> voi
 	_current_room = room_id
 	if _room_label != null:
 		_room_label.text = "Room %d/%d — %s" % [room_id + 1, maxi(_room_count, 1), room_name]
+	if _controls_guide != null and _controls_guide.has_method("set_current_stage"):
+		_controls_guide.call("set_current_stage", 1)
 
 
 func _on_room_progress_changed(room_id: int, solved: int, required: int) -> void:
@@ -266,6 +258,16 @@ func _on_player_standby_toggled(active: bool, remaining: float) -> void:
 func _on_story_button_pressed() -> void:
 	if _story_overlay != null and _story_overlay.has_method("toggle_codex"):
 		_story_overlay.call("toggle_codex")
+
+
+func _on_controls_guide_pressed() -> void:
+	if _controls_guide != null and _controls_guide.has_method("toggle_guide"):
+		_controls_guide.call("toggle_guide")
+
+
+func _set_guide_stage() -> void:
+	if _controls_guide != null and is_instance_valid(_controls_guide) and _controls_guide.has_method("set_current_stage"):
+		_controls_guide.call("set_current_stage", 1)
 
 
 func _on_faction_mission_requested(faction_id: String) -> void:

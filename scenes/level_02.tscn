@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://src/room_backdrop_visual.gd" id="1_backdrop"]
 [ext_resource type="Resource" path="res://data/levels/level_02_data.tres" id="2_level_data"]
@@ -22,6 +22,8 @@
 [ext_resource type="Resource" path="res://data/weapons/weapon_kinetic_baton.tres" id="20_w_baton"]
 [ext_resource type="Resource" path="res://data/weapons/weapon_rapid_rifle.tres" id="21_w_rifle"]
 [ext_resource type="Resource" path="res://data/weapons/weapon_laser_beam.tres" id="22_w_laser"]
+[ext_resource type="Script" path="res://src/moving_platform.gd" id="23_moving_platform"]
+[ext_resource type="Script" path="res://src/neural_tower_controller.gd" id="24_tower_controller"]
 
 [sub_resource type="RectangleShape2D" id="RectShape_floor"]
 size = Vector2(2048, 128)
@@ -52,6 +54,7 @@ size = Vector2(32, 640)
 radius = 26.0
 
 [node name="Level02" type="Node2D"]
+script = ExtResource("24_tower_controller")
 
 [node name="LevelBackdrop" type="Node2D" parent="."]
 script = ExtResource("1_backdrop")
@@ -124,6 +127,46 @@ offset_top = 20.0
 offset_right = 110.0
 offset_bottom = 22.0
 color = Color(0.219608, 0.741176, 0.972549, 0.58)
+
+[node name="NeuralPlatform0" type="AnimatableBody2D" parent="WorldGeometry"]
+position = Vector2(280, 470)
+script = ExtResource("23_moving_platform")
+travel_axis = Vector2(1, 0)
+travel_distance = 95.0
+cycle_duration = 2.2
+platform_size = Vector2(180, 20)
+
+[node name="NeuralPlatform1" type="AnimatableBody2D" parent="WorldGeometry"]
+position = Vector2(620, 380)
+script = ExtResource("23_moving_platform")
+travel_axis = Vector2(0, 1)
+travel_distance = 55.0
+cycle_duration = 2.8
+platform_size = Vector2(190, 20)
+
+[node name="NeuralPlatform2" type="AnimatableBody2D" parent="WorldGeometry"]
+position = Vector2(820, 285)
+script = ExtResource("23_moving_platform")
+travel_axis = Vector2(1, 0)
+travel_distance = 110.0
+cycle_duration = 2.5
+platform_size = Vector2(180, 20)
+
+[node name="NeuralPlatform3" type="AnimatableBody2D" parent="WorldGeometry"]
+position = Vector2(1420, 490)
+script = ExtResource("23_moving_platform")
+travel_axis = Vector2(1, 0)
+travel_distance = 140.0
+cycle_duration = 3.0
+platform_size = Vector2(190, 20)
+
+[node name="NeuralPlatform4" type="AnimatableBody2D" parent="WorldGeometry"]
+position = Vector2(1720, 360)
+script = ExtResource("23_moving_platform")
+travel_axis = Vector2(0, 1)
+travel_distance = 70.0
+cycle_duration = 2.6
+platform_size = Vector2(190, 20)
 
 [node name="RoomManager" type="Node" parent="."]
 script = ExtResource("3_room_mgr")
@@ -231,7 +274,7 @@ challenge_title = "Collect 3 Grid Chips"
 required_chips = 3
 
 [node name="Chip0" type="Area2D" parent="Challenges/Challenge0"]
-position = Vector2(380, 595)
+position = Vector2(280, 420)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge0/Chip0"]
 shape = SubResource("Circle_chip")
@@ -242,7 +285,7 @@ scale = Vector2(0.052, 0.052)
 texture = ExtResource("11_chip_tex")
 
 [node name="Chip1" type="Area2D" parent="Challenges/Challenge0"]
-position = Vector2(560, 495)
+position = Vector2(620, 330)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge0/Chip1"]
 shape = SubResource("Circle_chip")
@@ -253,7 +296,7 @@ scale = Vector2(0.052, 0.052)
 texture = ExtResource("11_chip_tex")
 
 [node name="Chip2" type="Area2D" parent="Challenges/Challenge0"]
-position = Vector2(790, 595)
+position = Vector2(820, 235)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge0/Chip2"]
 shape = SubResource("Circle_chip")
@@ -297,6 +340,52 @@ animation = &"idle"
 flip_h = true
 
 [node name="TrainingDummyBrain" type="Node" parent="Challenges/Challenge1/TrainingDummyUnit"]
+script = ExtResource("16_dummy_brain")
+archetype = ExtResource("14_dummy_res")
+
+[node name="SentinelDroneA" type="CharacterBody2D" parent="Challenges/Challenge1"]
+position = Vector2(-220, -40)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("13_dummy_unit")
+archetype = ExtResource("14_dummy_res")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge1/SentinelDroneA"]
+shape = SubResource("Capsule_actor")
+
+[node name="Visual" type="AnimatedSprite2D" parent="Challenges/Challenge1/SentinelDroneA"]
+modulate = Color(0.75, 0.96, 1, 1)
+texture_filter = 1
+position = Vector2(0, -10)
+scale = Vector2(0.46, 0.46)
+sprite_frames = ExtResource("15_dummy_frames")
+animation = &"idle"
+flip_h = true
+
+[node name="TrainingDummyBrain" type="Node" parent="Challenges/Challenge1/SentinelDroneA"]
+script = ExtResource("16_dummy_brain")
+archetype = ExtResource("14_dummy_res")
+
+[node name="SentinelDroneB" type="CharacterBody2D" parent="Challenges/Challenge1"]
+position = Vector2(220, -140)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("13_dummy_unit")
+archetype = ExtResource("14_dummy_res")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Challenges/Challenge1/SentinelDroneB"]
+shape = SubResource("Capsule_actor")
+
+[node name="Visual" type="AnimatedSprite2D" parent="Challenges/Challenge1/SentinelDroneB"]
+modulate = Color(0.75, 0.96, 1, 1)
+texture_filter = 1
+position = Vector2(0, -10)
+scale = Vector2(0.46, 0.46)
+sprite_frames = ExtResource("15_dummy_frames")
+animation = &"idle"
+flip_h = true
+
+[node name="TrainingDummyBrain" type="Node" parent="Challenges/Challenge1/SentinelDroneB"]
 script = ExtResource("16_dummy_brain")
 archetype = ExtResource("14_dummy_res")
 

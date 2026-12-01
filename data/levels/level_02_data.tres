@@ -7,7 +7,7 @@
 script = ExtResource("2_room_data")
 room_id = 0
 room_name = "Sector 2-A — Neural Grid"
-bounds = Rect2(0, 0, 1024, 768)
+bounds = Rect2(0, -300, 1024, 1068)
 required_challenges = 1
 accent_color = Color(0.219608, 0.741176, 0.972549, 1)
 background_path = "res://assets/pixel_olympics/backgrounds/bg_neural_grid_core.png"
@@ -16,7 +16,7 @@ background_path = "res://assets/pixel_olympics/backgrounds/bg_neural_grid_core.p
 script = ExtResource("2_room_data")
 room_id = 1
 room_name = "Sector 2-B — Drone Sentinel Core"
-bounds = Rect2(1024, 0, 1024, 768)
+bounds = Rect2(1024, -300, 1024, 1068)
 required_challenges = 1
 accent_color = Color(0, 1, 0.639216, 1)
 background_path = "res://assets/pixel_olympics/backgrounds/bg_calibration_corridor.png"

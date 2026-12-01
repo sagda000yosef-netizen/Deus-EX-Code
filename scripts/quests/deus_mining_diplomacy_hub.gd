@@ -82,6 +82,7 @@ var _dispatch_box: VBoxContainer = null
 var _dispatch_report_label: Label = null
 var _dispatch_proposal_label: Label = null
 var _faction_labels: Dictionary = {}
+var _reinforce_btns: Dictionary = {}
 
 # === سيناريو الدفاع عن المنشآت الحيوية (المرحلة الخامسة) ===
 const REQUIRED_CRITICAL_FACILITIES: int = 3
@@ -167,6 +168,7 @@ func _setup_systems() -> void:
 	diplomacy_manager.connect("diplomatic_event_logged", _on_status_message)
 	diplomacy_manager.connect("dispatch_ready", _on_dispatch_ready)
 	diplomacy_manager.connect("dispatch_resolved", _on_dispatch_resolved)
+	diplomacy_manager.connect("reinforcement_dispatched", _on_allied_reinforcement_dispatched)
 	add_child(diplomacy_manager)
 
 	building_manager = BUILDING_MGR_SCRIPT.new() as Node2D
@@ -502,6 +504,8 @@ func _process(delta: float) -> void:
 		_wave_warning_timer = maxf(0.0, _wave_warning_timer - delta)
 		if _wave_warning_timer <= 0.0 and _pending_wave_index > _waves_spawned:
 			_spawn_wave(_pending_wave_index)
+	if _diplomacy_panel != null and _diplomacy_panel.visible:
+		_refresh_diplomacy_ui()
 	_refresh_defense_hud()
 	_check_stage5_victory()
 
@@ -654,7 +658,7 @@ func _build_hud() -> void:
 	_diplomacy_panel.offset_left = -385.0
 	_diplomacy_panel.offset_top = 52.0
 	_diplomacy_panel.offset_right = -10.0
-	_diplomacy_panel.offset_bottom = 490.0
+	_diplomacy_panel.offset_bottom = 610.0
 	_diplomacy_panel.add_theme_stylebox_override("panel", style)
 	root.add_child(_diplomacy_panel)
 
@@ -755,6 +759,33 @@ func _build_hud() -> void:
 			_update_res_text()
 		)
 		dv.add_child(ab)
+
+	dv.add_child(HSeparator.new())
+
+	var rein_hdr := Label.new()
+	rein_hdr.text = "🤝 تعزيزات الفصائل الحليفة"
+	rein_hdr.add_theme_font_size_override("font_size", 12)
+	rein_hdr.add_theme_color_override("font_color", Color("#00FFA3"))
+	dv.add_child(rein_hdr)
+
+	var rein_specs: Array[Dictionary] = [
+		{"id": "oracle", "title": "🔮 استدعاء فرقة ليزر ORACLE"},
+		{"id": "gaia", "title": "🌿 استدعاء درع GAIA + صيانة"},
+		{"id": "prometheus", "title": "🔥 استدعاء فرقة اقتحام PROMETHEUS"},
+	]
+	for rs: Dictionary in rein_specs:
+		var rb := Button.new()
+		rb.text = str(rs["title"])
+		rb.focus_mode = Control.FOCUS_NONE
+		var fid: String = str(rs["id"])
+		rb.set_meta("base_title", str(rs["title"]))
+		rb.pressed.connect(func() -> void:
+			var res: Dictionary = diplomacy_manager.call("request_allied_reinforcement", fid)
+			_on_status_message(str(res.get("msg", "")))
+			_refresh_diplomacy_ui()
+		)
+		dv.add_child(rb)
+		_reinforce_btns[fid] = rb
 
 	# شريط الأيقونات المنسدلة المستقلة لكل فئة (المنشآت | وسائل القتال | الترقيات والأبحاث | الإشعارات)
 	category_dock = DROPDOWN_DOCK_SCRIPT.new() as Control
@@ -954,6 +985,81 @@ func _check_stage5_victory() -> void:
 	_on_status_message("🏆 نصر تكتيكي: اكتملت المنشآت الثلاث وصمدت الشبكة أمام موجات ARES!")
 
 
+func _is_cell_occupied_by_unit(cell: Vector2i) -> bool:
+	if iso_map == null or units_layer == null:
+		return false
+	for child: Node in units_layer.get_children():
+		if child is Node2D and is_instance_valid(child):
+			var c: Vector2i = iso_map.call("world_to_cell", (child as Node2D).global_position)
+			if c == cell:
+				return true
+	return false
+
+
+func _find_walkable_cell_near(origin: Vector2i, used: Array[Vector2i]) -> Vector2i:
+	for radius: int in range(0, 7):
+		for dy: int in range(-radius, radius + 1):
+			for dx: int in range(-radius, radius + 1):
+				var c := Vector2i(origin.x + dx, origin.y + dy)
+				if used.has(c):
+					continue
+				if iso_map != null and bool(iso_map.call("is_cell_walkable", c)) and not _is_cell_occupied_by_unit(c):
+					return c
+	return origin + Vector2i(3, 3)
+
+
+func _on_allied_reinforcement_dispatched(_faction_id: String, squad_spec: Dictionary) -> void:
+	var units_list: Array = squad_spec.get("units", []) as Array
+	var tint_val: Color = squad_spec.get("tint", Color.WHITE) as Color
+	var used_cells: Array[Vector2i] = []
+	var anchor := Vector2i(8, 7)
+
+	for u_var in units_list:
+		var u_spec := u_var as Dictionary
+		var kind: String = str(u_spec.get("kind", "bot"))
+		var res_obj: Resource = UNIT_BOT_RES
+		var sprite_p: String = SPRITE_BOT
+		if kind == "tank":
+			res_obj = UNIT_TANK_RES
+			sprite_p = SPRITE_TANK
+		elif kind == "recon":
+			res_obj = UNIT_RECON_RES
+			sprite_p = SPRITE_RECON
+
+		var spawn_cell: Vector2i = _find_walkable_cell_near(anchor, used_cells)
+		used_cells.append(spawn_cell)
+
+		var u: Node2D = _spawn_deus_unit(res_obj, sprite_p, spawn_cell)
+		if u == null:
+			continue
+		if u_spec.has("max_sync"):
+			var ms: float = float(u_spec["max_sync"])
+			u.set("max_sync", ms)
+			u.set("sync_level", ms)
+		if u_spec.has("attack_range"):
+			u.set("attack_range", float(u_spec["attack_range"]))
+		if u_spec.has("attack_disruption"):
+			u.set("attack_disruption", float(u_spec["attack_disruption"]))
+		if u_spec.has("attack_cooldown"):
+			u.set("attack_cooldown", float(u_spec["attack_cooldown"]))
+		var sp: Sprite2D = u.get("_sprite") as Sprite2D
+		if sp != null:
+			sp.modulate = tint_val
+
+	var heal_amt: float = float(squad_spec.get("building_heal", 0.0))
+	if heal_amt > 0.0:
+		for b: Node in get_tree().get_nodes_in_group("rts_buildings"):
+			if b != null and is_instance_valid(b) and str(b.get("faction_id")) == "deus" and b.has_method("repair_sync"):
+				b.call("repair_sync", heal_amt)
+
+	var deck: Node = get_tree().get_first_node_in_group("rts_audio_deck") if get_tree() != null else null
+	if deck != null and deck.has_method("play_sfx_at"):
+		deck.call("play_sfx_at", "upgrade", iso_map.call("cell_to_world", anchor))
+
+	_on_status_message("🤝 وصلت تعزيزات حليفة: %s!" % str(squad_spec.get("title_ar", "دعم حليف")))
+	_refresh_diplomacy_ui()
+
+
 func _refresh_diplomacy_ui() -> void:
 	if diplomacy_manager == null:
 		return
@@ -965,6 +1071,22 @@ func _refresh_diplomacy_ui() -> void:
 			var st: String = str(diplomacy_manager.call("get_status_ar", fid))
 			lbl.text = "%s: %d [%s]" % [str(names.get(fid, fid)), sc, st]
 			lbl.add_theme_color_override("font_color", Color("#00FFA3") if sc >= 20 else (Color("#EF4444") if sc <= -20 else Color("#F8FAFC")))
+	for fid_r: String in _reinforce_btns.keys():
+		var rb: Button = _reinforce_btns[fid_r] as Button
+		if rb == null:
+			continue
+		var base_t: String = str(rb.get_meta("base_title")) if rb.has_meta("base_title") else str(fid_r)
+		var allied: bool = bool(diplomacy_manager.call("is_allied", fid_r))
+		var cd: float = float(diplomacy_manager.call("get_reinforcement_cooldown", fid_r))
+		if not allied:
+			rb.disabled = true
+			rb.text = "%s [يتطلب التحالف]" % base_t
+		elif cd > 0.0:
+			rb.disabled = true
+			rb.text = "%s [متاح خلال %d ث]" % [base_t, ceili(cd)]
+		else:
+			rb.disabled = false
+			rb.text = "%s [جاهز ✓]" % base_t
 
 
 func _update_res_text() -> void:
