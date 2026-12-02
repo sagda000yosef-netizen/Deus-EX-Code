@@ -426,13 +426,21 @@ func _build_hud() -> void:
 	DeusUiKit.style_label(_selection_lbl, 12, DeusUiKit.C_OK)
 	row1.add_child(_selection_lbl)
 
+	var gait_btn := Button.new()
+	gait_btn.name = "ToggleRunButton"
+	gait_btn.text = "🏃 [R] مشي / جري"
+	gait_btn.focus_mode = Control.FOCUS_NONE
+	DeusUiKit.style_button(gait_btn, 11)
+	gait_btn.pressed.connect(_on_toggle_run_pressed)
+	row1.add_child(gait_btn)
+
 	_status_lbl = Label.new()
 	_status_lbl.text = "سيطر على العقد الـ 3 أو أخضِع مقر المنافس لوضع STANDBY!"
 	DeusUiKit.style_label(_status_lbl, 12, DeusUiKit.C_TEXT_DIM)
 	row1.add_child(_status_lbl)
 
 	var hint_lbl := Label.new()
-	hint_lbl.text = "كليك يسار/سحب: تحديد | كليك يمين: حركة أو هجوم | [E]: البطل (WASD + قفز Space + انحناء Shift + زحف Ctrl + تصويب/إطلاق بالماوس + 1/2/3)"
+	hint_lbl.text = "كليك يسار/سحب: تحديد | كليك يمين: مشي (مزدوج: جري سريع) | [R]: تبديل مشي/جري | [E]: البطل (WASD + Alt/R جري + Space قفز + Shift/Ctrl)"
 	DeusUiKit.style_label(hint_lbl, 11, DeusUiKit.C_TEXT_DIM)
 	bot_v.add_child(hint_lbl)
 
@@ -907,6 +915,17 @@ func _on_resources_changed(_e_used: int, _e_cap: int, alloys_val: int, data_val:
 func _on_selection_updated(units: Array[Node2D]) -> void:
 	if _selection_lbl != null:
 		_selection_lbl.text = "المحدد: %d" % units.size()
+
+
+func _on_toggle_run_pressed() -> void:
+	var h: Node2D = hero_bridge.get("hero_node") as Node2D if hero_bridge != null else null
+	if h != null and is_instance_valid(h) and bool(h.get("direct_control_active")) and h.has_method("toggle_run_mode"):
+		var now_run: bool = bool(h.call("toggle_run_mode"))
+		_on_mechanic_alert("🏃 وضع البطل: %s" % ("جري سريع (RUN)" if now_run else "مشي تكتيكي (WALK)"))
+		return
+	if selection_manager != null and selection_manager.has_method("toggle_run_mode"):
+		var units_run: bool = bool(selection_manager.call("toggle_run_mode"))
+		_on_mechanic_alert("🏃 وضع الوحدات المحددة: %s" % ("جري سريع (RUN)" if units_run else "مشي تكتيكي (WALK)"))
 
 
 func _on_mechanic_alert(msg: String) -> void:

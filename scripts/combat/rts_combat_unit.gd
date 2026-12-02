@@ -8,8 +8,10 @@ extends CharacterBody2D
 signal sync_changed(unit: Node2D, current_sync: float, max_sync: float)
 signal standby_changed(unit: Node2D, is_standby: bool)
 signal selection_changed(unit: Node2D, selected: bool)
+signal gait_changed(unit: Node2D, new_gait: int)
 
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
 const SENTINEL_FRAMES_PATH: String = "res://data/animations/sentinel_sprite_frames.tres"
 
 enum FacingQuadrant {
@@ -48,12 +50,20 @@ var is_in_standby: bool = false
 var is_selected: bool = false
 var control_group_id: int = -1
 var permanent_neutralize_on_zero: bool = false
+var is_running: bool = false
+var current_gait: int = 0
+@export var run_speed_multiplier: float = 1.42
 
 var _standby_timer: float = 0.0
 var _desired_velocity: Vector2 = Vector2.ZERO
 var _facing: Vector2 = Vector2(1.0, 0.5).normalized()
 var _order_target: Vector2 = Vector2.ZERO
 var _has_order_target: bool = false
+var _locomotion: RefCounted = null
+var _loc_state: Dictionary = {}
+var _step_puffs: Array[Dictionary] = []
+var _sprint_trail: Array[Vector2] = []
+var _trail_timer: float = 0.0
 var _beam_target_world: Vector2 = Vector2.ZERO
 var _beam_timer: float = 0.0
 var _beam_is_laser: bool = false
@@ -194,19 +204,23 @@ func _ready() -> void:
 			attack_range = 285.0
 			attack_disruption = 32.0
 			attack_cooldown = 1.35
+			run_speed_multiplier = 1.25
 		elif u_class == "recon":
 			sprite_scale = 0.078
 			attack_range = 210.0
 			attack_disruption = 14.0
 			attack_cooldown = 0.78
+			run_speed_multiplier = 1.32
 		else:
 			sprite_scale = 0.085
 			attack_range = 230.0
 			attack_disruption = 20.0
 			attack_cooldown = 0.88
+			run_speed_multiplier = 1.42
 	if custom_sprite_scale > 0.0:
 		sprite_scale = custom_sprite_scale
 	sync_level = max_sync
+	_locomotion = LOCOMOTION_SCRIPT.new()
 	_ensure_collider()
 	_setup_sprite()
 	queue_redraw()
@@ -293,6 +307,28 @@ func get_unit_class() -> String:
 
 func get_move_speed() -> float:
 	return float(unit_data.get("move_speed")) if unit_data != null else 170.0
+
+
+func get_effective_move_speed() -> float:
+	var base: float = get_move_speed()
+	return base * run_speed_multiplier if is_running else base
+
+
+func set_run_mode(enabled: bool) -> void:
+	is_running = enabled
+
+
+func toggle_run_mode() -> bool:
+	is_running = not is_running
+	return is_running
+
+
+func get_gait_name() -> String:
+	if current_gait == 2:
+		return "RUN"
+	if current_gait == 1:
+		return "WALK"
+	return "IDLE"
 
 
 func get_acceleration() -> float:
@@ -479,6 +515,11 @@ func restore_sync(amount: float) -> void:
 
 func _enter_standby() -> void:
 	is_in_standby = true
+	is_running = false
+	current_gait = 0
+	if _locomotion != null:
+		_locomotion.call("reset")
+	_sprint_trail.clear()
 	_standby_timer = standby_duration
 	_desired_velocity = Vector2.ZERO
 	_has_order_target = false
@@ -489,8 +530,10 @@ func _enter_standby() -> void:
 		_sprite.modulate = Color(0.55, 0.62, 0.72, 0.72)
 	if _anim_sprite != null:
 		_anim_sprite.modulate = Color(0.48, 0.54, 0.65, 0.65)
+		_anim_sprite.speed_scale = 1.0
 		if _anim_sprite.is_playing():
 			_anim_sprite.pause()
+	gait_changed.emit(self, 0)
 	standby_changed.emit(self, true)
 	queue_redraw()
 
@@ -548,17 +591,59 @@ func _physics_process(delta: float) -> void:
 
 	velocity = velocity.move_toward(_desired_velocity, get_acceleration() * delta)
 	move_and_slide()
+
+	if _locomotion == null:
+		_locomotion = LOCOMOTION_SCRIPT.new()
+	var prev_gait: int = current_gait
+	_loc_state = _locomotion.call("step", delta, velocity.length(), get_move_speed(), is_running, _facing.x, get_unit_class()) as Dictionary
+	current_gait = int(_loc_state.get("gait", 0))
+	if current_gait != prev_gait:
+		gait_changed.emit(self, current_gait)
+
+	if bool(_loc_state.get("footstep_triggered", false)):
+		_step_puffs.append({
+			"world": global_position + Vector2(-_facing.x * 4.0, 6.0),
+			"age": 0.0,
+			"max_age": 0.34 if current_gait == 2 else 0.24,
+			"run": current_gait == 2,
+		})
+	for i: int in range(_step_puffs.size() - 1, -1, -1):
+		var p: Dictionary = _step_puffs[i]
+		p["age"] = float(p["age"]) + delta
+		if float(p["age"]) >= float(p["max_age"]):
+			_step_puffs.remove_at(i)
+
+	if current_gait == 2:
+		_trail_timer -= delta
+		if _trail_timer <= 0.0:
+			_trail_timer = 0.045
+			_sprint_trail.append(global_position + Vector2(0.0, -10.0))
+			if _sprint_trail.size() > 6:
+				_sprint_trail.remove_at(0)
+	elif not _sprint_trail.is_empty():
+		_sprint_trail.remove_at(0)
+
+	var bob_y: float = float(_loc_state.get("bob_y", 0.0))
+	var sway_x: float = float(_loc_state.get("sway_x", 0.0))
+	var gait_rot: float = float(_loc_state.get("rotation_rad", 0.0))
+	var sm: Vector2 = _loc_state.get("scale_mult", Vector2.ONE) as Vector2
+	var anim_spd: float = float(_loc_state.get("anim_speed_scale", 1.0))
+
 	if _sprite != null:
 		DEPTH_PERSP.apply_to_visual(_sprite, sprite_scale, global_position.y)
-		_sprite.position = Vector2(0.0, sprite_offset_y) + _recoil_offset
-		var goal_tilt: float = _target_tilt_rad if velocity.length_squared() > 9.0 else 0.0
-		_sprite.rotation = lerpf(_sprite.rotation, goal_tilt, clampf(10.0 * delta, 0.0, 1.0))
+		_sprite.scale = Vector2(_sprite.scale.x * sm.x, _sprite.scale.y * sm.y)
+		_sprite.position = Vector2(sway_x, sprite_offset_y + bob_y) + _recoil_offset
+		var base_tilt: float = _target_tilt_rad if velocity.length_squared() > 9.0 else 0.0
+		_sprite.rotation = lerpf(_sprite.rotation, base_tilt * 0.4 + gait_rot, clampf(14.0 * delta, 0.0, 1.0))
 	if _anim_sprite != null:
 		_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
 		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
+		_anim_sprite.scale = Vector2(_anim_sprite.scale.x * sm.x, _anim_sprite.scale.y * sm.y)
+		_anim_sprite.position = Vector2(sway_x, -24.0 + bob_y)
+		_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, clampf(14.0 * delta, 0.0, 1.0))
+		_anim_sprite.speed_scale = anim_spd
 		_update_sentinel_animation()
-	if velocity.length_squared() > 9.0 or _has_order_target:
-		queue_redraw()
+	queue_redraw()
 
 
 func _update_sentinel_animation() -> void:
@@ -600,8 +685,23 @@ func _draw() -> void:
 
 	# ظل وحلقة التحديد ومؤشر زاوية الاتجاه لكل الفصائل
 	var accent_col: Color = _get_accent_color()
+	if _sprint_trail.size() >= 2:
+		for ti: int in range(_sprint_trail.size() - 1):
+			var alpha_t: float = float(ti + 1) / float(_sprint_trail.size()) * 0.42
+			draw_line(to_local(_sprint_trail[ti]), to_local(_sprint_trail[ti + 1]), Color(accent_col.r, accent_col.g, accent_col.b, alpha_t), 3.0, true)
+
+	for puff: Dictionary in _step_puffs:
+		var t_p: float = clampf(float(puff["age"]) / maxf(float(puff["max_age"]), 0.01), 0.0, 1.0)
+		var lp: Vector2 = to_local(puff["world"] as Vector2)
+		var pr: float = lerpf(4.0, 14.0 if bool(puff["run"]) else 9.0, t_p)
+		var pa: float = (1.0 - t_p) * (0.48 if bool(puff["run"]) else 0.30)
+		draw_set_transform(lp, 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, pr, 0.0, TAU, 16, Color(accent_col.r, accent_col.g, accent_col.b, pa), 1.6)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	var sh_scale: float = float(_loc_state.get("shadow_scale", 1.0))
 	draw_set_transform(Vector2(0.0, 10.0), 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, sel_r * 0.9, Color(0.0, 0.0, 0.0, 0.36))
+	draw_circle(Vector2.ZERO, sel_r * 0.9 * sh_scale, Color(0.0, 0.0, 0.0, 0.36))
 	if not is_in_standby and _facing.length_squared() > 0.01:
 		var iso_dir := Vector2(_facing.x, _facing.y * 2.0).normalized()
 		var side_v := Vector2(-iso_dir.y, iso_dir.x)

@@ -42,6 +42,7 @@ var _last_repath_target: Vector2 = Vector2.INF
 var _stuck_timer: float = 0.0
 var _last_pos: Vector2 = Vector2.INF
 var _force_repath_count: int = 0
+var _forced_run_order: bool = false
 
 
 func _ready() -> void:
@@ -51,11 +52,27 @@ func _ready() -> void:
 		kinetic_unit.connect("standby_changed", _on_standby_changed)
 
 
-func issue_move_order(world_target: Vector2) -> void:
+func _get_unit_speed() -> float:
+	if kinetic_unit == null:
+		return 170.0
+	if kinetic_unit.has_method("get_effective_move_speed"):
+		return float(kinetic_unit.call("get_effective_move_speed"))
+	return float(kinetic_unit.call("get_move_speed"))
+
+
+func _set_unit_run(enabled: bool) -> void:
+	if kinetic_unit != null and kinetic_unit.has_method("set_run_mode"):
+		if bool(kinetic_unit.get("is_running")) != enabled:
+			kinetic_unit.call("set_run_mode", enabled)
+
+
+func issue_move_order(world_target: Vector2, run_mode: bool = false) -> void:
 	if current_state == AIState.STANDBY:
 		return
 	target_enemy = null
 	target_position = world_target
+	_forced_run_order = run_mode
+	_set_unit_run(run_mode)
 	_last_repath_target = Vector2.INF
 	_set_state(AIState.MOVING)
 
@@ -64,6 +81,7 @@ func issue_attack_order(enemy: Node2D) -> void:
 	if current_state == AIState.STANDBY or enemy == null:
 		return
 	target_enemy = enemy
+	_forced_run_order = false
 	path_points.clear()
 	path_index = 0
 	_last_repath_target = Vector2.INF
@@ -74,6 +92,8 @@ func issue_stop_order() -> void:
 	if current_state == AIState.STANDBY:
 		return
 	target_enemy = null
+	_forced_run_order = false
+	_set_unit_run(false)
 	path_points.clear()
 	path_index = 0
 	_set_state(AIState.HOLD)
@@ -172,12 +192,12 @@ func _follow_path(delta: float, final_target: Vector2) -> bool:
 		if to_final.length() <= arrival_tolerance:
 			kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
 			return false
-		var spd_f: float = float(kinetic_unit.call("get_move_speed"))
+		var spd_f: float = _get_unit_speed()
 		kinetic_unit.call("set_move_intent", to_final.normalized() * spd_f, final_target, true)
 		return true
 	var wp: Vector2 = wp_var as Vector2
 	var to_wp: Vector2 = wp - kinetic_unit.global_position
-	var spd: float = float(kinetic_unit.call("get_move_speed"))
+	var spd: float = _get_unit_speed()
 	kinetic_unit.call("set_move_intent", to_wp.normalized() * spd, final_target, true)
 	return true
 
@@ -273,7 +293,7 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 			if bd > scan_bld_limit:
 				continue
 			var b_id: String = str(b.call("get_building_id")) if b.has_method("get_building_id") else ""
-			var priority_bonus: float = 0.0 if b_id == "deus_command_center" else -140.0
+			var priority_bonus: float = 0.0 if (b_id == "deus_command_center" or b_id == "gaia_hq") else -140.0
 			if bd + priority_bonus < best_bld_score:
 				best_bld_score = bd + priority_bonus
 				best_bld = b as Node2D
@@ -294,14 +314,17 @@ func _physics_process(delta: float) -> void:
 	var atk_range: float = float(kinetic_unit.get("attack_range"))
 
 	# مسح تلقائي للأعداء عند الخمول أو الثبات (الدفاع التلقائي ضمن مدى السلاح)
-	if current_state == AIState.IDLE and _scan_timer <= 0.0:
-		_scan_timer = 0.25
-		var spotted: Node2D = _find_nearest_enemy()
-		if spotted != null:
-			target_enemy = spotted
-			_set_state(AIState.ENGAGING)
+	if current_state == AIState.IDLE:
+		_set_unit_run(false)
+		if _scan_timer <= 0.0:
+			_scan_timer = 0.25
+			var spotted: Node2D = _find_nearest_enemy()
+			if spotted != null:
+				target_enemy = spotted
+				_set_state(AIState.ENGAGING)
 
 	if current_state == AIState.HOLD:
+		_set_unit_run(false)
 		kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
 		if _scan_timer <= 0.0 or target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby")):
 			_scan_timer = 0.20
@@ -326,11 +349,19 @@ func _physics_process(delta: float) -> void:
 				_fire_timer = float(kinetic_unit.get("attack_cooldown"))
 		var dist: float = kinetic_unit.global_position.distance_to(target_position)
 		if dist <= arrival_tolerance:
+			_forced_run_order = false
+			_set_unit_run(false)
 			kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
 			path_points.clear()
 			path_index = 0
 			_set_state(AIState.IDLE)
 		else:
+			if _forced_run_order:
+				_set_unit_run(true)
+			elif dist > 260.0:
+				_set_unit_run(true)
+			elif dist < 110.0:
+				_set_unit_run(false)
 			if _update_stuck(delta, true):
 				return
 			_follow_path(delta, target_position)
@@ -340,6 +371,7 @@ func _physics_process(delta: float) -> void:
 		if target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby")):
 			target_enemy = _find_nearest_enemy()
 			if target_enemy == null:
+				_set_unit_run(false)
 				kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
 				_set_state(AIState.IDLE)
 				return
@@ -347,15 +379,17 @@ func _physics_process(delta: float) -> void:
 		var to_enemy: Vector2 = target_enemy.global_position - kinetic_unit.global_position
 		var dist_e: float = to_enemy.length()
 		if dist_e > atk_range:
+			_set_unit_run(true)
 			if _update_stuck(delta, true):
 				return
 			# ملاحقة ذكية: إن كان المسار المستقيم خاليًا نمشي مباشرة، وإلا نتّبع مسارًا حول العوائق
 			if _has_line_of_sight(target_enemy.global_position):
-				var spd: float = float(kinetic_unit.call("get_move_speed"))
+				var spd: float = _get_unit_speed()
 				kinetic_unit.call("set_move_intent", to_enemy.normalized() * spd, target_enemy.global_position, true)
 			else:
 				_follow_path(delta, target_enemy.global_position)
 		else:
+			_set_unit_run(false)
 			_update_stuck(delta, false)
 			path_points.clear()
 			path_index = 0

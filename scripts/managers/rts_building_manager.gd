@@ -16,6 +16,7 @@ var iso_map: Node2D = null
 var economy: Node = null
 var buildings_layer: Node2D = null
 var units_layer: Node2D = null
+@export var visual_faction_id: String = ""
 
 var _occupied_cells: Dictionary = {} # Vector2i -> Node2D
 var _building_infos: Dictionary = {} # Node2D -> {cell, fp, cells, e_out, e_in, inc}
@@ -196,7 +197,7 @@ func get_first_factory() -> Node2D:
 func produce_unit(unit_data: Resource, sprite_path: String = "") -> Node2D:
 	var factory: Node2D = get_first_factory()
 	if factory == null:
-		status_message.emit("يجب بناء مصنع الوحدات (DEUS Unit Factory) أولاً!")
+		status_message.emit("يجب بناء مصنع الوحدات أولاً!")
 		return null
 	if unit_data == null or units_layer == null:
 		return null
@@ -218,6 +219,13 @@ func produce_unit(unit_data: Resource, sprite_path: String = "") -> Node2D:
 	u.name = "%s_%d" % [str(unit_data.get("unit_id")), units_layer.get_child_count() + 1]
 	u.set("unit_data", unit_data)
 	u.set("faction_id", "deus")
+	var vfid: String = visual_faction_id
+	if vfid.is_empty():
+		var data_fid: String = str(unit_data.get("faction_id"))
+		if not data_fid.is_empty() and data_fid != "deus":
+			vfid = data_fid
+	if not vfid.is_empty():
+		u.set("visual_faction_id", vfid)
 	if not sprite_path.is_empty():
 		u.set("sprite_path", sprite_path)
 	u.position = spawn_pos

@@ -9,6 +9,7 @@ signal alert_badge_clicked(building: Node2D)
 signal building_double_clicked(building: Node2D)
 
 @export var building_data: Resource = null
+@export var visual_faction_id: String = ""
 
 var faction_id: String = "deus"
 var grid_cell: Vector2i = Vector2i.ZERO
@@ -36,6 +37,8 @@ func _ready() -> void:
 	collision_mask = 0
 	if building_data != null:
 		max_sync = float(building_data.get("max_sync"))
+		if visual_faction_id.is_empty():
+			visual_faction_id = str(building_data.get("faction_id"))
 	sync_level = max_sync
 	_setup_visual_sprite()
 	_setup_collider()
@@ -165,7 +168,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	# قاعدة إيزومترية خفيفة أسفل المبنى مع وميض التضرر/الإصلاح
 	draw_set_transform(Vector2(0.0, 12.0), 0.0, Vector2(1.0, 0.5))
-	var base_ring_col := Color(0.0, 0.83, 1.0, 0.45)
+	var base_ring_col := Color(0.0, 1.0, 0.64, 0.55) if visual_faction_id == "gaia" else Color(0.0, 0.83, 1.0, 0.45)
 	if _damage_flash_timer > 0.0:
 		base_ring_col = Color(0.94, 0.27, 0.27, 0.85)
 	elif is_being_repaired:

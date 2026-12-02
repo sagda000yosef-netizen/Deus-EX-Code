@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "gaia_recon_drone"
+display_name = "GAIA Bio-Recon Drone"
+display_name_ar = "درون استطلاع GAIA"
+faction_id = "gaia"
+unit_class = "recon"
+move_speed = 235.0
+acceleration = 1200.0
+collision_radius = 14.0
+selection_radius = 22.0
+max_sync = 85.0
+standby_duration = 5.0
+alloy_cost = 65
+energy_upkeep = 4
+primary_color = Color(0.984314, 0.74902, 0.141176, 1)
+trim_color = Color(0, 1, 0.639216, 1)

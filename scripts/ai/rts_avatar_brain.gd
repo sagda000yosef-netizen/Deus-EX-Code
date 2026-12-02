@@ -76,12 +76,14 @@ func _physics_process(delta: float) -> void:
 		var to_target: Vector2 = target_position - kinetic_unit.global_position
 		var dist: float = to_target.length()
 		if dist <= arrival_tolerance:
+			if kinetic_unit.has_method("set_run_mode"):
+				kinetic_unit.call("set_run_mode", false)
 			kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
 			_set_state(AIState.IDLE)
 			order_completed.emit(kinetic_unit)
 			return
 
-		var speed: float = float(kinetic_unit.call("get_move_speed"))
+		var speed: float = float(kinetic_unit.call("get_effective_move_speed")) if kinetic_unit.has_method("get_effective_move_speed") else float(kinetic_unit.call("get_move_speed"))
 		var slow_factor: float = clampf(dist / 42.0, 0.35, 1.0)
 		var desired_vel: Vector2 = to_target.normalized() * speed * slow_factor
 		kinetic_unit.call("set_move_intent", desired_vel, target_position, true)

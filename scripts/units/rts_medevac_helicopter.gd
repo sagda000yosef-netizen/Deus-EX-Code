@@ -33,6 +33,9 @@ enum HeliState {
 @export var extract_duration: float = 1.2
 @export var unload_duration: float = 0.8
 @export var base_sprite_scale: float = 0.145
+@export var front_texture_path: String = HELI_FRONT_PATH
+@export var back_texture_path: String = HELI_BACK_PATH
+@export var research_building_id: String = "deus_research_center"
 
 var home_pos: Vector2 = Vector2.ZERO
 var hq_node: Node2D = null
@@ -70,10 +73,12 @@ func _ready() -> void:
 
 
 func _setup_sprite() -> void:
-	if ResourceLoader.exists(HELI_FRONT_PATH):
-		_front_tex = load(HELI_FRONT_PATH) as Texture2D
-	if ResourceLoader.exists(HELI_BACK_PATH):
-		_back_tex = load(HELI_BACK_PATH) as Texture2D
+	var f_path: String = front_texture_path if not front_texture_path.is_empty() else HELI_FRONT_PATH
+	var b_path: String = back_texture_path if not back_texture_path.is_empty() else HELI_BACK_PATH
+	if ResourceLoader.exists(f_path):
+		_front_tex = load(f_path) as Texture2D
+	if ResourceLoader.exists(b_path):
+		_back_tex = load(b_path) as Texture2D
 	if _front_tex == null:
 		return
 	_sprite = Sprite2D.new()
@@ -141,7 +146,7 @@ func _resolve_dropoff_target() -> Node2D:
 		for b: Node in tree.get_nodes_in_group("rts_buildings"):
 			if not (b is Node2D) or not is_instance_valid(b):
 				continue
-			if b.has_method("get_building_id") and str(b.call("get_building_id")) == "deus_research_center":
+			if b.has_method("get_building_id") and str(b.call("get_building_id")) == research_building_id:
 				research_center = b as Node2D
 				_delivered_to_lab = true
 				return research_center

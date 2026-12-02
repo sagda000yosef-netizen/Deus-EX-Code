@@ -13,6 +13,8 @@ const DRONE_BACK_TEXTURE_PATH: String = "res://assets/processed/deus/units/deus_
 @export var repair_range: float = 96.0
 @export var repair_rate: float = 11.5
 @export var base_sprite_scale: float = 0.095
+@export var front_texture_path: String = DRONE_TEXTURE_PATH
+@export var back_texture_path: String = DRONE_BACK_TEXTURE_PATH
 
 var home_pos: Vector2 = Vector2.ZERO
 var target_building: Node2D = null
@@ -35,13 +37,15 @@ func _ready() -> void:
 
 
 func _setup_sprite() -> void:
-	if not ResourceLoader.exists(DRONE_TEXTURE_PATH):
+	var f_path: String = front_texture_path if not front_texture_path.is_empty() else DRONE_TEXTURE_PATH
+	var b_path: String = back_texture_path if not back_texture_path.is_empty() else DRONE_BACK_TEXTURE_PATH
+	if not ResourceLoader.exists(f_path):
 		return
-	_front_tex = load(DRONE_TEXTURE_PATH) as Texture2D
+	_front_tex = load(f_path) as Texture2D
 	if _front_tex == null:
 		return
-	if ResourceLoader.exists(DRONE_BACK_TEXTURE_PATH):
-		_back_tex = load(DRONE_BACK_TEXTURE_PATH) as Texture2D
+	if ResourceLoader.exists(b_path):
+		_back_tex = load(b_path) as Texture2D
 	_sprite = Sprite2D.new()
 	_sprite.name = "DroneSprite"
 	_sprite.texture = _front_tex

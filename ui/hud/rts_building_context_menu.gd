@@ -18,6 +18,12 @@ const TEX_SHIELD: String = "res://assets/cyberforge/assets/DRN-D11_shield_drone.
 const TEX_CHIP: String = "res://assets/cyberforge/assets/CYB-N99_neural_chip.png"
 const TEX_RAIL: String = "res://assets/cyberforge/assets/WPN-R15_rail_rifle.png"
 const TEX_TERM: String = "res://assets/cyberforge/assets/PRP-T01_cyber_terminal.png"
+const TEX_GAIA_TROOPER: String = "res://assets/processed/gaia/units/gaia_trooper.png"
+const TEX_GAIA_CHAMPION: String = "res://assets/processed/gaia/units/gaia_champion.png"
+const TEX_GAIA_VEHICLE: String = "res://assets/processed/gaia/vehicles/gaia_vehicle.png"
+const TEX_GAIA_RECON: String = "res://assets/processed/gaia/units/gaia_recon_drone.png"
+const TEX_GAIA_MAINT: String = "res://assets/processed/gaia/units/gaia_maintenance_drone.png"
+const TEX_GAIA_MEDEVAC: String = "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png"
 
 var progression_tree: Node = null
 var market_research: Node = null
@@ -200,9 +206,32 @@ func refresh_active() -> void:
 				close_menu()
 				open_diplomacy_requested.emit()
 			)
+		"gaia_hq":
+			_subtitle_lbl.text = "🌿 نواة قيادة GAIA — مركز التوازن الحيوي وإطلاق الدعم الجوي"
+			_add_unit_card("gaia_maintenance_drone", "درون صيانة GAIA", "85🔩", TEX_GAIA_MAINT)
+			_add_unit_card("gaia_medevac_helicopter", "مروحية إنقاذ GAIA", "145🔩", TEX_GAIA_MEDEVAC)
+		"gaia_unit_factory":
+			_add_unit_card("gaia_trooper", "حارس GAIA", "60🔩", TEX_GAIA_TROOPER)
+			_add_unit_card("gaia_recon_drone", "درون استطلاع GAIA", "65🔩", TEX_GAIA_RECON)
+			_add_unit_card("gaia_maintenance_drone", "درون صيانة GAIA", "85🔩", TEX_GAIA_MAINT)
+			_add_unit_card("gaia_champion", "بطل التوازن GAIA", "95🔩", TEX_GAIA_CHAMPION)
+			_add_unit_card("gaia_vehicle", "مركبة GAIA", "130🔩", TEX_GAIA_VEHICLE)
+			_add_unit_card("gaia_medevac_helicopter", "مروحية إنقاذ GAIA", "145🔩", TEX_GAIA_MEDEVAC)
+		"gaia_power_plant":
+			_subtitle_lbl.text = "⚡ محطة الطاقة الحيوية GAIA — تولّد +80 ⚡ طاقة متجددة."
+		"gaia_mining_cave":
+			_subtitle_lbl.text = "⛏️ كهف تعدين GAIA — يستخلص السبائك والعناصر النادرة باستمرار."
+		"gaia_research_center":
+			_subtitle_lbl.text = "🔬 مركز أبحاث GAIA — إعادة معايرة التزامن الحيوي وتحليل وحدات ARES."
+		"gaia_diplomatic_tower":
+			_subtitle_lbl.text = "🏛️ برج العلاقات الدبلوماسية GAIA — منارة التفاوض وتوازن الفصائل."
+		"gaia_bank":
+			_subtitle_lbl.text = "🏦 بنك وخزينة بذور GAIA — يدعم احتياطي السبائك والتمويل المستدام."
+		"gaia_financial_market":
+			_subtitle_lbl.text = "📈 سوق التبادل الحيوي GAIA — يعزّز تدفق الموارد والعائد التجاري."
 
 	# زر الترقية الخاص بهذه المنشأة فقط
-	if active_building_id == "deus_command_center" or progression_tree == null:
+	if active_building_id == "deus_command_center" or active_building_id == "gaia_hq" or progression_tree == null:
 		_upgrade_btn.visible = false
 	else:
 		_upgrade_btn.visible = true

@@ -206,6 +206,15 @@ func _build_ui() -> void:
 	conflict_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
 	footer_h.add_child(conflict_btn)
 
+	var gaia_btn := Button.new()
+	gaia_btn.name = "GaiaMissionButton"
+	gaia_btn.text = "🌿 مهمة GAIA"
+	gaia_btn.focus_mode = Control.FOCUS_NONE
+	gaia_btn.custom_minimum_size = Vector2(150.0, 36.0)
+	DeusUiKit.style_button(gaia_btn, 12)
+	gaia_btn.pressed.connect(func() -> void: FLOW.open_gaia_mission(get_tree()))
+	footer_h.add_child(gaia_btn)
+
 	var intro_btn := Button.new()
 	intro_btn.name = "ReplayIntroButton"
 	intro_btn.text = "🎬 المقدمة"

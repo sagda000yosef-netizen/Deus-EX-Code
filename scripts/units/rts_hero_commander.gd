@@ -15,8 +15,10 @@ signal hero_landed(world_pos: Vector2)
 signal direct_control_changed(active: bool)
 signal sync_changed(unit: Node2D, current_sync: float, max_sync: float)
 signal standby_changed(unit: Node2D, is_standby: bool)
+signal gait_changed(unit: Node2D, new_gait: int)
 
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
 const HERO_FRAMES := preload("res://data/animations/hero_sprite_frames.tres")
 
 enum Stance { STAND, CROUCH, CRAWL }
@@ -56,6 +58,14 @@ var _last_fired_weapon_id: String = "baton"
 var _standby_timer: float = 0.0
 var _anim_sprite: AnimatedSprite2D = null
 var _desired_rts_vel: Vector2 = Vector2.ZERO
+var is_running: bool = false
+var current_gait: int = 0
+@export var run_speed_multiplier: float = 1.45
+var _locomotion: RefCounted = null
+var _loc_state: Dictionary = {}
+var _step_puffs: Array[Dictionary] = []
+var _sprint_trail: Array[Vector2] = []
+var _trail_timer: float = 0.0
 
 const WEAPONS: Array[Dictionary] = [
 	{"id": "baton", "name_ar": "[1] عصا النبضة", "range": 130.0, "disruption": 26.0, "cooldown": 0.42, "color": Color("#00F0FF")},
@@ -134,6 +144,27 @@ func get_unit_class() -> String:
 
 func get_move_speed() -> float:
 	return base_move_speed
+
+
+func get_effective_move_speed() -> float:
+	return base_move_speed * run_speed_multiplier if is_running else base_move_speed
+
+
+func set_run_mode(enabled: bool) -> void:
+	is_running = enabled
+
+
+func toggle_run_mode() -> bool:
+	is_running = not is_running
+	return is_running
+
+
+func get_gait_name() -> String:
+	if current_gait == 2:
+		return "RUN"
+	if current_gait == 1:
+		return "WALK"
+	return "IDLE"
 
 
 func get_selection_radius() -> float:
@@ -291,6 +322,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				select_weapon(2)
 			elif k.keycode == KEY_Q:
 				select_weapon(active_weapon_index + 1)
+			elif k.keycode == KEY_R:
+				toggle_run_mode()
+				get_viewport().set_input_as_handled()
 
 
 func _auto_react_to_nearby_enemies() -> void:
@@ -380,9 +414,11 @@ func _physics_process(delta: float) -> void:
 			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 				move_in.x += 1.0
 
+		var sprint_now: bool = (is_running or Input.is_key_pressed(KEY_ALT)) and current_stance == Stance.STAND
 		var stance_mult: float = 1.0 if current_stance == Stance.STAND else (0.62 if current_stance == Stance.CROUCH else 0.36)
+		var run_mult: float = run_speed_multiplier if sprint_now else 1.0
 		var air_mult: float = 1.22 if jump_height > 0.5 else 1.0
-		velocity = move_in.normalized() * base_move_speed * stance_mult * air_mult if move_in != Vector2.ZERO else Vector2.ZERO
+		velocity = move_in.normalized() * base_move_speed * stance_mult * run_mult * air_mult if move_in != Vector2.ZERO else Vector2.ZERO
 		if _fire_held and _fire_cooldown <= 0.0:
 			fire_active_weapon()
 		else:
@@ -396,6 +432,32 @@ func _physics_process(delta: float) -> void:
 		_auto_react_to_nearby_enemies()
 
 	move_and_slide()
+	if _locomotion == null:
+		_locomotion = LOCOMOTION_SCRIPT.new()
+	var effective_run: bool = (is_running or (direct_control_active and Input.is_key_pressed(KEY_ALT))) and current_stance == Stance.STAND and jump_height <= 0.5
+	var prev_gait: int = current_gait
+	_loc_state = _locomotion.call("step", delta, velocity.length(), base_move_speed, effective_run, aim_direction.x, "infantry_robot") as Dictionary
+	current_gait = int(_loc_state.get("gait", 0))
+	if current_gait != prev_gait:
+		gait_changed.emit(self, current_gait)
+
+	if jump_height <= 0.5 and current_stance == Stance.STAND and bool(_loc_state.get("footstep_triggered", false)):
+		_step_puffs.append({"world": global_position + Vector2(-aim_direction.x * 4.0, 5.0), "age": 0.0, "max_age": 0.34 if current_gait == 2 else 0.24, "run": current_gait == 2})
+	for i: int in range(_step_puffs.size() - 1, -1, -1):
+		var p: Dictionary = _step_puffs[i]
+		p["age"] = float(p["age"]) + delta
+		if float(p["age"]) >= float(p["max_age"]):
+			_step_puffs.remove_at(i)
+	if current_gait == 2 and jump_height <= 0.5:
+		_trail_timer -= delta
+		if _trail_timer <= 0.0:
+			_trail_timer = 0.04
+			_sprint_trail.append(global_position + Vector2(0.0, -18.0))
+			if _sprint_trail.size() > 6:
+				_sprint_trail.remove_at(0)
+	elif not _sprint_trail.is_empty():
+		_sprint_trail.remove_at(0)
+
 	_apply_depth_scaling()
 	_update_animation()
 	queue_redraw()
@@ -412,8 +474,13 @@ func _apply_depth_scaling() -> void:
 	if _anim_sprite != null:
 		var sx: float = base_visual_scale * depth_scale_factor
 		var sy: float = sx * (1.0 if current_stance == Stance.STAND else (0.76 if current_stance == Stance.CROUCH else 0.54))
-		_anim_sprite.scale = Vector2(sx, sy)
-		_anim_sprite.position = Vector2(0.0, -24.0 * depth_scale_factor - jump_height)
+		var sm: Vector2 = _loc_state.get("scale_mult", Vector2.ONE) as Vector2 if (current_stance == Stance.STAND and jump_height <= 0.5) else Vector2.ONE
+		var bob_y: float = float(_loc_state.get("bob_y", 0.0)) if (current_stance == Stance.STAND and jump_height <= 0.5) else 0.0
+		var sway_x: float = float(_loc_state.get("sway_x", 0.0)) if (current_stance == Stance.STAND and jump_height <= 0.5) else 0.0
+		var gait_rot: float = float(_loc_state.get("rotation_rad", 0.0)) if (current_stance == Stance.STAND and jump_height <= 0.5) else 0.0
+		_anim_sprite.scale = Vector2(sx * sm.x, sy * sm.y)
+		_anim_sprite.position = Vector2(sway_x, -24.0 * depth_scale_factor - jump_height + bob_y)
+		_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, 0.35)
 		var moving_vertical: bool = velocity.length_squared() > 25.0 and absf(velocity.y) > absf(velocity.x) * 1.1
 		_anim_sprite.flip_h = false if moving_vertical else (aim_direction.x < -0.1)
 
@@ -442,6 +509,7 @@ func _update_animation() -> void:
 		elif sf.has_animation(&"walk"):
 			target_anim = &"walk"
 
+	_anim_sprite.speed_scale = float(_loc_state.get("anim_speed_scale", 1.0)) if target_anim in [&"walk", &"front", &"back"] else 1.0
 	if _anim_sprite.animation != target_anim:
 		_anim_sprite.play(target_anim)
 	elif not _anim_sprite.is_playing():
@@ -449,6 +517,19 @@ func _update_animation() -> void:
 
 
 func _draw() -> void:
+	if _sprint_trail.size() >= 2:
+		for ti: int in range(_sprint_trail.size() - 1):
+			var a_t: float = float(ti + 1) / float(_sprint_trail.size()) * 0.48
+			draw_line(to_local(_sprint_trail[ti]), to_local(_sprint_trail[ti + 1]), Color(0.0, 0.94, 1.0, a_t), 3.2, true)
+	for puff: Dictionary in _step_puffs:
+		var t_p: float = clampf(float(puff["age"]) / maxf(float(puff["max_age"]), 0.01), 0.0, 1.0)
+		var lp: Vector2 = to_local(puff["world"] as Vector2)
+		var pr: float = lerpf(4.0, 14.0 if bool(puff["run"]) else 9.0, t_p)
+		var pa: float = (1.0 - t_p) * (0.48 if bool(puff["run"]) else 0.30)
+		draw_set_transform(lp, 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, pr, 0.0, TAU, 16, Color(0.0, 1.0, 0.64, pa), 1.6)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	var r: float = 20.0 * depth_scale_factor
 	draw_set_transform(Vector2(0.0, 6.0), 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, r * maxf(0.55, 1.0 - jump_height / 180.0), Color(0.0, 0.0, 0.0, 0.42))

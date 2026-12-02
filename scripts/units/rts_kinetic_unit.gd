@@ -12,6 +12,7 @@ signal selection_changed(unit: Node2D, selected: bool)
 
 const UNIT_DATA_SCRIPT := preload("res://scripts/core/rts_unit_data.gd")
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
 
 @export var unit_data: Resource = null
 ## معرّف الفصيل المالك للوحدة — يُستخدم في اكتشاف الأعداء والاشتباك التلقائي.
@@ -23,6 +24,9 @@ var standby_duration: float = 5.0
 var is_in_standby: bool = false
 var is_selected: bool = false
 var control_group_id: int = -1
+var is_running: bool = false
+var current_gait: int = 0
+@export var run_speed_multiplier: float = 1.40
 
 var _standby_timer: float = 0.0
 var _desired_velocity: Vector2 = Vector2.ZERO
@@ -30,6 +34,10 @@ var _facing: Vector2 = Vector2(1.0, 0.5).normalized()
 var _order_target: Vector2 = Vector2.ZERO
 var _has_order_target: bool = false
 var _collision_shape: CollisionShape2D = null
+var _locomotion: RefCounted = null
+var _loc_state: Dictionary = {}
+var _sprint_trail: Array[Vector2] = []
+var _trail_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -78,6 +86,20 @@ func get_unit_class() -> String:
 
 func get_move_speed() -> float:
 	return float(unit_data.get("move_speed")) if unit_data != null else 170.0
+
+
+func get_effective_move_speed() -> float:
+	var base: float = get_move_speed()
+	return base * run_speed_multiplier if is_running else base
+
+
+func set_run_mode(enabled: bool) -> void:
+	is_running = enabled
+
+
+func toggle_run_mode() -> bool:
+	is_running = not is_running
+	return is_running
 
 
 func get_acceleration() -> float:
@@ -152,10 +174,22 @@ func _physics_process(delta: float) -> void:
 	var accel: float = get_acceleration()
 	velocity = velocity.move_toward(_desired_velocity, accel * delta)
 	move_and_slide()
+	if _locomotion == null:
+		_locomotion = LOCOMOTION_SCRIPT.new()
+	_loc_state = _locomotion.call("step", delta, velocity.length(), get_move_speed(), is_running, _facing.x, get_unit_class()) as Dictionary
+	current_gait = int(_loc_state.get("gait", 0))
+	if current_gait == 2:
+		_trail_timer -= delta
+		if _trail_timer <= 0.0:
+			_trail_timer = 0.045
+			_sprint_trail.append(global_position + Vector2(0.0, -6.0))
+			if _sprint_trail.size() > 6:
+				_sprint_trail.remove_at(0)
+	elif not _sprint_trail.is_empty():
+		_sprint_trail.remove_at(0)
 	var df: float = DEPTH_PERSP.compute_depth_factor(global_position.y)
 	scale = Vector2(df, df)
-	if velocity.length_squared() > 9.0 or _has_order_target:
-		queue_redraw()
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -170,12 +204,20 @@ func _draw() -> void:
 		draw_line(Vector2.ZERO, local_target, Color(0.0, 0.94, 1.0, 0.45), 1.8)
 		draw_circle(local_target, 4.0, Color("#00F0FF"))
 
+	if _sprint_trail.size() >= 2:
+		for ti: int in range(_sprint_trail.size() - 1):
+			var a_t: float = float(ti + 1) / float(_sprint_trail.size()) * 0.42
+			draw_line(to_local(_sprint_trail[ti]), to_local(_sprint_trail[ti + 1]), Color(primary.r, primary.g, primary.b, a_t), 2.8, true)
+
+	var bob_y: float = float(_loc_state.get("bob_y", 0.0))
+	var sh_scale: float = float(_loc_state.get("shadow_scale", 1.0))
+
 	# ظل إيزومتري أسفل الوحدة
 	draw_set_transform(Vector2(0.0, 8.0), 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, sel_r * 0.85, Color(0.0, 0.0, 0.0, 0.35))
+	draw_circle(Vector2.ZERO, sel_r * 0.85 * sh_scale, Color(0.0, 0.0, 0.0, 0.35))
 	if is_selected:
 		draw_arc(Vector2.ZERO, sel_r * 1.12, 0.0, TAU, 28, Color("#00FFA3"), 2.8)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(Vector2(0.0, bob_y), 0.0, Vector2.ONE)
 
 	var body_color: Color = Color("#64748B") if is_in_standby else primary
 
@@ -208,6 +250,7 @@ func _draw() -> void:
 		draw_line(Vector2(0.0, -8.0), Vector2(0.0, -8.0) + _facing * 15.0, Color("#00F0FF"), 2.4)
 
 	# شريط التزامن (sync_level)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var bar_w: float = 34.0
 	var bar_y: float = -30.0
 	var ratio: float = clampf(sync_level / maxf(max_sync, 1.0), 0.0, 1.0)

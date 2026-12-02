@@ -126,6 +126,9 @@ const SECTOR_MAP_SCENE: String = "res://scenes/campaign/sector_map_screen.tscn"
 ## مسار مركز سيناريوهات الصراع الحر بين الفصائل الخمسة (3 سيناريوهات × 2 ساحة).
 const CONFLICT_HUB_SCENE: String = "res://scenes/battlefield/conflict_scenarios_hub.tscn"
 
+## مسار مهمة فصيل GAIA المتكاملة (8 مبانٍ + 6 وحدات).
+const GAIA_MISSION_SCENE: String = "res://scenes/battlefield/mission_gaia_equilibrium.tscn"
+
 ## مسار المقدمة السينمائية (شاشة مستقلة بكاميرا/CanvasLayer خاصة بها).
 const INTRO_SCENE: String = "res://scenes/intro/deus_intro_screen.tscn"
 
@@ -196,6 +199,16 @@ static func open_conflict_hub(tree: SceneTree) -> bool:
 	if not ResourceLoader.exists(CONFLICT_HUB_SCENE):
 		return false
 	tree.change_scene_to_file(CONFLICT_HUB_SCENE)
+	return true
+
+
+## يفتح مهمة فصيل GAIA المتكاملة.
+static func open_gaia_mission(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	if not ResourceLoader.exists(GAIA_MISSION_SCENE):
+		return false
+	tree.change_scene_to_file(GAIA_MISSION_SCENE)
 	return true
 
 
