@@ -24,6 +24,14 @@ const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
 const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
 const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
 const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
+const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
+const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
+const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
+const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
+const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
+const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
+const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
 
 @export var default_scenario_id: String = "prophecy_vs_forest"
 @export var default_arena_index: int = 0
@@ -43,12 +51,19 @@ var arena_mechanics: Node2D = null
 var hero_bridge: Node = null
 var reactive_bg: CanvasLayer = null
 var audio_deck: Node = null
+var faction_protocol: Node2D = null
+var offscreen_indicators: Control = null
+var pause_menu: CanvasLayer = null
+var squad_bar: PanelContainer = null
+var radar_widget: Control = null
+var mission_debrief: Node = null
 
 var _player_hq: Node2D = null
 var _rival_hq: Node2D = null
 var _objective_nodes: Array[Dictionary] = [] # {cell, world, progress, captured, color}
 var _objective_visuals: Node2D = null
 var _rival_wave_timer: float = 16.0
+var _rival_protocol_timer: float = 18.0
 var _alloy_tick_timer: float = 1.0
 var _match_won: bool = false
 var _is_rebuilding: bool = false
@@ -253,6 +268,10 @@ func _setup_core_systems() -> void:
 	audio_deck.name = "RTSAudioDeck"
 	add_child(audio_deck)
 
+	faction_protocol = PROTOCOL_SCRIPT.new() as Node2D
+	faction_protocol.name = "RTSFactionProtocol"
+	add_child(faction_protocol)
+
 
 func _exit_tree() -> void:
 	if audio_deck != null and is_instance_valid(audio_deck) and audio_deck.has_method("_exit_tree"):
@@ -361,7 +380,27 @@ func _build_hud() -> void:
 	_top_hbox.add_child(hub_btn)
 
 	FLOW.make_map_button(_top_hbox)
+	if faction_protocol != null:
+		faction_protocol.call("mount_ui", _top_hbox, _hud_root)
 	audio_deck.mount_ui(_top_hbox, _hud_root)
+
+	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
+	offscreen_indicators.name = "RTSOffscreenIndicators"
+	_hud_root.add_child(offscreen_indicators)
+
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(_hud_root, _top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 100.0, true)
+
+	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
+	_hud_root.add_child(squad_bar)
+	squad_bar.call("bind_selection_manager", selection_manager, -102.0)
+
+	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
+	add_child(pause_menu)
+	pause_menu.call("mount", _top_hbox, null, "صراع الفصائل")
+
+	mission_debrief = DEBRIEF_SCRIPT.new()
+	mission_debrief.name = "RTSMissionDebrief"
+	add_child(mission_debrief)
 
 	# شريط معلومات الساحة والميكانيكية والأهداف
 	var info_bar := PanelContainer.new()
@@ -591,7 +630,8 @@ func _rebuild_match() -> void:
 		return
 	_is_rebuilding = true
 	_match_won = false
-	_rival_wave_timer = 16.0
+	_rival_wave_timer = 16.0 * DIFFICULTY.get_ai_protocol_cooldown_mult()
+	_rival_protocol_timer = 18.0 * DIFFICULTY.get_ai_protocol_cooldown_mult()
 	if _victory_panel != null:
 		_victory_panel.visible = false
 
@@ -622,6 +662,8 @@ func _rebuild_match() -> void:
 
 	economy.setup_initial(80, 320)
 	arena_mechanics.setup(iso_map, units_layer, economy, arena_id, p_col, r_col)
+	if faction_protocol != null:
+		faction_protocol.call("configure", player_faction_id, units_layer, buildings_layer, null, rts_camera)
 
 	var bounds: Rect2 = iso_map.get_map_world_bounds()
 	var p_hq_cell: Vector2i = anchors["player_hq"] as Vector2i
@@ -677,6 +719,21 @@ func _rebuild_match() -> void:
 		selection_manager.assign_control_group(1)
 
 	_refresh_hud_headers(sc, arena_dict, p_fac, r_fac)
+	if offscreen_indicators != null:
+		offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
+		offscreen_indicators.call("clear_objective_markers")
+		if _rival_hq != null:
+			offscreen_indicators.call("set_objective_marker", "rival_hq", _rival_hq, "مقر الخصم", r_col, "🏛", 2)
+		for idx_n: int in range(_objective_nodes.size()):
+			var nd: Dictionary = _objective_nodes[idx_n]
+			offscreen_indicators.call("set_objective_marker", "obj_node_%d" % idx_n, nd.get("world", Vector2.ZERO), "عقدة %d" % (idx_n + 1), Color("#FBBF24"), "◈", 1)
+	if radar_widget != null:
+		radar_widget.set("iso_map", iso_map)
+		radar_widget.set("units_layer", units_layer)
+		radar_widget.set("buildings_layer", buildings_layer)
+		radar_widget.set("rts_camera", rts_camera)
+	if mission_debrief != null:
+		mission_debrief.call("configure", "conflict_" + active_scenario_id, units_layer, 300.0)
 	_is_rebuilding = false
 
 
@@ -748,6 +805,8 @@ func _produce_unit(slot_idx: int) -> void:
 		return
 	var spec: Dictionary = roster[slot_idx] as Dictionary
 	var cost: int = int(spec.get("cost_alloys", 60))
+	if PROGRESSION.is_perk_unlocked("unit_cost_10"):
+		cost = maxi(1, int(round(float(cost) * 0.90)))
 	if not economy.spend_alloys(cost):
 		_on_mechanic_alert("🔩 يلزم %d ALLOYS لإنتاج %s." % [cost, str(spec.get("label_ar", "الوحدة"))])
 		return
@@ -772,11 +831,16 @@ func _process(delta: float) -> void:
 		_alloy_tick_timer = 1.0
 		economy.add_salvage_resources(6, 0)
 
-	# موجات الخصم حسب عقيدة الفصيل المنافس
+	# موجات الخصم وبروتوكوله التكتيكي حسب عقيدة الفصيل المنافس والصعوبة
 	_rival_wave_timer -= delta
 	if _rival_wave_timer <= 0.0:
-		_rival_wave_timer = 20.0
+		_rival_wave_timer = 20.0 * DIFFICULTY.get_ai_protocol_cooldown_mult()
 		_spawn_rival_wave()
+
+	_rival_protocol_timer -= delta
+	if _rival_protocol_timer <= 0.0:
+		_rival_protocol_timer = 22.0 * DIFFICULTY.get_ai_protocol_cooldown_mult()
+		_trigger_rival_faction_protocol()
 
 	_update_objectives(delta)
 	_refresh_live_labels()
@@ -807,7 +871,13 @@ func _update_objectives(delta: float) -> void:
 	var p_units: Array[Node2D] = []
 	var r_units: Array[Node2D] = []
 	for ch: Node in units_layer.get_children():
-		if not (ch is Node2D) or not is_instance_valid(ch) or bool(ch.get("is_in_standby")):
+		if not (ch is Node2D) or not is_instance_valid(ch):
+			continue
+		# تحويل آمن: get() قد يعيد Variant غير قابل لـ bool() مباشرة على كائنات بلا الخاصية
+		var standby_v: Variant = ch.get("is_in_standby")
+		if standby_v == null or not (standby_v is bool):
+			continue
+		if bool(standby_v):
 			continue
 		if str(ch.get("faction_id")) == "deus":
 			p_units.append(ch as Node2D)
@@ -815,7 +885,8 @@ func _update_objectives(delta: float) -> void:
 			r_units.append(ch as Node2D)
 
 	var captured_total: int = 0
-	for item: Dictionary in _objective_nodes:
+	for item_idx: int in range(_objective_nodes.size()):
+		var item: Dictionary = _objective_nodes[item_idx]
 		if bool(item.get("captured", false)):
 			captured_total += 1
 			continue
@@ -836,6 +907,8 @@ func _update_objectives(delta: float) -> void:
 			if prog >= 1.0:
 				item["captured"] = true
 				captured_total += 1
+				if offscreen_indicators != null:
+					offscreen_indicators.call("remove_objective_marker", "obj_node_%d" % item_idx)
 				economy.add_salvage_resources(45, 10)
 				_on_mechanic_alert("💠 تم تأمين العقدة التكتيكية (%d/3)!" % captured_total)
 
@@ -848,10 +921,35 @@ func _on_rival_hq_standby(_hq: Node2D) -> void:
 		_trigger_victory("تحييد مقر %s وإدخاله وضع المعايرة STANDBY!" % rival_faction_id.to_upper())
 
 
+func _trigger_rival_faction_protocol() -> int:
+	if units_layer == null:
+		return 0
+	var buffed: int = 0
+	for ch: Node in units_layer.get_children():
+		if not (ch is Node2D) or not is_instance_valid(ch):
+			continue
+		var fv: Variant = ch.get("faction_id")
+		if fv == null or str(fv) != "ares":
+			continue
+		var sb_v: Variant = ch.get("is_in_standby")
+		if sb_v is bool and bool(sb_v):
+			continue
+		buffed += 1
+		if ch.has_method("repair_sync"):
+			ch.call("repair_sync", 22.0 if rival_faction_id == "gaia" else 12.0)
+	if buffed > 0:
+		_on_mechanic_alert("⚠️ الخصم (%s) فعّل بروتوكوله التكتيكي على %d وحدات!" % [rival_faction_id.to_upper(), buffed])
+		if audio_deck != null and audio_deck.has_method("play_sfx"):
+			audio_deck.call("play_sfx", "protocol_oracle")
+	return buffed
+
+
 func _trigger_victory(reason_ar: String) -> void:
 	if _match_won:
 		return
 	_match_won = true
+	if mission_debrief != null:
+		mission_debrief.call("attach_to_victory_panel", _victory_panel)
 	var sc: Dictionary = REGISTRY.get_scenario(active_scenario_id)
 	var arenas: Array = sc.get("arenas", []) as Array
 	var arena_dict: Dictionary = arenas[active_arena_index] as Dictionary if active_arena_index < arenas.size() else {}

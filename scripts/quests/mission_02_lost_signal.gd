@@ -25,6 +25,11 @@ const JAMMER_SCRIPT := preload("res://scripts/buildings/rts_signal_interference.
 const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
 const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
 const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
+const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
+const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
+const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
+const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
+const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 
 const MISSION_DATA_RES := preload("res://data/missions/mission_02_lost_signal_data.tres")
@@ -61,6 +66,10 @@ var fog_of_war: Node2D = null
 var building_manager: Node2D = null
 var selection_manager: Node2D = null
 var radar_widget: Control = null
+var offscreen_indicators: Control = null
+var pause_menu: CanvasLayer = null
+var squad_bar: PanelContainer = null
+var mission_debrief: Node = null
 
 var relay_alpha: Node2D = null
 var relay_beta: Node2D = null
@@ -136,6 +145,9 @@ func _exit_tree() -> void:
 func _setup_world_systems() -> void:
 	iso_map = ISO_MAP_SCRIPT.new() as Node2D
 	iso_map.name = "RTSIsoMap"
+	iso_map.set("arena_plate_path", "res://assets/environment/terrain/arena_oracle_signal_sanctum.png")
+	iso_map.set("arena_plate_is_diamond", true)
+	iso_map.set("arena_rim_color", Color("#B388FF"))
 	add_child(iso_map)
 
 	economy = ECONOMY_SCRIPT.new()
@@ -434,6 +446,8 @@ func _restore_lost_deus_units() -> void:
 	is_mission_complete = true
 	objective_completed.emit(8)
 	_play_voice(VOICE_COMPLETE_PATH)
+	if mission_debrief != null:
+		mission_debrief.call("attach_to_victory_panel", _victory_panel)
 	if _victory_panel != null:
 		_victory_panel.visible = true
 	var cs: Node = get_node_or_null("/root/CampaignState")
@@ -532,9 +546,15 @@ func _build_mission_hud() -> void:
 
 	var bg_layer: CanvasLayer = REACTIVE_BG_SCRIPT.new() as CanvasLayer
 	bg_layer.name = "RTSReactiveBackdrop"
-	bg_layer.set("default_bg_id", "skybridge_rain")
+	bg_layer.set("default_bg_id", "oracle_signal_sanctum")
 	add_child(bg_layer)
 	bg_layer.call("bind_targets", rts_camera, hero_ref)
+
+	var protocol: Node2D = PROTOCOL_SCRIPT.new() as Node2D
+	protocol.name = "RTSFactionProtocol"
+	add_child(protocol)
+	protocol.call("configure", "oracle", units_layer, buildings_layer, fog_of_war, rts_camera)
+	protocol.call("mount_ui", top_hbox, root)
 
 	var audio_deck: Node = AUDIO_DECK_SCRIPT.new()
 	audio_deck.name = "RTSAudioDeck"
@@ -542,6 +562,17 @@ func _build_mission_hud() -> void:
 	audio_deck.call("mount_ui", top_hbox, root)
 	audio_deck.call("bind_stage_signals", building_manager, selection_manager, null, hero_ref)
 	audio_deck.call("set_track", 1)
+
+	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
+	offscreen_indicators.name = "RTSOffscreenIndicators"
+	root.add_child(offscreen_indicators)
+	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
+	if relay_alpha != null:
+		offscreen_indicators.call("set_objective_marker", "relay_alpha", relay_alpha, "محطة ألفا", Color("#FDE047"), "📡", 1)
+	if relay_beta != null:
+		offscreen_indicators.call("set_objective_marker", "relay_beta", relay_beta, "محطة بيتا", Color("#FDE047"), "📡", 1)
+	if signal_jammer != null:
+		offscreen_indicators.call("set_objective_marker", "signal_jammer", signal_jammer, "مصدر التشويش", Color("#EF4444"), "⚠", 2)
 
 	# لوحة الأهداف الثمانية المدمجة والقابلة للطي (أعلى اليسار)
 	_obj_panel = PanelContainer.new()
@@ -594,9 +625,35 @@ func _build_mission_hud() -> void:
 
 	radar_widget = RADAR_SCRIPT.new() as Control
 	radar_widget.name = "RTSRadarSystem"
+	radar_panel.name = "TacticalMinimapPanel"
 	radar_widget.set("iso_map", iso_map)
 	radar_widget.set("fog_of_war", fog_of_war)
 	radar_widget.set("units_layer", units_layer)
+	radar_widget.set("buildings_layer", buildings_layer)
+	radar_widget.set("rts_camera", rts_camera)
+	radar_widget.set("host_panel", radar_panel)
+	var toggle_radar_btn := Button.new()
+	toggle_radar_btn.name = "ToggleRadarButton"
+	toggle_radar_btn.text = "📡 [M]"
+	toggle_radar_btn.focus_mode = Control.FOCUS_NONE
+	toggle_radar_btn.add_theme_font_size_override("font_size", 11)
+	toggle_radar_btn.pressed.connect(func() -> void:
+		radar_panel.visible = not radar_panel.visible
+	)
+	top_hbox.add_child(toggle_radar_btn)
+
+	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
+	root.add_child(squad_bar)
+	squad_bar.call("bind_selection_manager", selection_manager, -76.0)
+
+	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
+	add_child(pause_menu)
+	pause_menu.call("mount", top_hbox, building_manager, "المهمة 2: LOST SIGNAL")
+
+	mission_debrief = DEBRIEF_SCRIPT.new()
+	mission_debrief.name = "RTSMissionDebrief"
+	add_child(mission_debrief)
+	mission_debrief.call("configure", "mission_02_lost_signal", units_layer, 300.0)
 	var rel_arr: Array[Node2D] = [relay_alpha, relay_beta]
 	var jam_arr: Array[Node2D] = [signal_jammer]
 	radar_widget.set("relays", rel_arr)

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "ares_assault_tank"
+display_name = "ARES Assault Tank"
+display_name_ar = "دبابة هجوم ARES"
+faction_id = "ares"
+unit_class = "medium_tank"
+move_speed = 135.0
+acceleration = 620.0
+collision_radius = 24.0
+selection_radius = 34.0
+max_sync = 175.0
+standby_duration = 5.0
+alloy_cost = 165
+energy_upkeep = 10
+primary_color = Color(0.937255, 0.266667, 0.266667, 1)
+trim_color = Color(0.145098, 0.172549, 0.227451, 1)

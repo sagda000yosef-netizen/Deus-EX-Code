@@ -220,6 +220,50 @@
       "accent_color": "#FF3366",
       "sky_tint": "#050A14",
       "recommended_zoom": 0.7
+    },
+    {
+      "id": "deus_reboot_citadel",
+      "title_ar": "قلعة إعادة تشغيل DEUS",
+      "title_en": "DEUS Reboot Citadel",
+      "chapter": "chapter_1_cyber_city",
+      "source": "nano_banana_2.1",
+      "path": "res://assets/backgrounds_ready/bg_deus_reboot_citadel.png",
+      "accent_color": "#00D4FF",
+      "sky_tint": "#071020",
+      "recommended_zoom": 0.72
+    },
+    {
+      "id": "oracle_signal_sanctum",
+      "title_ar": "محراب إشارة ORACLE",
+      "title_en": "ORACLE Signal Sanctum",
+      "chapter": "chapter_4_deus_ex_core",
+      "source": "nano_banana_2.1",
+      "path": "res://assets/backgrounds_ready/bg_oracle_signal_sanctum.png",
+      "accent_color": "#B388FF",
+      "sky_tint": "#090818",
+      "recommended_zoom": 0.72
+    },
+    {
+      "id": "ares_iron_front",
+      "title_ar": "الجبهة الحديدية لـ ARES",
+      "title_en": "ARES Iron Front",
+      "chapter": "chapter_2_skybridges_outposts",
+      "source": "nano_banana_2.1",
+      "path": "res://assets/backgrounds_ready/bg_ares_iron_front.png",
+      "accent_color": "#FB923C",
+      "sky_tint": "#170D0B",
+      "recommended_zoom": 0.72
+    },
+    {
+      "id": "gaia_bio_domain",
+      "title_ar": "النطاق الحيوي لـ GAIA و PROMETHEUS",
+      "title_en": "GAIA & PROMETHEUS Bio-Domain",
+      "chapter": "chapter_3_ancient_temples",
+      "source": "nano_banana_2.1",
+      "path": "res://assets/backgrounds_ready/bg_gaia_bio_domain.png",
+      "accent_color": "#00FFA3",
+      "sky_tint": "#071814",
+      "recommended_zoom": 0.72
     }
   ]
 }

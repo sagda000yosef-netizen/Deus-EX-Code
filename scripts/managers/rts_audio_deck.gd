@@ -4,6 +4,8 @@ extends Node
 ## مكتب الصوت والموسيقى الكلاسيكي بطابع ألعاب الـ RTS لعام 1998–1999 (Dune 2000 / Industrial Sci-Fi).
 ## يدير الموسيقى الخلفية المتكررة + قناة المؤثرات متعددة الأصوات + لوحة تحكم صوتية مدمجة في الشريط العلوي.
 
+const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
+
 const TRACKS: Array[Dictionary] = [
 	{"id": "dune_1999", "title": "🎵 1999 Desert Industrial", "path": "res://assets/sounds/rts_1999/bgm_dune_industrial_1999.wav"},
 	{"id": "recon_1999", "title": "🎵 1999 Sector Recon", "path": "res://assets/sounds/rts_1999/bgm_sector_recon_1999.wav"},
@@ -130,11 +132,41 @@ var _spatial_cursor: int = 0
 var _sfx_cache: Dictionary = {}
 var _sfx_group_meta: Dictionary = {}
 var _last_variant_idx: Dictionary = {}
+var _last_comms_ms: int = 0
 var _bound_hero: Node = null
 
 var _deck_panel: PanelContainer = null
 var _track_label: Label = null
 var _mute_btn: Button = null
+
+
+class UnitRadioCallout:
+	extends Node2D
+
+	var text_ar: String = ""
+	var col: Color = Color("#00D4FF")
+	var _age: float = 0.0
+	var _dur: float = 0.90
+
+	func _ready() -> void:
+		z_index = 45
+
+	func _process(delta: float) -> void:
+		_age += delta
+		position.y -= 24.0 * delta
+		if _age >= _dur:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var a: float = clampf(1.0 - (_age / _dur), 0.0, 1.0)
+		var fnt: Font = DeusUiKit.arabic_font()
+		if fnt == null:
+			fnt = ThemeDB.fallback_font
+		if fnt != null:
+			draw_string_outline(fnt, Vector2(-70.0, 0.0), text_ar, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, 3, Color(0.0, 0.0, 0.0, a * 0.8))
+			draw_string(fnt, Vector2(-70.0, 0.0), text_ar, HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, Color(col.r, col.g, col.b, a))
 
 
 func _safe_bus(bus_name: String) -> String:
@@ -191,6 +223,15 @@ func _ready() -> void:
 				var fallback_arr: Array[AudioStream] = [st]
 				_sfx_cache[k] = fallback_arr
 				_sfx_group_meta[k] = {"bus": "SFX", "pitch_min": 0.98, "pitch_max": 1.03}
+
+	for ui_key: String in UI_AUDIO.UI_KEYS:
+		var ui_st: AudioStreamWAV = UI_AUDIO.get_stream(ui_key)
+		if ui_st != null:
+			var ui_arr: Array[AudioStream] = [ui_st]
+			_sfx_cache[ui_key] = ui_arr
+			var p_min: float = 0.96 if ui_key.begins_with("unit_") else 0.98
+			var p_max: float = 1.06 if ui_key.begins_with("unit_") else 1.03
+			_sfx_group_meta[ui_key] = {"bus": "SFX", "pitch_min": p_min, "pitch_max": p_max}
 
 	_apply_volumes()
 	set_track(0)
@@ -325,24 +366,136 @@ func mount_ui(top_bar_hbox: HBoxContainer, hud_root: Control) -> void:
 	wpn_slider.value_changed.connect(set_weapons_volume)
 	vb.add_child(wpn_slider)
 
+	if top_bar_hbox != null:
+		UI_AUDIO.attach_to_control_tree(top_bar_hbox)
+	if hud_root != null:
+		call_deferred("_attach_ui_audio_tree", hud_root)
+
+
+func _attach_ui_audio_tree(target: Node) -> void:
+	if target != null and is_instance_valid(target):
+		UI_AUDIO.attach_to_control_tree(target)
+
 
 func bind_stage_signals(building_mgr: Node, selection_mgr: Node, progression_tree: Node = null, hero: Node = null) -> void:
 	if building_mgr != null:
-		if building_mgr.has_signal("building_placed"):
-			building_mgr.connect("building_placed", func(_b: Node2D, _id: String, _c: Vector2i) -> void: play_sfx("build"))
-		if building_mgr.has_signal("unit_produced"):
-			building_mgr.connect("unit_produced", func(_u: Node2D, _id: String) -> void: play_sfx("unit_ready"))
-	if selection_mgr != null and selection_mgr.has_signal("move_order_issued"):
-		selection_mgr.connect("move_order_issued", func(_t: Vector2, _cnt: int) -> void: play_sfx("move"))
+		if building_mgr.has_signal("building_placed") and not building_mgr.is_connected("building_placed", _on_building_placed):
+			building_mgr.connect("building_placed", _on_building_placed)
+		if building_mgr.has_signal("unit_produced") and not building_mgr.is_connected("unit_produced", _on_unit_produced):
+			building_mgr.connect("unit_produced", _on_unit_produced)
+	if selection_mgr != null:
+		if selection_mgr.has_signal("selection_updated") and not selection_mgr.is_connected("selection_updated", _on_selection_updated):
+			selection_mgr.connect("selection_updated", _on_selection_updated)
+		if selection_mgr.has_signal("move_order_issued") and not selection_mgr.is_connected("move_order_issued", _on_move_order_issued):
+			selection_mgr.connect("move_order_issued", _on_move_order_issued)
+		if selection_mgr.has_signal("attack_move_order_issued") and not selection_mgr.is_connected("attack_move_order_issued", _on_attack_move_order_issued):
+			selection_mgr.connect("attack_move_order_issued", _on_attack_move_order_issued)
+		if selection_mgr.has_signal("attack_order_issued") and not selection_mgr.is_connected("attack_order_issued", _on_attack_order_issued):
+			selection_mgr.connect("attack_order_issued", _on_attack_order_issued)
+		if selection_mgr.has_signal("stop_order_issued") and not selection_mgr.is_connected("stop_order_issued", _on_stop_order_issued):
+			selection_mgr.connect("stop_order_issued", _on_stop_order_issued)
 	if progression_tree != null:
-		if progression_tree.has_signal("building_upgraded"):
-			progression_tree.connect("building_upgraded", func(_id: String, _lv: int, _eff: String) -> void: play_sfx("upgrade"))
-		if progression_tree.has_signal("skill_researched"):
-			progression_tree.connect("skill_researched", func(_id: String, _t: String) -> void: play_sfx("upgrade"))
+		if progression_tree.has_signal("building_upgraded") and not progression_tree.is_connected("building_upgraded", _on_building_upgraded):
+			progression_tree.connect("building_upgraded", _on_building_upgraded)
+		if progression_tree.has_signal("skill_researched") and not progression_tree.is_connected("skill_researched", _on_skill_researched):
+			progression_tree.connect("skill_researched", _on_skill_researched)
 	if hero != null:
 		bind_hero(hero)
 	else:
 		call_deferred("_auto_bind_hero")
+
+
+func _on_building_placed(_b: Node2D, _id: String, _c: Vector2i) -> void:
+	play_sfx("build")
+
+
+func _on_unit_produced(_u: Node2D, _id: String) -> void:
+	play_sfx("unit_ready")
+
+
+func _on_building_upgraded(_id: String, _lv: int, _eff: String) -> void:
+	play_sfx("upgrade")
+
+
+func _on_skill_researched(_id: String, _t: String) -> void:
+	play_sfx("upgrade")
+
+
+func _allow_comms_burst() -> bool:
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_comms_ms < 240:
+		return false
+	_last_comms_ms = now_ms
+	return true
+
+
+func _spawn_radio_callout(world_pos: Vector2, text_ar: String, col: Color) -> void:
+	if _headless or text_ar.is_empty():
+		return
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var c := UnitRadioCallout.new()
+	c.global_position = world_pos + Vector2(0.0, -34.0)
+	c.text_ar = text_ar
+	c.col = col
+	parent_node.add_child(c)
+
+
+func _on_selection_updated(selected_units: Array) -> void:
+	if selected_units.is_empty() or not _allow_comms_burst():
+		return
+	var lead: Node2D = null
+	for u: Variant in selected_units:
+		if u is Node2D and is_instance_valid(u):
+			lead = u as Node2D
+			break
+	if lead == null:
+		return
+	var sfx_key: String = "unit_select_bot"
+	var callout: String = "وحدة جاهزة"
+	var col: Color = Color("#00D4FF")
+	if lead.is_in_group("deus_hero"):
+		sfx_key = "unit_select_hero"
+		callout = "القائد على الخط"
+		col = Color("#00FFA3")
+	else:
+		var u_class: String = str(lead.call("get_unit_class")) if lead.has_method("get_unit_class") else "infantry_robot"
+		if u_class == "medium_tank":
+			sfx_key = "unit_select_heavy"
+			callout = "المدرعة جاهزة"
+			col = Color("#F59E0B")
+		elif u_class == "recon":
+			sfx_key = "unit_select_drone"
+			callout = "الاستطلاع متصل"
+			col = Color("#38BDF8")
+	play_sfx(sfx_key, -1.0, -1.0, -2.0)
+	_spawn_radio_callout(lead.global_position, callout, col)
+
+
+func _on_move_order_issued(world_target: Vector2, unit_count: int) -> void:
+	play_sfx("move")
+	if unit_count > 0 and _allow_comms_burst():
+		play_sfx("unit_move_ack", -1.0, -1.0, -3.0)
+		_spawn_radio_callout(world_target, "تم التوجيه", Color("#00FFA3"))
+
+
+func _on_attack_order_issued(enemy: Node2D, unit_count: int) -> void:
+	if unit_count > 0 and _allow_comms_burst():
+		play_sfx("unit_attack_ack", -1.0, -1.0, -2.0)
+		if enemy != null and is_instance_valid(enemy):
+			_spawn_radio_callout(enemy.global_position, "تأمين الهدف!", Color("#FB923C"))
+
+
+func _on_attack_move_order_issued(world_target: Vector2, unit_count: int) -> void:
+	if unit_count > 0 and _allow_comms_burst():
+		play_sfx("unit_attack_ack", -1.0, -1.0, -2.0)
+		_spawn_radio_callout(world_target, "تقدّم واشتباك!", Color("#F97316"))
+
+
+func _on_stop_order_issued(unit_count: int) -> void:
+	if unit_count > 0 and _allow_comms_burst():
+		play_sfx("unit_stop_ack", -1.0, -1.0, -3.0)
 
 
 func _auto_bind_hero() -> void:

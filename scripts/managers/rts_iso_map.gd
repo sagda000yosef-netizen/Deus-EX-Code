@@ -18,11 +18,17 @@ enum TerrainType {
 
 @export var map_size: Vector2i = Vector2i(48, 48)
 @export var skirt_margin: int = 42
+@export var arena_plate_path: String = ""
+@export var arena_plate_is_diamond: bool = false
+@export var arena_rim_color: Color = Color("#00D4FF")
+@export var tactical_grid_alpha: float = 0.22
 
 var tile_layer: TileMapLayer = null
 var nav_grid: RTSNavigationGrid = null
 var _terrain_grid: Dictionary = {}
 var _obstacles_root: Node2D = null
+var _arena_surface: Node2D = null
+var _arena_rim_points: PackedVector2Array = PackedVector2Array()
 var _world_bounds: Rect2 = Rect2()
 
 
@@ -33,24 +39,32 @@ func _ready() -> void:
 
 
 func _build_map() -> void:
+	if _arena_surface != null:
+		_arena_surface.queue_free()
+		_arena_surface = null
 	if tile_layer != null:
 		tile_layer.queue_free()
 	if _obstacles_root != null:
 		_obstacles_root.queue_free()
 
 	_terrain_grid.clear()
+	_arena_rim_points = PackedVector2Array()
+
+	var has_plate: bool = not arena_plate_path.is_empty() and ResourceLoader.exists(arena_plate_path)
+	var effective_skirt: int = 0 if has_plate else skirt_margin
 
 	tile_layer = TileMapLayer.new()
 	tile_layer.name = "IsoTileMapLayer"
 	tile_layer.tile_set = _create_isometric_tileset()
+	tile_layer.modulate = Color(1.0, 1.0, 1.0, tactical_grid_alpha if has_plate else 1.0)
 	add_child(tile_layer)
 
 	_obstacles_root = Node2D.new()
 	_obstacles_root.name = "BlockedObstacles"
 	add_child(_obstacles_root)
 
-	for y: int in range(-skirt_margin, map_size.y + skirt_margin):
-		for x: int in range(-skirt_margin, map_size.x + skirt_margin):
+	for y: int in range(-effective_skirt, map_size.y + effective_skirt):
+		for x: int in range(-effective_skirt, map_size.x + effective_skirt):
 			var cell := Vector2i(x, y)
 			if x < 0 or x >= map_size.x or y < 0 or y >= map_size.y:
 				tile_layer.set_cell(cell, 0, Vector2i(TerrainType.OUTER_FLOOR, 0))
@@ -61,9 +75,64 @@ func _build_map() -> void:
 			if t_type == TerrainType.BLOCKED_PILLAR:
 				_spawn_pillar_collider(cell)
 
+	if has_plate:
+		_build_arena_surface()
+
 	_compute_world_bounds()
 	_rebuild_navigation()
 	queue_redraw()
+
+
+func _build_arena_surface() -> void:
+	var tex: Texture2D = load(arena_plate_path) as Texture2D
+	if tex == null:
+		return
+	var origin: Vector2 = cell_to_world(Vector2i(0, 0))
+	var step_x: Vector2 = (cell_to_world(Vector2i(1, 0)) as Vector2) - origin
+	var step_y: Vector2 = (cell_to_world(Vector2i(0, 1)) as Vector2) - origin
+	var p_tl: Vector2 = origin - step_x * 0.5 - step_y * 0.5
+	var p_tr: Vector2 = p_tl + step_x * float(map_size.x)
+	var p_br: Vector2 = p_tr + step_y * float(map_size.y)
+	var p_bl: Vector2 = p_tl + step_y * float(map_size.y)
+	_arena_rim_points = PackedVector2Array([p_tl, p_tr, p_br, p_bl, p_tl])
+
+	if arena_plate_is_diamond:
+		var spr := Sprite2D.new()
+		spr.name = "ArenaSurface"
+		spr.z_index = -1
+		spr.texture = tex
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		spr.position = (p_tl + p_br) * 0.5
+		var diamond_w: float = absf(p_tr.x - p_bl.x)
+		var diamond_h: float = absf(p_br.y - p_tl.y)
+		spr.scale = Vector2(
+			diamond_w / maxf(float(tex.get_width()), 1.0),
+			diamond_h / maxf(float(tex.get_height()), 1.0)
+		)
+		_arena_surface = spr
+	else:
+		var poly := Polygon2D.new()
+		poly.name = "ArenaSurface"
+		poly.z_index = -1
+		poly.texture = tex
+		poly.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		poly.polygon = PackedVector2Array([p_tl, p_tr, p_br, p_bl])
+		var tw: float = maxf(float(tex.get_width()), 1.0)
+		var th: float = maxf(float(tex.get_height()), 1.0)
+		var half_h: float = minf(th * 0.5, tw * 0.25)
+		var half_w: float = half_h * 2.0
+		var cx: float = tw * 0.5
+		var cy: float = th * 0.5
+		poly.uv = PackedVector2Array([
+			Vector2(cx, cy - half_h),
+			Vector2(cx + half_w, cy),
+			Vector2(cx, cy + half_h),
+			Vector2(cx - half_w, cy),
+		])
+		_arena_surface = poly
+
+	add_child(_arena_surface)
+	move_child(_arena_surface, 0)
 
 
 func _determine_terrain(cell: Vector2i) -> int:
@@ -155,16 +224,31 @@ func _paint_iso_diamond(img: Image, x_offset: int, w: int, h: int, fill_c: Color
 			var dist: float = dx + dy
 			if dist <= 1.0:
 				var col: Color = fill_c
+				var grain: float = float(((px * 37 + py * 17) & 7) - 3) * 0.008
 				if dist >= 0.90:
-					col = border_c
+					col = border_c.lightened(0.14) if (px < int(hw) and py < int(hh)) else border_c.darkened(0.10)
 				elif t_idx == TerrainType.CONDUIT and absf(dx - dy) < 0.08:
-					col = Color("#00D4FF").lerp(fill_c, 0.55)
+					col = Color("#00D4FF").lerp(fill_c, 0.42)
+				elif t_idx == TerrainType.CONDUIT and absf(dx - dy) < 0.16:
+					col = Color("#38BDF8").lerp(fill_c, 0.72)
 				elif t_idx == TerrainType.DEUS_PAD and dist < 0.35:
-					col = Color("#00D4FF").lerp(fill_c, 0.65)
-				elif t_idx == TerrainType.ALLOY_NODE and dist < 0.42:
-					col = Color("#F59E0B") if dist < 0.20 else Color("#B45309")
+					col = Color("#00D4FF").lerp(fill_c, 0.58)
+				elif t_idx == TerrainType.DEUS_PAD and dist >= 0.68 and dist < 0.76:
+					col = Color("#00D4FF").lerp(fill_c, 0.72)
+				elif t_idx == TerrainType.ALLOY_NODE and dist < 0.44:
+					col = Color("#FDE047") if dist < 0.16 else (Color("#F59E0B") if dist < 0.28 else Color("#B45309"))
 				elif t_idx == TerrainType.BLOCKED_PILLAR:
-					col = fill_c.lightened(0.22) if py < int(hh) else fill_c.darkened(0.25)
+					col = fill_c.lightened(0.28 if dist < 0.45 else 0.16) if py < int(hh) else fill_c.darkened(0.26)
+				else:
+					# نقش فولاذي خفيف وخط تقسيم هندسي للتمييز عن الخلفية المسطحة
+					if dist >= 0.54 and dist < 0.58:
+						col = fill_c.lightened(0.08)
+					col = Color(
+						clampf(col.r + grain, 0.0, 1.0),
+						clampf(col.g + grain, 0.0, 1.0),
+						clampf(col.b + grain * 1.2, 0.0, 1.0),
+						col.a
+					)
 				img.set_pixel(x_offset + px, py, col)
 
 
@@ -288,13 +372,17 @@ func get_deus_hq_world_pos() -> Vector2:
 
 func _draw() -> void:
 	# حدود القطاع القابل للعب (معين مضيء يوضح حافة ساحة العمليات دون قطع بصري للبلاطات)
-	var c0: Vector2 = cell_to_world(Vector2i(0, 0)) + Vector2(0.0, -ISO_GRID.TILE_HEIGHT * 0.5)
-	var c1: Vector2 = cell_to_world(Vector2i(map_size.x - 1, 0)) + Vector2(ISO_GRID.TILE_WIDTH * 0.5, 0.0)
-	var c2: Vector2 = cell_to_world(Vector2i(map_size.x - 1, map_size.y - 1)) + Vector2(0.0, ISO_GRID.TILE_HEIGHT * 0.5)
-	var c3: Vector2 = cell_to_world(Vector2i(0, map_size.y - 1)) + Vector2(-ISO_GRID.TILE_WIDTH * 0.5, 0.0)
-	draw_polyline(PackedVector2Array([c0, c1, c2, c3, c0]), Color(0.0, 0.83, 1.0, 0.42), 2.5, true)
+	var rim: PackedVector2Array = _arena_rim_points
+	if rim.size() < 5:
+		var c0: Vector2 = cell_to_world(Vector2i(0, 0)) + Vector2(0.0, -ISO_GRID.TILE_HEIGHT * 0.5)
+		var c1: Vector2 = cell_to_world(Vector2i(map_size.x - 1, 0)) + Vector2(ISO_GRID.TILE_WIDTH * 0.5, 0.0)
+		var c2: Vector2 = cell_to_world(Vector2i(map_size.x - 1, map_size.y - 1)) + Vector2(0.0, ISO_GRID.TILE_HEIGHT * 0.5)
+		var c3: Vector2 = cell_to_world(Vector2i(0, map_size.y - 1)) + Vector2(-ISO_GRID.TILE_WIDTH * 0.5, 0.0)
+		rim = PackedVector2Array([c0, c1, c2, c3, c0])
+	draw_polyline(rim, Color(arena_rim_color.r, arena_rim_color.g, arena_rim_color.b, 0.18), 7.0, true)
+	draw_polyline(rim, Color(arena_rim_color.r, arena_rim_color.g, arena_rim_color.b, 0.58), 2.8, true)
 
 	# رسم معلم بصري لقطاع قيادة DEUS
 	var hq_pos: Vector2 = get_deus_hq_world_pos()
-	draw_arc(hq_pos, 42.0, 0.0, TAU, 36, Color(0.0, 0.83, 1.0, 0.55), 2.5)
-	draw_circle(hq_pos, 8.0, Color("#00D4FF"))
+	draw_arc(hq_pos, 42.0, 0.0, TAU, 36, Color(arena_rim_color.r, arena_rim_color.g, arena_rim_color.b, 0.55), 2.5)
+	draw_circle(hq_pos, 8.0, arena_rim_color)

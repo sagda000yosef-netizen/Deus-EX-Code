@@ -10,7 +10,7 @@ const BG_CATALOG := preload("res://core/background_catalog.gd")
 @export var parallax_strength: float = 0.045
 @export var mouse_parallax_strength: float = 28.0
 @export var depth_zoom_strength: float = 0.14
-@export var backdrop_tint: Color = Color(0.46, 0.56, 0.72, 1.0)
+@export var backdrop_tint: Color = Color(0.72, 0.78, 0.88, 1.0)
 
 var rts_camera: Camera2D = null
 var hero_node: Node2D = null
@@ -65,6 +65,7 @@ func apply_background_by_id(bg_id: String) -> bool:
 	if tex == null or _bg_rect == null:
 		return false
 	_bg_rect.texture = tex
+	_bg_rect.visible = true
 	active_bg_id = bg_id
 	return true
 

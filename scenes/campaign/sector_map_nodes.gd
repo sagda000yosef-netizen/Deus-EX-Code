@@ -1,0 +1,175 @@
+class_name SectorMapNodes
+extends Control
+
+## خريطة قطاعات بصرية — عقد متوهجة على مسار متعرج (Zig-Zag) بدل شبكة البطاقات النصية.
+## • كل عقدة: دائرة بحالة (مقفلة / مفتوحة / مكتملة) + أيقونة + عنوان قصير.
+## • خطوط ربط متوهجة بين العقد (المكتملة مضيئة بالكامل).
+## • نقر عقدة مفتوحة = إطلاق المرحلة (نفس سلوك sector_map_screen).
+## • تُبنى بالكود بالكامل من بيانات RTSCampaignFlow.STAGES.
+
+signal stage_clicked(stage_id: String)
+
+const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
+const UI_KIT := preload("res://ui/deus_ui_kit.gd")
+
+const ACCENT := Color("#00D4FF")
+const ACCENT_OK := Color("#00FFA3")
+const ACCENT_WARN := Color("#F59E0B")
+const TEXT := Color("#F8FAFC")
+
+const NODE_RADIUS: float = 34.0
+const PULSE_SPEED: float = 2.2
+
+## مواقع العقد (نسب من 0..1 داخل مساحة التحكم) — مسار متعرج من يسار-أسفل إلى يمين-أعلى
+const NODE_POSITIONS: Array[Vector2] = [
+	Vector2(0.14, 0.72),
+	Vector2(0.38, 0.36),
+	Vector2(0.62, 0.66),
+	Vector2(0.86, 0.28),
+]
+
+var _status: Dictionary = {} # stage_id -> "locked"|"unlocked"|"completed"
+var _hover_idx: int = -1
+var _phase: float = 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	custom_minimum_size = Vector2(900.0, 420.0)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	refresh_status()
+
+
+func refresh_status() -> void:
+	_status.clear()
+	var cs: Node = get_node_or_null("/root/CampaignState")
+	if cs == null:
+		return
+	for s: Dictionary in FLOW.STAGES:
+		var sid: String = str(s.get("id", ""))
+		if not sid.is_empty():
+			_status[sid] = str(cs.call("get_stage_status", sid))
+
+
+func _process(delta: float) -> void:
+	_phase = fmod(_phase + delta * PULSE_SPEED, TAU)
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		_hover_idx = _node_at(mm.position)
+		if _hover_idx != -1:
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		else:
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
+		queue_redraw()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			var idx: int = _node_at(mb.position)
+			if idx >= 0 and idx < FLOW.STAGES.size():
+				var sid: String = str((FLOW.STAGES[idx] as Dictionary).get("id", ""))
+				if str(_status.get(sid, "locked")) != "locked":
+					stage_clicked.emit(sid)
+					accept_event()
+
+
+func _get_node_norm(index: int) -> Vector2:
+	if index >= 0 and index < NODE_POSITIONS.size():
+		return NODE_POSITIONS[index]
+	var total: int = maxi(FLOW.STAGES.size(), 1)
+	var nx: float = lerpf(0.14, 0.86, float(index) / float(maxi(total - 1, 1)))
+	var ny: float = 0.65 if (index % 2 == 0) else 0.35
+	return Vector2(nx, ny)
+
+
+func _get_node_pos(index: int, bounds: Rect2) -> Vector2:
+	var norm: Vector2 = _get_node_norm(index)
+	return bounds.position + Vector2(norm.x * bounds.size.x, norm.y * bounds.size.y)
+
+
+func _node_at(pos: Vector2) -> int:
+	var bounds: Rect2 = Rect2(Vector2.ZERO, size)
+	for i: int in range(FLOW.STAGES.size()):
+		var p: Vector2 = _get_node_pos(i, bounds)
+		if pos.distance_to(p) <= NODE_RADIUS + 10.0:
+			return i
+	return -1
+
+
+func _draw() -> void:
+	var bounds: Rect2 = Rect2(Vector2.ZERO, size)
+	if bounds.size.length() < 10.0:
+		return
+
+	# خطوط الربط
+	for i: int in range(FLOW.STAGES.size() - 1):
+		var a: Vector2 = _get_node_pos(i, bounds)
+		var b: Vector2 = _get_node_pos(i + 1, bounds)
+		var sid_a: String = str((FLOW.STAGES[i] as Dictionary).get("id", ""))
+		var completed_a: bool = str(_status.get(sid_a, "locked")) == "completed"
+		var line_col: Color = ACCENT_OK if completed_a else Color(0.0, 0.83, 1.0, 0.25)
+		var line_w: float = 3.0 if completed_a else 1.6
+		# خط متقطع للمقفل
+		var segs: int = 24
+		for s: int in range(segs):
+			var t0: float = float(s) / float(segs)
+			var t1: float = float(s + 1) / float(segs)
+			var thickness: float = line_w * (1.0 if s % 2 == 0 else 0.4)
+			draw_line(a.lerp(b, t0), a.lerp(b, t1), line_col, thickness, true)
+
+	# العقد
+	for i: int in range(FLOW.STAGES.size()):
+		var stage: Dictionary = FLOW.STAGES[i] as Dictionary
+		var sid: String = str(stage.get("id", ""))
+		var st_str: String = str(_status.get(sid, "locked"))
+		var p: Vector2 = _get_node_pos(i, bounds)
+		var accent := Color.from_string(str(stage.get("accent", "#00D4FF")), ACCENT)
+		var unlocked: bool = st_str != "locked"
+		var completed: bool = st_str == "completed"
+		var hovered: bool = i == _hover_idx
+
+		# هالة النبض للمفتوحة غير المكتملة
+		if st_str == "unlocked":
+			var pulse: float = 0.5 + 0.5 * sin(_phase * 2.0 + float(i) * 1.1)
+			var halo_r: float = NODE_RADIUS + 8.0 + pulse * 7.0
+			draw_circle(p, halo_r, Color(accent.r, accent.g, accent.b, 0.18 + pulse * 0.14))
+		elif completed:
+			draw_circle(p, NODE_RADIUS + 5.0, Color(ACCENT_OK.r, ACCENT_OK.g, ACCENT_OK.b, 0.14))
+
+		# جسم العقدة
+		var fill: Color
+		if completed:
+			fill = Color(0.03, 0.16, 0.13, 0.95)
+		elif unlocked:
+			fill = Color(0.04, 0.10, 0.18, 0.95)
+		else:
+			fill = Color(0.05, 0.07, 0.11, 0.85)
+		draw_circle(p, NODE_RADIUS, fill)
+		draw_arc(p, NODE_RADIUS, 0.0, TAU, 40,
+			ACCENT_OK if completed else (accent if unlocked else Color(0.35, 0.4, 0.48, 0.7)),
+			3.0 if (unlocked or completed) else 1.6, true)
+		if hovered and unlocked:
+			draw_arc(p, NODE_RADIUS + 3.5, 0.0, TAU, 40, Color.WHITE, 1.6, true)
+
+		# الرقم داخل العقدة أو علامة الإكمال
+		var fnt: Font = DeusUiKit.arabic_font()
+		if fnt == null:
+			fnt = ThemeDB.fallback_font
+		if completed:
+			draw_string(fnt, p + Vector2(-16.0, 8.0), "✔", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 22, ACCENT_OK)
+		elif unlocked:
+			draw_string(fnt, p + Vector2(-14.0, 10.0), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 30.0, 22, TEXT)
+		else:
+			draw_string(fnt, p + Vector2(-14.0, 10.0), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 30.0, 16, Color(0.5, 0.55, 0.62, 0.8))
+
+		# العنوان أسفل/أعلى العقدة
+		var title: String = str(stage.get("title_ar", ""))
+		var title_pos: Vector2 = p + Vector2(-110.0, NODE_RADIUS + 22.0 if _get_node_norm(i).y < 0.5 else NODE_RADIUS + 22.0)
+		var tcol: Color = TEXT if unlocked else Color(0.55, 0.6, 0.68, 0.8)
+		if fnt != null:
+			draw_string_outline(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, 220.0, 13, 3, Color(0.0, 0.0, 0.0, 0.6))
+			draw_string(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, 220.0, 13, tcol)

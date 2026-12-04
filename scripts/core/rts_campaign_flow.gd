@@ -7,68 +7,65 @@ extends RefCounted
 const STAGES: Array[Dictionary] = [
 	{
 		"index": 1,
-		"id": "level_01_calibration",
-		"title_en": "CALIBRATION CORRIDOR",
-		"title_ar": "المرحلة 1 — ممر المعايرة (2.5D)",
-		"chapter_ar": "الفصل الأول — THE AWAKENING",
-		"brief_ar": "اخترق ممر المعايرة بالبطل، فعّل الطرفيات واجمع شرائح البيانات وتجاوز حارس الساحة.",
-		"faction_ar": "DEUS",
-		"accent": "#00D4FF",
-		"scene_path": "res://scenes/level_01.tscn",
-	},
-	{
-		"index": 2,
-		"id": "level_02_neural_grid",
-		"title_en": "NEURAL GRID EXPANSION",
-		"title_ar": "المرحلة 2 — شبكة التوسع العصبي (2.5D)",
-		"chapter_ar": "الفصل الأول — THE AWAKENING",
-		"brief_ar": "تقدّم بالبطل عبر الشبكة العصبية واخترق الدرع الحارس لفتح بوابة التشغيل.",
-		"faction_ar": "DEUS",
-		"accent": "#38BDF8",
-		"scene_path": "res://scenes/level_02.tscn",
-	},
-	{
-		"index": 3,
 		"id": "mission_01_system_reboot",
 		"title_en": "SYSTEM REBOOT",
-		"title_ar": "المرحلة 3 — SYSTEM REBOOT",
-		"chapter_ar": "الفصل الثاني — THE REBOOT",
+		"title_ar": "المرحلة 1 — SYSTEM REBOOT",
+		"chapter_ar": "الفصل الأول — THE AWAKENING",
 		"brief_ar": "استيقظ DEUS من انقطاع الشبكة، وأعد تشغيل قطاعه وأسس محطة الطاقة ومصنع الوحدات.",
 		"faction_ar": "DEUS",
-		"accent": "#00FFA3",
+		"accent": "#00D4FF",
 		"scene_path": "res://scenes/battlefield/mission_01_system_reboot.tscn",
 	},
 	{
-		"index": 4,
+		"index": 2,
 		"id": "mission_02_lost_signal",
 		"title_en": "LOST SIGNAL",
-		"title_ar": "المرحلة 4 — LOST SIGNAL",
-		"chapter_ar": "الفصل الثاني — THE REBOOT",
+		"title_ar": "المرحلة 2 — LOST SIGNAL",
+		"chapter_ar": "الفصل الأول — THE AWAKENING",
 		"brief_ar": "تابع الإشارة المفقودة عبر الرادار ومحطات الاتصال، واخترق التشويش الإلكتروني.",
 		"faction_ar": "ORACLE",
 		"accent": "#B388FF",
 		"scene_path": "res://scenes/battlefield/mission_02_lost_signal.tscn",
 	},
 	{
-		"index": 5,
+		"index": 3,
 		"id": "stage_03_economy_diplomacy",
 		"title_en": "ECONOMY & DIPLOMACY",
-		"title_ar": "المرحلة 5 — الاقتصاد والعلاقات الخارجية",
-		"chapter_ar": "الفصل الثالث — THE FIVE THRONES",
+		"title_ar": "المرحلة 3 — الاقتصاد والعلاقات الخارجية",
+		"chapter_ar": "الفصل الثاني — THE FIVE THRONES",
 		"brief_ar": "أنشئ كهف التعدين وبرج العلاقات، وافتح قنوات دبلوماسية مع أراضي ARES.",
 		"faction_ar": "ARES",
 		"accent": "#EF4444",
 		"scene_path": "res://scenes/battlefield/deus_mining_diplomacy_hub.tscn",
 	},
 	{
-		"index": 6,
+		"index": 4,
+		"id": "mission_gaia_equilibrium",
+		"title_en": "THE GREEN DOMAIN",
+		"title_ar": "المرحلة 4 — التوازن الحيوي (GAIA)",
+		"chapter_ar": "الفصل الثاني — THE FIVE THRONES",
+		"brief_ar": "بسط التوازن الحيوي بمنشآت ووحدات GAIA الثمانية وتصدَّ لدورية ARES لفتح بقية الفصائل.",
+		"faction_ar": "GAIA / PROMETHEUS",
+		"accent": "#00FFA3",
+		"scene_path": "res://scenes/battlefield/mission_gaia_equilibrium.tscn",
+	},
+]
+
+## مراحل قديمة غير منتمية لسيناريو الـ RTS الإيزومتري (معطّلة من مسار الحملة مع حفظ ملفاتها دون حذف).
+const DISABLED_LEGACY_STAGES: Array[Dictionary] = [
+	{
+		"id": "level_01_calibration",
+		"title_en": "CALIBRATION CORRIDOR",
+		"scene_path": "res://scenes/level_01.tscn",
+	},
+	{
+		"id": "level_02_neural_grid",
+		"title_en": "NEURAL GRID EXPANSION",
+		"scene_path": "res://scenes/level_02.tscn",
+	},
+	{
 		"id": "stage_04_deus_ex_arena",
 		"title_en": "DEUS EX ARENA",
-		"title_ar": "المرحلة 6 — ساحة الفصائل الخمسة",
-		"chapter_ar": "الفصل الثالث — THE FIVE THRONES",
-		"brief_ar": "ادخل ساحة Olympiad السلمية لمواجهة الفصائل وتحقيق السيطرة على العقد.",
-		"faction_ar": "GAIA / PROMETHEUS",
-		"accent": "#FFD740",
 		"scene_path": "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn",
 	},
 ]
@@ -120,6 +117,9 @@ static func get_index_of(stage_id: String) -> int:
 	return -1
 
 
+## مسار القائمة الرئيسية.
+const MAIN_MENU_SCENE: String = "res://scenes/main_menu/deus_main_menu.tscn"
+
 ## مسار شاشة خريطة القطاعات (بوابة الحملة).
 const SECTOR_MAP_SCENE: String = "res://scenes/campaign/sector_map_screen.tscn"
 
@@ -140,6 +140,21 @@ const SAVE_MGR := preload("res://core/local_save_manager.gd")
 
 ## تتبّع عرض المقدمة في جلسة التشغيل الحالية (تظهر دائمًا مع كل فتح جديد للعبة).
 static var _intro_shown_this_session: bool = false
+static var _intro_return_target: String = "sector_map"
+
+
+static func set_intro_return_target(target: String) -> void:
+	_intro_return_target = target if not target.is_empty() else "sector_map"
+
+
+static func get_intro_return_target() -> String:
+	return _intro_return_target
+
+
+static func consume_intro_return_target() -> String:
+	var t: String = _intro_return_target
+	_intro_return_target = "sector_map"
+	return t
 
 
 static func was_intro_shown_this_session() -> bool:
@@ -189,6 +204,15 @@ static func return_to_sector_map(tree: SceneTree) -> bool:
 	if not ResourceLoader.exists(SECTOR_MAP_SCENE):
 		return false
 	tree.change_scene_to_file(SECTOR_MAP_SCENE)
+	return true
+
+
+static func return_to_main_menu(tree: SceneTree) -> bool:
+	if tree == null:
+		return false
+	if not ResourceLoader.exists(MAIN_MENU_SCENE):
+		return false
+	tree.change_scene_to_file(MAIN_MENU_SCENE)
 	return true
 
 

@@ -12,6 +12,8 @@ signal gait_changed(unit: Node2D, new_gait: int)
 
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
+const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
+const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
 const SENTINEL_FRAMES_PATH: String = "res://data/animations/sentinel_sprite_frames.tres"
 
 enum FacingQuadrant {
@@ -80,6 +82,8 @@ var _quad_textures: Dictionary = {}
 var _base_tint: Color = Color.WHITE
 var _target_tilt_rad: float = 0.0
 var _sprite: Sprite2D = null
+var _shadow_sprite: Sprite2D = null
+var _fx_mat: ShaderMaterial = null
 var _anim_sprite: AnimatedSprite2D = null
 var _attack_anim_timer: float = 0.0
 var _hit_flash_timer: float = 0.0
@@ -129,21 +133,39 @@ class TankShellFX:
 		_blast_timer = 0.24
 		var tree: SceneTree = get_tree()
 		if tree != null:
+			VFX.spawn_explosion_burst(get_parent(), global_position, shell_color, splash_radius)
 			var deck: Node = tree.get_first_node_in_group("rts_audio_deck")
 			if deck != null and deck.has_method("play_sfx_at"):
 				deck.call("play_sfx_at", "tank_impact", global_position)
-			var enemy_group: String = "faction_ares" if owner_faction == "deus" else "faction_deus"
-			for n: Node in tree.get_nodes_in_group(enemy_group):
-				if not (n is Node2D) or not is_instance_valid(n) or bool(n.get("is_in_standby")):
+			var visited: Dictionary = {}
+			var scan_groups: Array[String] = [
+				"faction_deus",
+				"faction_ares",
+				"faction_gaia",
+				"faction_oracle",
+				"faction_prometheus",
+				"rts_units",
+			]
+			for grp: String in scan_groups:
+				if grp == "faction_" + owner_faction:
 					continue
-				var u := n as Node2D
-				var d: float = u.global_position.distance_to(global_position)
-				if u == target_node:
-					if u.has_method("apply_sync_disruption"):
-						u.call("apply_sync_disruption", disruption)
-				elif d <= splash_radius:
-					if u.has_method("apply_sync_disruption"):
-						u.call("apply_sync_disruption", disruption * 0.45)
+				for n: Node in tree.get_nodes_in_group(grp):
+					if not (n is Node2D) or not is_instance_valid(n):
+						continue
+					var u := n as Node2D
+					var uid: int = u.get_instance_id()
+					if visited.has(uid):
+						continue
+					visited[uid] = true
+					if str(u.get("faction_id")) == owner_faction or bool(u.get("is_in_standby")):
+						continue
+					var d: float = u.global_position.distance_to(global_position)
+					if u == target_node:
+						if u.has_method("apply_sync_disruption"):
+							u.call("apply_sync_disruption", disruption)
+					elif d <= splash_radius:
+						if u.has_method("apply_sync_disruption"):
+							u.call("apply_sync_disruption", disruption * 0.45)
 
 	func _draw() -> void:
 		if _impacted:
@@ -219,6 +241,9 @@ func _ready() -> void:
 			run_speed_multiplier = 1.42
 	if custom_sprite_scale > 0.0:
 		sprite_scale = custom_sprite_scale
+	if faction_id != "deus":
+		max_sync = roundf(max_sync * DIFFICULTY.get_enemy_sync_mult())
+		attack_disruption *= DIFFICULTY.get_enemy_disruption_mult()
 	sync_level = max_sync
 	_locomotion = LOCOMOTION_SCRIPT.new()
 	_ensure_collider()
@@ -240,6 +265,10 @@ func _get_sentinel_base_tint() -> Color:
 
 
 func _setup_sprite() -> void:
+	var sel_r: float = get_selection_radius()
+	_shadow_sprite = VFX.attach_contact_shadow(self, sel_r * 2.1, sel_r * 1.05, Vector2(0.0, 10.0))
+	if _fx_mat == null:
+		_fx_mat = VFX.create_entity_material(_get_accent_color())
 	if sprite_path.is_empty():
 		if faction_id == "ares" and ResourceLoader.exists(SENTINEL_FRAMES_PATH):
 			var sf: SpriteFrames = load(SENTINEL_FRAMES_PATH) as SpriteFrames
@@ -252,6 +281,7 @@ func _setup_sprite() -> void:
 				_anim_sprite.scale = Vector2(_base_anim_scale, _base_anim_scale)
 				_anim_sprite.position = Vector2(0.0, -24.0)
 				_anim_sprite.modulate = _get_sentinel_base_tint()
+				_anim_sprite.material = _fx_mat
 				_anim_sprite.play("idle")
 				add_child(_anim_sprite)
 		return
@@ -286,9 +316,13 @@ func _setup_sprite() -> void:
 	_sprite.name = "UnitSprite"
 	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprite.scale = Vector2(sprite_scale, sprite_scale)
+	# تطبيع الحجم: sprite_scale نسبة من عرض النسيج نفسه (يوحّد الظهور البصري بين
+	# أصول بأحجام مختلفة: DEUS 1264px مقابل GAIA/ARES 280..512px).
+	var norm_scale: float = sprite_scale * 1264.0 / maxf(float(_front_tex.get_width()), 1.0)
+	_sprite.scale = Vector2(norm_scale, norm_scale)
 	_sprite.position = Vector2(0.0, sprite_offset_y)
 	_sprite.modulate = _base_tint
+	_sprite.material = _fx_mat
 	add_child(_sprite)
 	_apply_facing_visual(_facing)
 
@@ -499,9 +533,11 @@ func apply_sync_disruption(amount: float) -> void:
 		return
 	sync_level = maxf(0.0, sync_level - amount)
 	_hit_flash_timer = 0.18
+	VFX.spawn_impact_burst(get_parent(), global_position + Vector2(0.0, -12.0), Color("#FF8A65") if faction_id == "deus" else Color("#00F0FF"), 8, 95.0)
 	sync_changed.emit(self, sync_level, max_sync)
 	if sync_level <= 0.0:
 		_enter_standby()
+	_sync_shader_params()
 	queue_redraw()
 
 
@@ -526,13 +562,15 @@ func _enter_standby() -> void:
 	_burst_shots_left = 0
 	_burst_target = null
 	velocity = Vector2.ZERO
-	if _sprite != null:
+	if _sprite != null and _fx_mat == null:
 		_sprite.modulate = Color(0.55, 0.62, 0.72, 0.72)
 	if _anim_sprite != null:
-		_anim_sprite.modulate = Color(0.48, 0.54, 0.65, 0.65)
+		if _fx_mat == null:
+			_anim_sprite.modulate = Color(0.48, 0.54, 0.65, 0.65)
 		_anim_sprite.speed_scale = 1.0
 		if _anim_sprite.is_playing():
 			_anim_sprite.pause()
+	VFX.spawn_standby_ring_burst(get_parent(), global_position, Color("#F59E0B"))
 	gait_changed.emit(self, 0)
 	standby_changed.emit(self, true)
 	queue_redraw()
@@ -546,9 +584,18 @@ func _exit_standby() -> void:
 		_apply_facing_visual(_facing)
 	if _anim_sprite != null:
 		_anim_sprite.modulate = _get_sentinel_base_tint()
+	VFX.spawn_standby_ring_burst(get_parent(), global_position, _get_accent_color())
+	_sync_shader_params()
 	sync_changed.emit(self, sync_level, max_sync)
 	standby_changed.emit(self, false)
 	queue_redraw()
+
+
+func _sync_shader_params() -> void:
+	if _fx_mat == null:
+		return
+	_fx_mat.set_shader_parameter("hit_flash", clampf(_hit_flash_timer / 0.18, 0.0, 1.0))
+	_fx_mat.set_shader_parameter("standby_amount", 1.0 if is_in_standby else 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -560,6 +607,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	_attack_anim_timer = maxf(0.0, _attack_anim_timer - delta)
 	_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
+	_sync_shader_params()
 	if _recoil_offset.length_squared() > 0.01:
 		_recoil_offset = _recoil_offset.move_toward(Vector2.ZERO, 28.0 * delta)
 	else:
@@ -577,6 +625,8 @@ func _physics_process(delta: float) -> void:
 			_standby_timer -= delta
 			if _standby_timer <= 0.0:
 				_exit_standby()
+			else:
+				queue_redraw()
 		return
 
 	if _burst_shots_left > 0:
@@ -700,8 +750,16 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	var sh_scale: float = float(_loc_state.get("shadow_scale", 1.0))
+	if _shadow_sprite != null:
+		var sw_px: float = sel_r * 2.1 * sh_scale
+		_shadow_sprite.scale = Vector2(sw_px / 64.0, (sw_px * 0.5) / 64.0)
 	draw_set_transform(Vector2(0.0, 10.0), 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, sel_r * 0.9 * sh_scale, Color(0.0, 0.0, 0.0, 0.36))
+	if _shadow_sprite == null:
+		draw_circle(Vector2.ZERO, sel_r * 0.9 * sh_scale, Color(0.0, 0.0, 0.0, 0.36))
+	if is_in_standby and not permanent_neutralize_on_zero:
+		var sb_ratio: float = 1.0 - clampf(_standby_timer / maxf(standby_duration, 0.1), 0.0, 1.0)
+		draw_arc(Vector2.ZERO, sel_r * 1.15, 0.0, TAU, 28, Color(0.96, 0.62, 0.04, 0.25), 2.2)
+		draw_arc(Vector2.ZERO, sel_r * 1.15, -PI * 0.5, -PI * 0.5 + TAU * sb_ratio, 28, Color("#F59E0B"), 3.2, true)
 	if not is_in_standby and _facing.length_squared() > 0.01:
 		var iso_dir := Vector2(_facing.x, _facing.y * 2.0).normalized()
 		var side_v := Vector2(-iso_dir.y, iso_dir.x)

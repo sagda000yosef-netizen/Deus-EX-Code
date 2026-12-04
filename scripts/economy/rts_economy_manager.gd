@@ -5,6 +5,9 @@ extends Node
 
 signal resources_changed(energy_used: int, energy_capacity: int, alloys: int, data_res: int, core_fragments: int)
 
+const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
+const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+
 var energy_capacity: int = 40
 var energy_used: int = 0
 var alloys: float = 400.0
@@ -15,10 +18,13 @@ var alloy_income_per_sec: float = 0.0
 var _last_emitted_alloys: int = -1
 
 
-func setup_initial(start_energy_cap: int, start_alloys: int) -> void:
+func setup_initial(start_energy_cap: int, start_alloys: int, apply_perks: bool = true) -> void:
 	energy_capacity = start_energy_cap
 	energy_used = 0
-	alloys = float(start_alloys)
+	alloys = roundf(float(start_alloys) * DIFFICULTY.get_player_resource_mult()) if apply_perks else float(start_alloys)
+	if apply_perks and PROGRESSION.is_perk_unlocked("start_resources"):
+		energy_capacity += 200
+		alloys += 150.0
 	data_res = 0
 	core_fragments = 0
 	alloy_income_per_sec = 0.0

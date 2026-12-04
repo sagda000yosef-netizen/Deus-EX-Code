@@ -11,6 +11,7 @@ signal status_message(msg: String)
 const BUILDING_SCRIPT := preload("res://scripts/buildings/rts_building.gd")
 const COMBAT_UNIT_SCRIPT := preload("res://scripts/combat/rts_combat_unit.gd")
 const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
+const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
 
 var iso_map: Node2D = null
 var economy: Node = null
@@ -203,6 +204,8 @@ func produce_unit(unit_data: Resource, sprite_path: String = "") -> Node2D:
 		return null
 
 	var cost: int = int(unit_data.get("alloy_cost"))
+	if PROGRESSION.is_perk_unlocked("unit_cost_10"):
+		cost = maxi(1, int(round(float(cost) * 0.90)))
 	var upkeep: int = int(unit_data.get("energy_upkeep"))
 	if economy != null:
 		if not bool(economy.call("can_afford", cost, upkeep)):

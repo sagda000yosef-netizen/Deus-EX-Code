@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RTSBuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_building_data.gd" id="1_bdata"]
+
+[resource]
+script = ExtResource("1_bdata")
+building_id = "ares_hq"
+display_name = "ARES Command Bastion"
+display_name_ar = "قلعة قيادة ARES"
+faction_id = "ares"
+sprite_path = "res://assets/processed/ares/buildings/ares_hq.png"
+sprite_scale = 0.22
+footprint_cells = Vector2i(3, 3)
+alloy_cost = 0
+energy_output = 40
+energy_consume = 0
+alloy_income_per_sec = 8.0
+can_produce_units = false
+max_sync = 120.0

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "ares_heavy_mech"
+display_name = "ARES Heavy Mech"
+display_name_ar = "ميكانيكي ثقيل ARES"
+faction_id = "ares"
+unit_class = "infantry_robot"
+move_speed = 118.0
+acceleration = 680.0
+collision_radius = 20.0
+selection_radius = 28.0
+max_sync = 140.0
+standby_duration = 5.0
+alloy_cost = 135
+energy_upkeep = 8
+primary_color = Color(0.937255, 0.266667, 0.266667, 1)
+trim_color = Color(0.145098, 0.172549, 0.227451, 1)

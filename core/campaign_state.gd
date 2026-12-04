@@ -21,6 +21,8 @@ const SAVE_KEY: String = "campaign_state"
 
 ## مراحل مكتملة: {"mission_01_system_reboot": true, ...}
 var completed_stages: Dictionary = {}
+var stage_stars: Dictionary = {}
+var stage_best_times: Dictionary = {}
 ## فصائل مفتوحة: {"deus": true, "ares": false, ...}
 var unlocked_factions: Dictionary = {
 	"deus": true,
@@ -54,6 +56,12 @@ func load_progress() -> void:
 	var c_stages: Variant = saved.get("completed_stages", {})
 	if c_stages is Dictionary:
 		completed_stages = (c_stages as Dictionary).duplicate(true)
+	var s_stars: Variant = saved.get("stage_stars", {})
+	if s_stars is Dictionary:
+		stage_stars = (s_stars as Dictionary).duplicate(true)
+	var s_times: Variant = saved.get("stage_best_times", {})
+	if s_times is Dictionary:
+		stage_best_times = (s_times as Dictionary).duplicate(true)
 	var c_fac: Variant = saved.get("unlocked_factions", {})
 	if c_fac is Dictionary:
 		for k: Variant in (c_fac as Dictionary).keys():
@@ -67,6 +75,8 @@ func save_progress() -> bool:
 	var data: Dictionary = LOCAL_SAVE_SCRIPT.load_game_data()
 	data[SAVE_KEY] = {
 		"completed_stages": completed_stages.duplicate(true),
+		"stage_stars": stage_stars.duplicate(true),
+		"stage_best_times": stage_best_times.duplicate(true),
 		"unlocked_factions": unlocked_factions.duplicate(true),
 		"last_played_stage_id": last_played_stage_id,
 	}
@@ -150,6 +160,10 @@ func complete_stage(stage_id: String) -> bool:
 	completed_stages[stage_id] = true
 	last_played_stage_id = stage_id
 	_apply_unlocks_for(stage_id)
+	# تتبّع الإنجازات (إن كان Autoload Achievements متاحًا)
+	var ach: Node = get_node_or_null("/root/Achievements")
+	if ach != null and ach.has_method("track_stage_completed"):
+		ach.call("track_stage_completed", stage_id)
 	save_progress()
 	mission_completed_global.emit(stage_id, _index_of(stage_id))
 	progress_changed.emit()
@@ -175,6 +189,8 @@ func mark_stage_played(stage_id: String) -> void:
 ## إعادة ضبط كاملة (للاختبارات أو "لعبة جديدة").
 func reset_progress() -> void:
 	completed_stages.clear()
+	stage_stars.clear()
+	stage_best_times.clear()
 	unlocked_factions = {
 		"deus": true,
 		"ares": false,
@@ -187,17 +203,48 @@ func reset_progress() -> void:
 	progress_changed.emit()
 
 
-## تُطبّق الفتحات التلقائية بناءً على المرحلة المكتملة.
-## - إكمال المرحلة 2 (LOST SIGNAL) => اتصال أولي مع أطراف خارجية.
-## - إكمال المرحلة 3 (الاقتصاد والخارجية) => تُفتح بوابة ARES.
-## - إكمال المرحلة 4 (ساحة DEUS EX) => الفصائل الباقية تُفتح تدريجيًا حسب نتائج الساحة.
+func record_stage_rating(stage_id: String, stars: int, elapsed_sec: float) -> Dictionary:
+	load_progress()
+	var clamped_stars: int = clampi(stars, 1, 3)
+	var prev_stars: int = int(stage_stars.get(stage_id, 0))
+	var best_stars: int = maxi(prev_stars, clamped_stars)
+	stage_stars[stage_id] = best_stars
+
+	var prev_time: float = float(stage_best_times.get(stage_id, 0.0))
+	var best_time: float = elapsed_sec if (prev_time <= 0.0 or elapsed_sec < prev_time) else prev_time
+	stage_best_times[stage_id] = best_time
+	save_progress()
+	progress_changed.emit()
+	return {
+		"best_stars": best_stars,
+		"prev_stars": prev_stars,
+		"new_stars_gained": maxi(0, best_stars - prev_stars),
+		"best_time": best_time,
+	}
+
+
+func get_stage_stars(stage_id: String) -> int:
+	return clampi(int(stage_stars.get(stage_id, 0)), 0, 3)
+
+
+func get_total_stars() -> int:
+	var total: int = 0
+	for k: Variant in stage_stars.keys():
+		total += clampi(int(stage_stars[k]), 0, 3)
+	return total
+
+
+## تُطبّق الفتحات التلقائية بناءً على المرحلة المكتملة في مسار الـ RTS:
+## - إكمال المرحلة 2 (LOST SIGNAL) => اتصال أولي وفتح ORACLE.
+## - إكمال المرحلة 3 (الاقتصاد والعلاقات الخارجية) => فتح ARES.
+## - إكمال المرحلة 4 (التوازن الحيوي — GAIA) => فتح GAIA و PROMETHEUS.
 func _apply_unlocks_for(stage_id: String) -> void:
 	match stage_id:
 		"mission_02_lost_signal":
 			unlock_faction("oracle")
 		"stage_03_economy_diplomacy":
 			unlock_faction("ares")
-		"stage_04_deus_ex_arena":
+		"mission_gaia_equilibrium":
 			unlock_faction("gaia")
 			unlock_faction("prometheus")
 

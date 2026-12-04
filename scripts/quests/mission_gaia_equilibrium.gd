@@ -21,6 +21,13 @@ const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd"
 const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
 const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
 const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
+const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
+const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
+const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
+const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
+const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
+const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
+const MINING_SCRIPT := preload("res://scripts/economy/rts_mining_system.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 
 const BLD_HQ_RES := preload("res://data/buildings/gaia_hq.tres")
@@ -67,6 +74,12 @@ var buildings_layer: Node2D = null
 var units_layer: Node2D = null
 var building_manager: Node2D = null
 var selection_manager: Node2D = null
+var mining_system: Node2D = null
+var offscreen_indicators: Control = null
+var pause_menu: CanvasLayer = null
+var squad_bar: PanelContainer = null
+var radar_widget: Control = null
+var mission_debrief: Node = null
 
 var obj1_core_infra: bool = false
 var obj2_expand_and_train: bool = false
@@ -137,6 +150,8 @@ func _ready() -> void:
 func _setup_core_systems() -> void:
 	iso_map = ISO_MAP_SCRIPT.new() as Node2D
 	iso_map.name = "RTSIsoMap"
+	iso_map.set("arena_plate_path", "res://assets/environment/terrain/arena_gaia_bio_domain.png")
+	iso_map.set("arena_rim_color", Color("#00FFA3"))
 	add_child(iso_map)
 
 	economy = ECONOMY_SCRIPT.new()
@@ -180,9 +195,17 @@ func _setup_core_systems() -> void:
 	var hq_pos: Vector2 = iso_map.call("get_deus_hq_world_pos")
 	rts_camera.call("configure_bounds", bounds, hq_pos)
 
+	mining_system = MINING_SCRIPT.new() as Node2D
+	mining_system.name = "RTSMiningSystem"
+	mining_system.set("spawn_own_shuttles", false)
+	mining_system.set("route_line_color", Color(0.0, 1.0, 0.64, 0.34))
+	add_child(mining_system)
+
 
 func _spawn_starter_base_and_forces() -> void:
 	_hq_node = building_manager.call("place_building", BLD_HQ_RES, Vector2i(4, 4), false)
+	if mining_system != null and _hq_node != null:
+		mining_system.call("set_hq_node", _hq_node)
 
 	var starter_specs: Array[Dictionary] = [
 		{"res": UNIT_TROOPER_RES, "sprite": SPRITE_TROOPER, "cell": Vector2i(6, 6), "name": "GAIA_Trooper_01"},
@@ -266,6 +289,11 @@ func _spawn_gaia_maintenance_drone(pos: Vector2, node_name: String) -> Node2D:
 	drone.set("front_texture_path", SPRITE_MAINT)
 	drone.set("back_texture_path", SPRITE_MAINT_BACK)
 	drone.set("home_pos", pos)
+	drone.set("enable_ore_hauling", true)
+	drone.set("hq_node", _hq_node)
+	var cave_ids: Array[String] = ["gaia_mining_cave"]
+	drone.set("mining_cave_ids", cave_ids)
+	drone.connect("ore_delivered", _on_drone_ore_delivered)
 	drone.position = pos
 	units_layer.add_child(drone)
 	return drone
@@ -349,6 +377,10 @@ func _on_medevac_recycled(tech_name_ar: String, _xp_gained: int, alloys_gained: 
 func _on_building_placed(building: Node2D, building_id: String, _cell: Vector2i) -> void:
 	if building != null and building.has_signal("building_double_clicked"):
 		building.connect("building_double_clicked", _on_building_double_clicked)
+	if building_id == "gaia_mining_cave":
+		if mining_system != null:
+			mining_system.call("register_mining_cave", building)
+		_on_status_message("⛏️ تم تشغيل كهف التعدين الحيوي — سينقل درون صيانة GAIA الخامات والمعادن إلى القلعة (مع أولوية الصيانة عند تضرر المنشآت)!")
 	if building_id == "gaia_research_center":
 		_research_center_node = building
 		for h: Node2D in _medevac_helis:
@@ -416,8 +448,13 @@ func _check_mission_victory() -> void:
 		return
 	if obj1_core_infra and obj2_expand_and_train and obj3_ares_neutralized:
 		is_mission_complete = true
+		if mission_debrief != null:
+			mission_debrief.call("attach_to_victory_panel", _victory_panel)
 		if _victory_panel != null:
 			_victory_panel.visible = true
+		var cs: Node = get_node_or_null("/root/CampaignState")
+		if cs != null and cs.has_method("complete_stage"):
+			cs.call("complete_stage", "mission_gaia_equilibrium")
 		mission_completed.emit()
 
 
@@ -485,7 +522,7 @@ func _build_gaia_hud() -> void:
 
 	_res_label = Label.new()
 	_res_label.name = "ResourceSummaryLabel"
-	_res_label.text = "⚡ 0/120 | 🔩 700 | 💾 0"
+	_res_label.text = "⚡ 0/120 | 🔩 700 | 💎 0 | 💾 0"
 	_res_label.add_theme_font_size_override("font_size", 12)
 	_res_label.add_theme_color_override("font_color", Color("#F8FAFC"))
 	top_hbox.add_child(_res_label)
@@ -497,15 +534,42 @@ func _build_gaia_hud() -> void:
 
 	var bg_layer: CanvasLayer = REACTIVE_BG_SCRIPT.new() as CanvasLayer
 	bg_layer.name = "RTSReactiveBackdrop"
-	bg_layer.set("default_bg_id", "prophecy_forest_sanctuary")
+	bg_layer.set("default_bg_id", "gaia_bio_domain")
 	add_child(bg_layer)
 	bg_layer.call("bind_targets", rts_camera, hero_ref)
+
+	var protocol: Node2D = PROTOCOL_SCRIPT.new() as Node2D
+	protocol.name = "RTSFactionProtocol"
+	add_child(protocol)
+	protocol.call("configure", "gaia", units_layer, buildings_layer, null, rts_camera)
+	protocol.call("mount_ui", top_hbox, root)
 
 	var audio_deck: Node = AUDIO_DECK_SCRIPT.new()
 	audio_deck.name = "RTSAudioDeck"
 	add_child(audio_deck)
 	audio_deck.call("mount_ui", top_hbox, root)
 	audio_deck.call("bind_stage_signals", building_manager, selection_manager, null, hero_ref)
+
+	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
+	offscreen_indicators.name = "RTSOffscreenIndicators"
+	root.add_child(offscreen_indicators)
+	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
+	offscreen_indicators.call("track_node_group", "ares_patrol", _ares_units, "دورية ARES", Color("#FB923C"), "⚔", 2)
+
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 50.0, true)
+
+	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
+	root.add_child(squad_bar)
+	squad_bar.call("bind_selection_manager", selection_manager, -132.0)
+
+	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
+	add_child(pause_menu)
+	pause_menu.call("mount", top_hbox, building_manager, "المرحلة 4: التوازن الحيوي GAIA")
+
+	mission_debrief = DEBRIEF_SCRIPT.new()
+	mission_debrief.name = "RTSMissionDebrief"
+	add_child(mission_debrief)
+	mission_debrief.call("configure", "mission_gaia_equilibrium", units_layer, 300.0)
 
 	_notif_btn = Button.new()
 	_notif_btn.name = "NotifToggleButton"
@@ -720,9 +784,19 @@ func _refresh_objectives_ui() -> void:
 		_obj3_lbl.add_theme_color_override("font_color", Color("#00FFA3") if obj3_ares_neutralized else Color("#F8FAFC"))
 
 
+func _on_drone_ore_delivered(amount: int, _cave: Node2D) -> void:
+	if mining_system != null:
+		mining_system.call("add_rare_elements", amount)
+	var alloys_gain: int = amount * 2
+	if economy != null:
+		economy.call("add_salvage_resources", alloys_gain, 0)
+	_on_status_message("🛸 درون الصيانة سلّم شحنة خامات إلى القلعة: +%d 💎 | +%d 🔩" % [amount, alloys_gain])
+
+
 func _on_resources_changed(e_used: int, e_cap: int, alloys_val: int, data_val: int, _core_val: int) -> void:
 	if _res_label != null:
-		_res_label.text = "⚡ %d/%d | 🔩 %d | 💾 %d" % [e_used, e_cap, alloys_val, data_val]
+		var rare_val: int = int(mining_system.get("rare_elements")) if mining_system != null else 0
+		_res_label.text = "⚡ %d/%d | 🔩 %d | 💎 %d | 💾 %d" % [e_used, e_cap, alloys_val, rare_val, data_val]
 
 
 func _on_status_message(msg: String) -> void:

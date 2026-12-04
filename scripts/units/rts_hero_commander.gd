@@ -20,6 +20,9 @@ signal gait_changed(unit: Node2D, new_gait: int)
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
 const HERO_FRAMES := preload("res://data/animations/hero_sprite_frames.tres")
+const GAME_FEEL := preload("res://scripts/managers/rts_game_feel.gd")
+const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
+const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
 
 enum Stance { STAND, CROUCH, CRAWL }
 
@@ -57,6 +60,8 @@ var _weapon_banner_timer: float = 0.0
 var _last_fired_weapon_id: String = "baton"
 var _standby_timer: float = 0.0
 var _anim_sprite: AnimatedSprite2D = null
+var _shadow_sprite: Sprite2D = null
+var _fx_mat: ShaderMaterial = null
 var _desired_rts_vel: Vector2 = Vector2.ZERO
 var is_running: bool = false
 var current_gait: int = 0
@@ -66,6 +71,7 @@ var _loc_state: Dictionary = {}
 var _step_puffs: Array[Dictionary] = []
 var _sprint_trail: Array[Vector2] = []
 var _trail_timer: float = 0.0
+var _weapon_cooldown_mult: float = 1.0
 
 const WEAPONS: Array[Dictionary] = [
 	{"id": "baton", "name_ar": "[1] عصا النبضة", "range": 130.0, "disruption": 26.0, "cooldown": 0.42, "color": Color("#00F0FF")},
@@ -99,6 +105,11 @@ func _on_hub_quick_slot(slot_index: int) -> void:
 
 
 func _ready() -> void:
+	# تتبّع الإنجازات: الأسلحة المستخدمة + دخول STANDBY
+	if not weapon_fired.is_connected(_ach_on_weapon_fired):
+		weapon_fired.connect(_ach_on_weapon_fired)
+	if not standby_changed.is_connected(_ach_on_standby):
+		standby_changed.connect(_ach_on_standby)
 	add_to_group("rts_units")
 	add_to_group("faction_" + faction_id)
 	add_to_group("deus_hero")
@@ -111,18 +122,35 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 
+	_shadow_sprite = VFX.attach_contact_shadow(self, 44.0, 22.0, Vector2(0.0, 6.0))
+	_fx_mat = VFX.create_entity_material(Color("#00F0FF"))
+
 	_anim_sprite = AnimatedSprite2D.new()
 	_anim_sprite.name = "HeroSprite"
 	_anim_sprite.sprite_frames = HERO_FRAMES
 	_anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_anim_sprite.position = Vector2(0.0, -24.0)
+	_anim_sprite.material = _fx_mat
 	_anim_sprite.play("idle")
 	add_child(_anim_sprite)
+	_apply_progression_perks()
 	attack_range = 360.0
-	attack_cooldown = float(WEAPONS[active_weapon_index]["cooldown"])
+	attack_cooldown = float(WEAPONS[active_weapon_index]["cooldown"]) * _weapon_cooldown_mult
 	_apply_depth_scaling()
 	queue_redraw()
 	call_deferred("_connect_input_hub")
+
+
+func _apply_progression_perks() -> void:
+	if PROGRESSION.is_perk_unlocked("hero_hp_20"):
+		max_sync = 120.0
+		sync_level = max_sync
+	if PROGRESSION.is_perk_unlocked("hero_speed_15"):
+		base_move_speed *= 1.15
+	if PROGRESSION.is_perk_unlocked("hero_cooldown_20"):
+		_weapon_cooldown_mult = 0.80
+	if PROGRESSION.is_perk_unlocked("hero_standby_fast"):
+		standby_duration = 3.0
 
 
 func set_direct_control(active: bool) -> void:
@@ -194,7 +222,7 @@ func select_weapon(idx: int) -> void:
 	var next_idx: int = posmod(idx, WEAPONS.size())
 	var changed: bool = next_idx != active_weapon_index
 	active_weapon_index = next_idx
-	attack_cooldown = float(WEAPONS[active_weapon_index]["cooldown"])
+	attack_cooldown = float(WEAPONS[active_weapon_index]["cooldown"]) * _weapon_cooldown_mult
 	attack_range = float(WEAPONS[active_weapon_index]["range"]) if direct_control_active else 360.0
 	_weapon_banner_timer = 1.6
 	if changed:
@@ -237,7 +265,7 @@ func fire_active_weapon() -> bool:
 	if is_in_standby or _fire_cooldown > 0.0:
 		return false
 	var w: Dictionary = WEAPONS[active_weapon_index]
-	_fire_cooldown = float(w["cooldown"])
+	_fire_cooldown = float(w["cooldown"]) * _weapon_cooldown_mult
 	_attack_anim_timer = 0.22
 	_last_fired_weapon_id = str(w["id"])
 	var max_r: float = float(w["range"])
@@ -264,6 +292,7 @@ func fire_active_weapon() -> bool:
 		_beam_end_world = best_enemy.global_position
 		if best_enemy.has_method("apply_sync_disruption"):
 			best_enemy.call("apply_sync_disruption", disr)
+		VFX.spawn_impact_burst(get_parent(), _beam_end_world + Vector2(0.0, -14.0), w["color"], 10, 125.0)
 	else:
 		_beam_end_world = global_position + aim_direction * max_r
 
@@ -275,18 +304,46 @@ func fire_active_weapon() -> bool:
 	return true
 
 
+func _ach_on_weapon_fired(weapon_id: String, _pos: Vector2, _hit: bool) -> void:
+	var ach: Node = get_node_or_null("/root/Achievements")
+	if ach != null and ach.has_method("track_weapon_used"):
+		ach.call("track_weapon_used", weapon_id)
+
+
+func _ach_on_standby(_unit: Node2D, is_standby: bool) -> void:
+	if is_standby:
+		var ach: Node = get_node_or_null("/root/Achievements")
+		if ach != null and ach.has_method("track_hero_standby"):
+			ach.call("track_hero_standby")
+
+
 func apply_sync_disruption(amount: float) -> void:
 	if is_in_standby or amount <= 0.0:
 		return
 	sync_level = maxf(0.0, sync_level - amount)
 	_hit_flash_timer = 0.22
 	_play_hero_sfx("sync_hit")
+	# Game Feel: رقم طافٍ بلون السلاح المصيب + اهتزاز خفيف
+	var w_col: Color = Color("#38BDF8")
+	if active_weapon_index < WEAPONS.size():
+		w_col = WEAPONS[active_weapon_index]["color"]
+	var parent_node: Node = get_parent()
+	if parent_node != null:
+		GAME_FEEL.show_float_number(parent_node, global_position, amount, w_col)
+	var cam := get_viewport().get_camera_2d()
+	if cam != null:
+		GAME_FEEL.shake_camera(cam, 5.0, 0.2)
+	GAME_FEEL.hit_stop(0.05, 0.25)
 	sync_changed.emit(self, sync_level, max_sync)
 	if sync_level <= 0.0:
 		is_in_standby = true
 		_standby_timer = standby_duration
 		velocity = Vector2.ZERO
+		VFX.spawn_standby_ring_burst(get_parent(), global_position, Color("#F59E0B"))
 		standby_changed.emit(self, true)
+	if _fx_mat != null:
+		_fx_mat.set_shader_parameter("hit_flash", clampf(_hit_flash_timer / 0.22, 0.0, 1.0))
+		_fx_mat.set_shader_parameter("standby_amount", 1.0 if is_in_standby else 0.0)
 	queue_redraw()
 
 
@@ -483,18 +540,31 @@ func _apply_depth_scaling() -> void:
 		_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, 0.35)
 		var moving_vertical: bool = velocity.length_squared() > 25.0 and absf(velocity.y) > absf(velocity.x) * 1.1
 		_anim_sprite.flip_h = false if moving_vertical else (aim_direction.x < -0.1)
+	if _shadow_sprite != null:
+		var sh_k: float = depth_scale_factor * maxf(0.55, 1.0 - jump_height / 180.0)
+		_shadow_sprite.scale = Vector2((44.0 * sh_k) / 64.0, (22.0 * sh_k) / 64.0)
+		_shadow_sprite.modulate.a = clampf(1.0 - jump_height / 240.0, 0.35, 1.0)
 
 
 func _update_animation() -> void:
+	if _fx_mat != null:
+		_fx_mat.set_shader_parameter("hit_flash", clampf(_hit_flash_timer / 0.22, 0.0, 1.0))
+		_fx_mat.set_shader_parameter("standby_amount", 1.0 if is_in_standby else 0.0)
 	if _anim_sprite == null or _anim_sprite.sprite_frames == null:
 		return
 	var sf: SpriteFrames = _anim_sprite.sprite_frames
 	if is_in_standby:
-		_anim_sprite.modulate = Color(0.55, 0.58, 0.65, 0.58)
+		if _fx_mat == null:
+			_anim_sprite.modulate = Color(0.55, 0.58, 0.65, 0.58)
+		else:
+			_anim_sprite.modulate = Color.WHITE
 		if _anim_sprite.is_playing():
 			_anim_sprite.pause()
 		return
-	_anim_sprite.modulate = Color(1.0, 0.48, 0.48, 0.96) if _hit_flash_timer > 0.0 else Color.WHITE
+	if _fx_mat != null:
+		_anim_sprite.modulate = Color.WHITE
+	else:
+		_anim_sprite.modulate = Color(1.0, 0.48, 0.48, 0.96) if _hit_flash_timer > 0.0 else Color.WHITE
 
 	var target_anim: StringName = &"idle"
 	if _attack_anim_timer > 0.0 and sf.has_animation(&"strike"):
@@ -532,8 +602,13 @@ func _draw() -> void:
 
 	var r: float = 20.0 * depth_scale_factor
 	draw_set_transform(Vector2(0.0, 6.0), 0.0, Vector2(1.0, 0.5))
-	draw_circle(Vector2.ZERO, r * maxf(0.55, 1.0 - jump_height / 180.0), Color(0.0, 0.0, 0.0, 0.42))
-	if direct_control_active:
+	if _shadow_sprite == null:
+		draw_circle(Vector2.ZERO, r * maxf(0.55, 1.0 - jump_height / 180.0), Color(0.0, 0.0, 0.0, 0.42))
+	if is_in_standby:
+		var sb_ratio: float = 1.0 - clampf(_standby_timer / maxf(standby_duration, 0.1), 0.0, 1.0)
+		draw_arc(Vector2.ZERO, r * 1.32, 0.0, TAU, 28, Color(0.96, 0.62, 0.04, 0.25), 2.4)
+		draw_arc(Vector2.ZERO, r * 1.32, -PI * 0.5, -PI * 0.5 + TAU * sb_ratio, 28, Color("#F59E0B"), 3.4, true)
+	elif direct_control_active:
 		draw_arc(Vector2.ZERO, r * 1.35, 0.0, TAU, 28, Color("#00F0FF"), 2.6)
 	elif is_selected:
 		draw_arc(Vector2.ZERO, r * 1.25, 0.0, TAU, 28, Color("#00FFA3"), 2.2)

@@ -135,6 +135,38 @@ func _run_test() -> void:
 		_fail("Objectives 1 & 2 should be completed after building infrastructure and training units")
 		return
 
+	# اختبار نقل الخامات والمعادن عبر درون صيانة GAIA (بدلاً من المركبة الحربية) + أولوية الصيانة
+	var mining_sys: Node2D = mission.get("mining_system") as Node2D
+	if mining_sys == null:
+		_fail("RTSMiningSystem missing in GAIA mission")
+		return
+	if int(mining_sys.call("get_active_cave_count")) < 1 or int(mining_sys.call("get_shuttle_count")) != 0:
+		_fail("GAIA mining cave should register cave without spawning combat vehicle shuttles")
+		return
+	if not bool(maint_drone.get("enable_ore_hauling")):
+		_fail("GAIA maintenance drone must have enable_ore_hauling enabled")
+		return
+	var cave_node: Node2D = (mining_sys.get("_caves") as Array)[0] as Node2D
+	maint_drone.global_position = cave_node.global_position + Vector2(0.0, -18.0)
+	await process_frame
+	if not bool(maint_drone.get("is_carrying_ore")):
+		_fail("GAIA maintenance drone did not pick up ore at gaia_mining_cave")
+		return
+	var alloys_before: int = int(eco.get("alloys"))
+	maint_drone.global_position = hq.global_position + Vector2(0.0, -24.0)
+	await process_frame
+	if int(mining_sys.get("rare_elements")) <= 0 or int(eco.get("alloys")) <= alloys_before:
+		_fail("GAIA maintenance drone delivery did not award rare elements and alloys to citadel")
+		return
+	# أولوية الصيانة تبقى أعلى: إذا تضررت القلعة يعود للإصلاح فوراً
+	hq.call("apply_sync_disruption", 40.0)
+	maint_drone.set("_scan_timer", 0.0)
+	maint_drone.global_position = hq.global_position + Vector2(-42.0, -14.0)
+	await process_frame
+	if not bool(maint_drone.get("is_repairing")):
+		_fail("GAIA maintenance drone must prioritize repairing damaged buildings over ore hauling")
+		return
+
 	# اختبار تحييد دورية ARES وإتمام المهمة
 	for e_v: Variant in ares_units:
 		var enemy := e_v as Node2D

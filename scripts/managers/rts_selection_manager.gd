@@ -10,7 +10,10 @@ extends Node2D
 signal selection_updated(selected_units: Array[Node2D])
 signal control_groups_updated(groups_summary: Dictionary)
 signal move_order_issued(world_target: Vector2, unit_count: int)
+signal attack_move_order_issued(world_target: Vector2, unit_count: int)
+signal attack_move_mode_changed(active: bool)
 signal attack_order_issued(enemy: Node2D, unit_count: int)
+signal stop_order_issued(unit_count: int)
 
 const ISO_GRID := preload("res://scripts/core/iso_grid.gd")
 
@@ -28,6 +31,8 @@ var _drag_current_world: Vector2 = Vector2.ZERO
 var _move_marker_pos: Vector2 = Vector2.ZERO
 var _move_marker_timer: float = 0.0
 var _move_marker_is_run: bool = false
+var _move_marker_is_attack_move: bool = false
+var attack_move_mode: bool = false
 var _last_right_click_ms: int = 0
 var _last_right_click_pos: Vector2 = Vector2.ZERO
 
@@ -47,6 +52,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				if attack_move_mode and not selected_units.is_empty():
+					issue_attack_move_to(get_global_mouse_position())
+					var vp: Viewport = get_viewport()
+					if vp != null:
+						vp.set_input_as_handled()
+					return
 				_is_dragging = true
 				_drag_start_world = get_global_mouse_position()
 				_drag_current_world = _drag_start_world
@@ -57,6 +68,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_finish_left_selection(mb.shift_pressed)
 				queue_redraw()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+			if attack_move_mode:
+				set_attack_move_mode(false)
 			var target_world: Vector2 = get_global_mouse_position()
 			var now_ms: int = Time.get_ticks_msec()
 			var is_double_click: bool = (now_ms - _last_right_click_ms) <= 380 and target_world.distance_to(_last_right_click_pos) <= 48.0
@@ -79,6 +92,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					assign_control_group(group_idx)
 				else:
 					select_control_group(group_idx)
+			elif key.keycode == KEY_A and not key.ctrl_pressed and not selected_units.is_empty():
+				set_attack_move_mode(not attack_move_mode)
+			elif key.keycode == KEY_ESCAPE and attack_move_mode:
+				set_attack_move_mode(false)
+				var vp_esc: Viewport = get_viewport()
+				if vp_esc != null:
+					vp_esc.set_input_as_handled()
 			elif key.keycode == KEY_X or key.keycode == KEY_H:
 				issue_stop()
 			elif key.keycode == KEY_R:
@@ -250,8 +270,54 @@ func issue_move_to(world_target: Vector2, force_run: bool = false) -> int:
 	_move_marker_pos = clamped_center
 	_move_marker_timer = 0.75
 	_move_marker_is_run = force_run
+	_move_marker_is_attack_move = false
 	queue_redraw()
 	move_order_issued.emit(clamped_center, active.size())
+	return active.size()
+
+
+func set_attack_move_mode(enabled: bool) -> void:
+	var next_mode: bool = enabled and not selected_units.is_empty()
+	if attack_move_mode == next_mode:
+		return
+	attack_move_mode = next_mode
+	attack_move_mode_changed.emit(attack_move_mode)
+
+
+func issue_attack_move_to(world_target: Vector2, force_run: bool = false) -> int:
+	var active: Array[Node2D] = []
+	for u: Node2D in selected_units:
+		if is_instance_valid(u):
+			active.append(u)
+	if active.is_empty():
+		set_attack_move_mode(false)
+		return 0
+
+	var clamped_center: Vector2 = world_target
+	if iso_map != null and iso_map.has_method("clamp_world_position"):
+		clamped_center = iso_map.call("clamp_world_position", world_target)
+
+	var offsets: Array[Vector2] = ISO_GRID.compute_formation_offsets(active.size(), 54.0)
+	for i: int in range(active.size()):
+		var unit: Node2D = active[i]
+		var dest: Vector2 = clamped_center + offsets[i]
+		if iso_map != null and iso_map.has_method("clamp_world_position"):
+			dest = iso_map.call("clamp_world_position", dest)
+		var brain: Node = _get_unit_brain(unit)
+		if brain != null and brain.has_method("issue_attack_move_order"):
+			brain.call("issue_attack_move_order", dest, force_run)
+		elif brain != null and brain.has_method("issue_move_order"):
+			brain.call("issue_move_order", dest)
+		if unit.has_method("set_run_mode"):
+			unit.call("set_run_mode", force_run)
+
+	_move_marker_pos = clamped_center
+	_move_marker_timer = 0.80
+	_move_marker_is_run = force_run
+	_move_marker_is_attack_move = true
+	set_attack_move_mode(false)
+	queue_redraw()
+	attack_move_order_issued.emit(clamped_center, active.size())
 	return active.size()
 
 
@@ -316,11 +382,15 @@ func find_enemy_at(world_pos: Vector2, radius: float = 30.0) -> Node2D:
 
 
 func issue_stop() -> void:
+	var stopped_count: int = 0
 	for u: Node2D in selected_units:
 		if is_instance_valid(u):
 			var brain: Node = _get_unit_brain(u)
 			if brain != null and brain.has_method("issue_stop_order"):
 				brain.call("issue_stop_order")
+				stopped_count += 1
+	if stopped_count > 0:
+		stop_order_issued.emit(stopped_count)
 
 
 func _draw() -> void:
@@ -334,9 +404,14 @@ func _draw() -> void:
 		var t: float = _move_marker_timer / 0.75
 		var r: float = lerpf(28.0, 10.0, t)
 		var col := Color(0.98, 0.75, 0.14, t) if _move_marker_is_run else Color(0.0, 1.0, 0.64, t)
+		if _move_marker_is_attack_move:
+			col = Color(0.98, 0.45, 0.09, clampf(t, 0.0, 1.0))
 		draw_set_transform(_move_marker_pos, 0.0, Vector2(1.0, 0.5))
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, col, 2.5)
-		if _move_marker_is_run:
-			draw_arc(Vector2.ZERO, r * 1.45, 0.0, TAU, 28, Color(col.r, col.g, col.b, t * 0.65), 1.6)
+		if _move_marker_is_run or _move_marker_is_attack_move:
+			draw_arc(Vector2.ZERO, r * 1.45, 0.0, TAU, 28, Color(col.r, col.g, col.b, clampf(t, 0.0, 1.0) * 0.65), 1.6)
+		if _move_marker_is_attack_move:
+			draw_line(Vector2(-16.0, 0.0), Vector2(16.0, 0.0), col, 1.8)
+			draw_line(Vector2(0.0, -16.0), Vector2(0.0, 16.0), col, 1.8)
 		draw_circle(Vector2.ZERO, 4.0, col)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

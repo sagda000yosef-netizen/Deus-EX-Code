@@ -13,7 +13,7 @@ config_version=5
 [application]
 
 config/name="Deus Ex Code"
-run/main_scene="res://scenes/campaign/sector_map_screen.tscn"
+run/main_scene="res://scenes/main_menu/deus_main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 
 TelemetryBus="*res://core/telemetry_bus.gd"
 CampaignState="*res://core/campaign_state.gd"
+Achievements="*res://core/achievements_manager.gd"
 DataLoader="*res://core/data_loader.gd"
 FirebaseManager="*res://firebase_manager.gd"
 FirebaseBridge="*res://firebase_bridge.gd"

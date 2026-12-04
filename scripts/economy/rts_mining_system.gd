@@ -16,9 +16,17 @@ var shipment_size: int = 12
 var drone_speed: float = 135.0
 var yield_multiplier: float = 1.0
 
+var shuttle_texture_path: String = DRONE_TEX_PATH
+var shuttle_back_texture_path: String = ""
+var shuttle_target_size_px: float = 46.0
+var shuttle_carry_tint: Color = Color("#FDE047")
+var shuttle_return_tint: Color = Color("#38BDF8")
+var route_line_color: Color = Color(0.0, 0.85, 1.0, 0.28)
+var spawn_own_shuttles: bool = true
+
 var _hq_node: Node2D = null
 var _caves: Array[Node2D] = []
-var _shuttles: Array[Dictionary] = [] # {"sprite": Sprite2D, "cave": Node2D, "to_hq": bool, "carry": int}
+var _shuttles: Array[Dictionary] = [] # {"sprite", "cave", "to_hq", "carry", "front_tex", "back_tex"}
 
 
 func _ready() -> void:
@@ -33,7 +41,9 @@ func register_mining_cave(cave: Node2D) -> void:
 	if cave == null or cave in _caves:
 		return
 	_caves.append(cave)
-	_spawn_shuttle_drone(cave)
+	if spawn_own_shuttles:
+		_spawn_shuttle_drone(cave)
+	queue_redraw()
 
 
 func set_yield_multiplier(mult: float) -> void:
@@ -59,26 +69,34 @@ func get_active_cave_count() -> int:
 	return _caves.size()
 
 
+func get_shuttle_count() -> int:
+	return _shuttles.size()
+
+
 func _spawn_shuttle_drone(cave: Node2D) -> void:
 	var sp := Sprite2D.new()
 	sp.name = "MiningShuttle_%d" % _shuttles.size()
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if ResourceLoader.exists(DRONE_TEX_PATH):
-		var tex: Texture2D = load(DRONE_TEX_PATH) as Texture2D
-		if tex != null:
-			sp.texture = tex
-			var max_d: float = float(maxi(tex.get_width(), tex.get_height()))
-			var sc: float = 46.0 / maxf(max_d, 1.0)
-			sp.scale = Vector2(sc, sc)
+	var front_path: String = shuttle_texture_path if (not shuttle_texture_path.is_empty() and ResourceLoader.exists(shuttle_texture_path)) else DRONE_TEX_PATH
+	var front_tex: Texture2D = load(front_path) as Texture2D if ResourceLoader.exists(front_path) else null
+	var back_tex: Texture2D = load(shuttle_back_texture_path) as Texture2D if (not shuttle_back_texture_path.is_empty() and ResourceLoader.exists(shuttle_back_texture_path)) else null
+	if front_tex != null:
+		sp.texture = front_tex
+		var max_d: float = float(maxi(front_tex.get_width(), front_tex.get_height()))
+		var sc: float = shuttle_target_size_px / maxf(max_d, 1.0)
+		sp.scale = Vector2(sc, sc)
 	sp.position = cave.global_position + Vector2(0.0, -24.0)
-	sp.modulate = Color("#FDE047")
+	sp.modulate = shuttle_carry_tint
 	add_child(sp)
 	_shuttles.append({
 		"sprite": sp,
 		"cave": cave,
 		"to_hq": true,
 		"carry": roundi(float(shipment_size) * yield_multiplier),
+		"front_tex": front_tex,
+		"back_tex": back_tex,
 	})
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -103,13 +121,47 @@ func _process(delta: float) -> void:
 				shipment_delivered.emit(delivered, cave)
 				sh["to_hq"] = false
 				sh["carry"] = 0
-				sp.modulate = Color("#38BDF8")
+				sp.modulate = shuttle_return_tint
 			else:
 				sh["to_hq"] = true
 				sh["carry"] = roundi(float(shipment_size) * yield_multiplier)
-				sp.modulate = Color("#FDE047")
+				sp.modulate = shuttle_carry_tint
 		else:
 			sp.position += to_t.normalized() * drone_speed * delta
 			sp.flip_h = to_t.x < -1.0
-			var base_sc: float = 46.0 / maxf(float(maxi(sp.texture.get_width(), sp.texture.get_height())), 1.0) if sp.texture != null else 0.1
+			var front_tex: Texture2D = sh.get("front_tex") as Texture2D
+			var back_tex: Texture2D = sh.get("back_tex") as Texture2D
+			if back_tex != null and to_t.y < -1.0:
+				sp.texture = back_tex
+			elif front_tex != null:
+				sp.texture = front_tex
+			var cur_tex: Texture2D = sp.texture
+			var base_sc: float = shuttle_target_size_px / maxf(float(maxi(cur_tex.get_width(), cur_tex.get_height())), 1.0) if cur_tex != null else 0.1
 			DEPTH_PERSP.apply_to_visual(sp, base_sc, sp.global_position.y)
+	if not _shuttles.is_empty():
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _hq_node == null or not is_instance_valid(_hq_node):
+		return
+	var hq_pos: Vector2 = _hq_node.global_position + Vector2(0.0, -14.0)
+	for cave: Node2D in _caves:
+		if is_instance_valid(cave):
+			draw_dashed_line(cave.global_position + Vector2(0.0, -8.0), hq_pos, route_line_color, 1.8, 7.0)
+	for sh: Dictionary in _shuttles:
+		if not bool(sh.get("to_hq", false)):
+			continue
+		var sp: Sprite2D = sh["sprite"] as Sprite2D
+		if not is_instance_valid(sp):
+			continue
+		# جوهرة خامات مضيئة فوق الناقلة أثناء نقل المعادن إلى القلعة
+		var gem_c: Vector2 = sp.position + Vector2(0.0, -24.0)
+		var pts := PackedVector2Array([
+			gem_c + Vector2(0.0, -6.5),
+			gem_c + Vector2(5.5, 0.0),
+			gem_c + Vector2(0.0, 6.5),
+			gem_c + Vector2(-5.5, 0.0),
+		])
+		draw_colored_polygon(pts, Color("#00FFA3"))
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#FDE047"), 1.4)

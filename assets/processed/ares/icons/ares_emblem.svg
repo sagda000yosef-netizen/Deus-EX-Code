@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="aresFlame" x1="0" y1="1" x2="0.6" y2="0">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="55%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+    <linearGradient id="aresSteel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E242B"/>
+    </linearGradient>
+  </defs>
+  <!-- Angular dark-gunmetal beveled war shield -->
+  <polygon points="64,6 116,28 106,88 64,122 22,88 12,28" fill="url(#aresSteel)" stroke="#64748B" stroke-width="3.5" stroke-linejoin="miter"/>
+  <polygon points="64,14 108,33 99,84 64,114 29,84 20,33" fill="#181C22" stroke="#EA580C" stroke-width="2.4"/>
+  <!-- Stylized ARES war flame emblem -->
+  <path d="M64 24 C74 42 90 54 88 74 C86 88 76 96 64 98 C52 96 42 88 40 74 C38 56 52 44 64 24 Z" fill="url(#aresFlame)" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M64 48 C70 60 76 66 74 78 C72 86 68 90 64 91 C60 90 56 86 54 78 C52 66 58 60 64 48 Z" fill="#1E242B"/>
+  <polygon points="64,62 70,76 64,84 58,76" fill="#FDE047"/>
+</svg>

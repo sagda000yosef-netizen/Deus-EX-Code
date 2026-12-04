@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RTSBuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_building_data.gd" id="1_bdata"]
+
+[resource]
+script = ExtResource("1_bdata")
+building_id = "ares_unit_factory"
+display_name = "ARES War Foundry"
+display_name_ar = "مصنع الوحدات المدرّع ARES"
+faction_id = "ares"
+sprite_path = "res://assets/processed/ares/buildings/ares_unit_factory.png"
+sprite_scale = 0.21
+footprint_cells = Vector2i(2, 2)
+alloy_cost = 180
+energy_output = 0
+energy_consume = 40
+alloy_income_per_sec = 0.0
+can_produce_units = true
+max_sync = 115.0

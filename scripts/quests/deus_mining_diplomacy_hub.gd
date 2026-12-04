@@ -19,6 +19,12 @@ const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd"
 const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
 const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
 const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
+const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
+const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
+const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
+const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
+const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
+const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 
 const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
@@ -61,6 +67,11 @@ var market_research: Node = null
 var progression_tree: Node = null
 var category_dock: Control = null
 var building_context_menu: Control = null
+var offscreen_indicators: Control = null
+var pause_menu: CanvasLayer = null
+var squad_bar: PanelContainer = null
+var radar_widget: Control = null
+var mission_debrief: Node = null
 
 var has_mining_cave: bool = false
 var has_diplomatic_tower: bool = false
@@ -128,6 +139,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _setup_systems() -> void:
 	iso_map = ISO_MAP_SCRIPT.new() as Node2D
 	iso_map.name = "RTSIsoMap"
+	iso_map.set("arena_plate_path", "res://assets/environment/terrain/arena_ares_iron_front.png")
+	iso_map.set("arena_rim_color", Color("#FB923C"))
 	add_child(iso_map)
 
 	economy = ECONOMY_SCRIPT.new()
@@ -619,12 +632,10 @@ func _build_hud() -> void:
 
 	var next_s4_btn := Button.new()
 	next_s4_btn.name = "NextStage04Button"
-	next_s4_btn.text = "⚔️ المرحلة 4 ▶"
+	next_s4_btn.text = "🌿 المرحلة 4 ▶"
 	next_s4_btn.focus_mode = Control.FOCUS_NONE
 	next_s4_btn.pressed.connect(func() -> void:
-		var tree: SceneTree = get_tree()
-		if tree != null and ResourceLoader.exists("res://arenas/stage3_deus_ex/stage3_deus_ex.tscn"):
-			tree.change_scene_to_file("res://arenas/stage3_deus_ex/stage3_deus_ex.tscn")
+		FLOW.open_gaia_mission(get_tree())
 	)
 	th.add_child(next_s4_btn)
 
@@ -635,15 +646,42 @@ func _build_hud() -> void:
 
 	var bg_layer: CanvasLayer = REACTIVE_BG_SCRIPT.new() as CanvasLayer
 	bg_layer.name = "RTSReactiveBackdrop"
-	bg_layer.set("default_bg_id", "cyber_oracle_sanctum")
+	bg_layer.set("default_bg_id", "ares_iron_front")
 	add_child(bg_layer)
 	bg_layer.call("bind_targets", rts_camera, hero_ref)
+
+	var protocol: Node2D = PROTOCOL_SCRIPT.new() as Node2D
+	protocol.name = "RTSFactionProtocol"
+	add_child(protocol)
+	protocol.call("configure", "deus", units_layer, buildings_layer, null, rts_camera)
+	protocol.call("mount_ui", th, root)
 
 	var audio_deck: Node = AUDIO_DECK_SCRIPT.new()
 	audio_deck.name = "RTSAudioDeck"
 	add_child(audio_deck)
 	audio_deck.call("mount_ui", th, root)
 	audio_deck.call("bind_stage_signals", building_manager, selection_manager, progression_tree, hero_ref)
+
+	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
+	offscreen_indicators.name = "RTSOffscreenIndicators"
+	root.add_child(offscreen_indicators)
+	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
+	offscreen_indicators.call("set_auto_track_enemies", "ares", "موجة ARES", Color("#EF4444"), "⚔")
+
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, th, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "bottom_right", 48.0, true)
+
+	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
+	root.add_child(squad_bar)
+	squad_bar.call("bind_selection_manager", selection_manager, -52.0)
+
+	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
+	add_child(pause_menu)
+	pause_menu.call("mount", th, building_manager, "المرحلة 3: التعدين والعلاقات")
+
+	mission_debrief = DEBRIEF_SCRIPT.new()
+	mission_debrief.name = "RTSMissionDebrief"
+	add_child(mission_debrief)
+	mission_debrief.call("configure", "stage_03_economy_diplomacy", units_layer, 360.0)
 
 	# قائمة الصور المصغّرة والترقية عند النقر المزدوج على أي منشأة
 	building_context_menu = CONTEXT_MENU_SCRIPT.new() as Control
@@ -883,12 +921,10 @@ func _build_hud() -> void:
 	vic_v.add_child(vic_btns)
 
 	var vic_next := Button.new()
-	vic_next.text = "⚔️ المرحلة التالية"
+	vic_next.text = "🌿 المرحلة 4 — التوازن الحيوي"
 	vic_next.focus_mode = Control.FOCUS_NONE
 	vic_next.pressed.connect(func() -> void:
-		var tree: SceneTree = get_tree()
-		if tree != null and ResourceLoader.exists("res://arenas/stage3_deus_ex/stage3_deus_ex.tscn"):
-			tree.change_scene_to_file("res://arenas/stage3_deus_ex/stage3_deus_ex.tscn")
+		FLOW.open_gaia_mission(get_tree())
 	)
 	vic_btns.add_child(vic_next)
 
@@ -986,6 +1022,8 @@ func _check_stage5_victory() -> void:
 		return
 
 	_scenario_won = true
+	if mission_debrief != null:
+		mission_debrief.call("attach_to_victory_panel", _victory_panel)
 	var cs: Node = get_node_or_null("/root/CampaignState")
 	if cs != null and cs.has_method("complete_stage"):
 		cs.call("complete_stage", "stage_03_economy_diplomacy")

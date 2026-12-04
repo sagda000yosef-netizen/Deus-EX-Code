@@ -1,0 +1,216 @@
+class_name RTSSquadCommandBar
+extends PanelContainer
+
+## شريط أوامر الفرقة المحددة (Squad Command Bar) أسفل وسط الشاشة:
+## - يعرض الوحدات المحددة ومستوى تزامنها المباشر (حتى 5 بطاقات مدمجة).
+## - أزرار سريعة لـ: هجوم-تحرك [A]، ثبات [X]، مشي/جري [R]، ومجموعات التحكم [1..5].
+
+const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
+
+var _selection_mgr: Node2D = null
+var _selected_units: Array[Node2D] = []
+
+var _count_lbl: Label = null
+var _unit_pills_box: HBoxContainer = null
+var _atk_move_btn: Button = null
+var _stop_btn: Button = null
+var _run_btn: Button = null
+var _group_btns: Array[Button] = []
+var _refresh_timer: float = 0.0
+
+
+func _ready() -> void:
+	name = "RTSSquadCommandBar"
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_ui()
+
+
+func _build_ui() -> void:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.04, 0.08, 0.16, 0.86)
+	st.border_color = Color(0.0, 0.83, 1.0, 0.65)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(8)
+	st.content_margin_left = 8.0
+	st.content_margin_right = 8.0
+	st.content_margin_top = 4.0
+	st.content_margin_bottom = 4.0
+	add_theme_stylebox_override("panel", st)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 6)
+	add_child(hbox)
+
+	_count_lbl = Label.new()
+	_count_lbl.name = "SquadCountLabel"
+	_count_lbl.text = "الفرقة (0)"
+	_count_lbl.custom_minimum_size = Vector2(68.0, 0.0)
+	_count_lbl.add_theme_font_size_override("font_size", 11)
+	_count_lbl.add_theme_color_override("font_color", Color("#00D4FF"))
+	hbox.add_child(_count_lbl)
+
+	_unit_pills_box = HBoxContainer.new()
+	_unit_pills_box.name = "SquadUnitPills"
+	_unit_pills_box.add_theme_constant_override("separation", 4)
+	_unit_pills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_child(_unit_pills_box)
+
+	_atk_move_btn = Button.new()
+	_atk_move_btn.name = "AttackMoveButton"
+	_atk_move_btn.text = "⚔ [A]"
+	_atk_move_btn.tooltip_text = "أمر التقدم والاشتباك التلقائي (Attack-Move)"
+	_atk_move_btn.focus_mode = Control.FOCUS_NONE
+	_atk_move_btn.add_theme_font_size_override("font_size", 11)
+	_atk_move_btn.pressed.connect(func() -> void:
+		if _selection_mgr != null and _selection_mgr.has_method("set_attack_move_mode"):
+			var cur: bool = bool(_selection_mgr.get("attack_move_mode"))
+			_selection_mgr.call("set_attack_move_mode", not cur)
+			UI_AUDIO.play_ui(self, "ui_click", -4.0)
+	)
+	hbox.add_child(_atk_move_btn)
+
+	_stop_btn = Button.new()
+	_stop_btn.name = "HoldPositionButton"
+	_stop_btn.text = "🛑 [X]"
+	_stop_btn.tooltip_text = "تثبيت الموقع (Hold Position)"
+	_stop_btn.focus_mode = Control.FOCUS_NONE
+	_stop_btn.add_theme_font_size_override("font_size", 11)
+	_stop_btn.pressed.connect(func() -> void:
+		if _selection_mgr != null and _selection_mgr.has_method("issue_stop"):
+			_selection_mgr.call("issue_stop")
+	)
+	hbox.add_child(_stop_btn)
+
+	_run_btn = Button.new()
+	_run_btn.name = "SprintToggleButton"
+	_run_btn.text = "🏃 [R]"
+	_run_btn.tooltip_text = "تبديل المشي / الجري للفرقة"
+	_run_btn.focus_mode = Control.FOCUS_NONE
+	_run_btn.add_theme_font_size_override("font_size", 11)
+	_run_btn.pressed.connect(func() -> void:
+		if _selection_mgr != null and _selection_mgr.has_method("toggle_run_mode"):
+			_selection_mgr.call("toggle_run_mode")
+			UI_AUDIO.play_ui(self, "ui_click", -5.0)
+	)
+	hbox.add_child(_run_btn)
+
+	_group_btns.clear()
+	for gid: int in range(1, 6):
+		var gb := Button.new()
+		gb.name = "GroupBtn_%d" % gid
+		gb.text = "%d" % gid
+		gb.custom_minimum_size = Vector2(22.0, 24.0)
+		gb.focus_mode = Control.FOCUS_NONE
+		gb.add_theme_font_size_override("font_size", 10)
+		var cap_id: int = gid
+		gb.pressed.connect(func() -> void:
+			if _selection_mgr != null and _selection_mgr.has_method("select_control_group"):
+				_selection_mgr.call("select_control_group", cap_id)
+		)
+		hbox.add_child(gb)
+		_group_btns.append(gb)
+
+
+func bind_selection_manager(sel_mgr: Node2D, bottom_offset: float = -8.0) -> void:
+	_selection_mgr = sel_mgr
+	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	offset_left = -315.0
+	offset_right = 315.0
+	offset_top = bottom_offset - 42.0
+	offset_bottom = bottom_offset
+
+	if sel_mgr != null:
+		if sel_mgr.has_signal("selection_updated") and not sel_mgr.is_connected("selection_updated", _on_selection_updated):
+			sel_mgr.connect("selection_updated", _on_selection_updated)
+		if sel_mgr.has_signal("control_groups_updated") and not sel_mgr.is_connected("control_groups_updated", _on_groups_updated):
+			sel_mgr.connect("control_groups_updated", _on_groups_updated)
+		if sel_mgr.has_signal("attack_move_mode_changed") and not sel_mgr.is_connected("attack_move_mode_changed", _on_attack_move_mode_changed):
+			sel_mgr.connect("attack_move_mode_changed", _on_attack_move_mode_changed)
+		var cur_sel: Variant = sel_mgr.get("selected_units")
+		if cur_sel is Array:
+			_on_selection_updated(cur_sel as Array)
+		if sel_mgr.has_method("get_control_groups_summary"):
+			_on_groups_updated(sel_mgr.call("get_control_groups_summary") as Dictionary)
+
+
+func _on_selection_updated(units: Array) -> void:
+	_selected_units.clear()
+	for item: Variant in units:
+		if item is Node2D and is_instance_valid(item):
+			_selected_units.append(item as Node2D)
+	_rebuild_pills()
+
+
+func _on_groups_updated(summary: Dictionary) -> void:
+	for i: int in range(_group_btns.size()):
+		var gid: int = i + 1
+		var cnt: int = int(summary.get(gid, 0))
+		var b: Button = _group_btns[i]
+		b.text = "%d(%d)" % [gid, cnt] if cnt > 0 else "%d" % gid
+		b.modulate = Color("#00FFA3") if cnt > 0 else Color(0.65, 0.72, 0.82, 0.55)
+
+
+func _on_attack_move_mode_changed(active: bool) -> void:
+	if _atk_move_btn != null:
+		_atk_move_btn.modulate = Color("#F97316") if active else Color.WHITE
+		_atk_move_btn.text = "⚔ اختر هدف!" if active else "⚔ [A]"
+
+
+func _rebuild_pills() -> void:
+	if _count_lbl != null:
+		_count_lbl.text = "الفرقة (%d)" % _selected_units.size()
+	if _unit_pills_box == null:
+		return
+	for ch: Node in _unit_pills_box.get_children():
+		ch.queue_free()
+
+	var shown: int = mini(5, _selected_units.size())
+	for i: int in range(shown):
+		var u: Node2D = _selected_units[i]
+		var pill := VBoxContainer.new()
+		pill.custom_minimum_size = Vector2(36.0, 26.0)
+		pill.add_theme_constant_override("separation", 2)
+
+		var nm := Label.new()
+		var u_class: String = str(u.call("get_unit_class")) if u.has_method("get_unit_class") else "bot"
+		nm.text = "مدرعة" if u_class == "medium_tank" else ("استطلاع" if u_class == "recon" else "مقاتل")
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.add_theme_font_size_override("font_size", 9)
+		pill.add_child(nm)
+
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(36.0, 6.0)
+		var max_v: Variant = u.get("max_sync")
+		var cur_v: Variant = u.get("sync_level")
+		bar.max_value = float(max_v) if max_v != null else 100.0
+		bar.value = float(cur_v) if cur_v != null else 100.0
+		pill.add_child(bar)
+		pill.set_meta("unit_ref", u)
+		pill.set_meta("sync_bar", bar)
+		_unit_pills_box.add_child(pill)
+
+	if _selected_units.size() > 5:
+		var more := Label.new()
+		more.text = "+%d" % (_selected_units.size() - 5)
+		more.add_theme_font_size_override("font_size", 10)
+		more.add_theme_color_override("font_color", Color("#94A3B8"))
+		_unit_pills_box.add_child(more)
+
+
+func _process(delta: float) -> void:
+	_refresh_timer -= delta
+	if _refresh_timer > 0.0:
+		return
+	_refresh_timer = 0.25
+	if _unit_pills_box == null:
+		return
+	for ch: Node in _unit_pills_box.get_children():
+		if not ch.has_meta("unit_ref") or not ch.has_meta("sync_bar"):
+			continue
+		var u: Node2D = ch.get_meta("unit_ref") as Node2D
+		var bar: ProgressBar = ch.get_meta("sync_bar") as ProgressBar
+		if u != null and is_instance_valid(u) and bar != null:
+			var cur_v: Variant = u.get("sync_level")
+			if cur_v != null:
+				bar.value = float(cur_v)

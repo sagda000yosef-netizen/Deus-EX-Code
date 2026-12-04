@@ -19,6 +19,13 @@ const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd"
 const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
 const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
 const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
+const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
+const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
+const ONBOARDING_SCRIPT := preload("res://scripts/managers/rts_mission1_onboarding.gd")
+const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
+const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
+const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
+const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 
 const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
@@ -44,6 +51,12 @@ var buildings_layer: Node2D = null
 var units_layer: Node2D = null
 var building_manager: Node2D = null
 var selection_manager: Node2D = null
+var offscreen_indicators: Control = null
+var onboarding: Node2D = null
+var pause_menu: CanvasLayer = null
+var squad_bar: PanelContainer = null
+var radar_widget: Control = null
+var mission_debrief: Node = null
 
 var obj1_power_built: bool = false
 var obj2_factory_and_unit: bool = false
@@ -86,6 +99,8 @@ func _ready() -> void:
 func _setup_core_systems() -> void:
 	iso_map = ISO_MAP_SCRIPT.new() as Node2D
 	iso_map.name = "RTSIsoMap"
+	iso_map.set("arena_plate_path", "res://assets/environment/terrain/arena_deus_reboot_citadel.png")
+	iso_map.set("arena_rim_color", Color("#00D4FF"))
 	add_child(iso_map)
 
 	economy = ECONOMY_SCRIPT.new()
@@ -258,6 +273,8 @@ func _check_mission_victory() -> void:
 		return
 	if obj1_power_built and obj2_factory_and_unit and obj3_ares_neutralized:
 		is_mission_complete = true
+		if mission_debrief != null:
+			mission_debrief.call("attach_to_victory_panel", _victory_panel)
 		if _victory_panel != null:
 			_victory_panel.visible = true
 		_report_stage_completed()
@@ -358,9 +375,15 @@ func _build_mission_hud() -> void:
 
 	var bg_layer: CanvasLayer = REACTIVE_BG_SCRIPT.new() as CanvasLayer
 	bg_layer.name = "RTSReactiveBackdrop"
-	bg_layer.set("default_bg_id", "deus_ex_ai_mainframe")
+	bg_layer.set("default_bg_id", "deus_reboot_citadel")
 	add_child(bg_layer)
 	bg_layer.call("bind_targets", rts_camera, hero_ref)
+
+	var protocol: Node2D = PROTOCOL_SCRIPT.new() as Node2D
+	protocol.name = "RTSFactionProtocol"
+	add_child(protocol)
+	protocol.call("configure", "deus", units_layer, buildings_layer, null, rts_camera)
+	protocol.call("mount_ui", top_hbox, root)
 
 	var audio_deck: Node = AUDIO_DECK_SCRIPT.new()
 	audio_deck.name = "RTSAudioDeck"
@@ -423,6 +446,7 @@ func _build_mission_hud() -> void:
 	dock.add_child(dock_hbox)
 
 	var build_btn := Button.new()
+	build_btn.name = "BuildMenuButton"
 	build_btn.text = "🏗️ المنشآت ▴"
 	build_btn.focus_mode = Control.FOCUS_NONE
 	build_btn.custom_minimum_size = Vector2(96.0, 24.0)
@@ -460,6 +484,7 @@ func _build_mission_hud() -> void:
 	bm_vbox.add_child(bm_hdr)
 
 	var btn_pp := Button.new()
+	btn_pp.name = "BuildPowerPlantButton"
 	btn_pp.text = "⚡ محطة طاقة DEUS (120 🔩)"
 	btn_pp.focus_mode = Control.FOCUS_NONE
 	btn_pp.pressed.connect(func() -> void:
@@ -469,6 +494,7 @@ func _build_mission_hud() -> void:
 	bm_vbox.add_child(btn_pp)
 
 	var btn_uf := Button.new()
+	btn_uf.name = "BuildUnitFactoryButton"
 	btn_uf.text = "🏭 مصنع وحدات DEUS (180 🔩 | 40 ⚡)"
 	btn_uf.focus_mode = Control.FOCUS_NONE
 	btn_uf.pressed.connect(func() -> void:
@@ -476,6 +502,48 @@ func _build_mission_hud() -> void:
 		building_manager.call("start_placement", BLD_UF_RES)
 	)
 	bm_vbox.add_child(btn_uf)
+
+	# مؤشرات حافة الشاشة للأهداف والهجمات + التوجيه التفاعلي لأول 90 ثانية
+	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
+	offscreen_indicators.name = "RTSOffscreenIndicators"
+	root.add_child(offscreen_indicators)
+	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
+	offscreen_indicators.call("track_node_group", "ares_patrol", _ares_units, "دورية ARES", Color("#FB923C"), "⚔", 2)
+
+	onboarding = ONBOARDING_SCRIPT.new() as Node2D
+	onboarding.name = "RTSMission1Onboarding"
+	add_child(onboarding)
+	onboarding.call("setup", {
+		"iso_map": iso_map,
+		"selection_manager": selection_manager,
+		"building_manager": building_manager,
+		"protocol": protocol,
+		"hero": hero_ref,
+		"indicators": offscreen_indicators,
+		"hud_root": root,
+		"ares_units": _ares_units,
+		"build_menu_btn": build_btn,
+		"build_menu_panel": _build_menu_panel,
+		"power_plant_btn": btn_pp,
+		"unit_factory_btn": btn_uf,
+		"protocol_btn": top_hbox.get_node_or_null("FactionProtocolButton"),
+	})
+
+	# الخريطة المصغرة القابلة للطي + شريط الفرقة المحددة + قائمة الإيقاف المؤقت + مقوّم الأداء
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 48.0, true)
+
+	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
+	root.add_child(squad_bar)
+	squad_bar.call("bind_selection_manager", selection_manager, -8.0)
+
+	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
+	add_child(pause_menu)
+	pause_menu.call("mount", top_hbox, building_manager, "المهمة 1: SYSTEM REBOOT")
+
+	mission_debrief = DEBRIEF_SCRIPT.new()
+	mission_debrief.name = "RTSMissionDebrief"
+	add_child(mission_debrief)
+	mission_debrief.call("configure", "mission_01_system_reboot", units_layer, 240.0)
 
 	# القائمة المنسدلة للإشعارات
 	_notif_menu_panel = PanelContainer.new()

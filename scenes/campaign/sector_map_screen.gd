@@ -4,14 +4,16 @@ extends Node2D
 ## شاشة خريطة القطاعات — بوابة الحملة.
 ##
 ## تقرأ المراحل من `RTSCampaignFlow.STAGES` (مصدر الحقيقة الوحيد) وحالتها من
-## `CampaignState` (autoload)، وتُظهر كل مرحلة كبطاقة: مقفلة / مفتوحة / مكتملة.
+## `CampaignState` (autoload)، وتعرضها كخريطة بصرية: عقد متوهجة على مسار متعرج
+## (مقفلة / مفتوحة / مكتملة) عبر `SectorMapNodes`، مع رأس تقدم وتذييل أزرار.
 ##
-## التخطيط خطّي (شبكة بطاقات المراحل) — لا يعتمد على أي أصول خارجية، ويُبنى بالكود
-## مثل بقية واجهات المشروع.
+## لا تعتمد على أي أصول خارجية، وتُبنى بالكود مثل بقية واجهات المشروع.
 
 signal stage_selected(stage_id: String)
 
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
+const MAP_NODES_SCRIPT := preload("res://scenes/campaign/sector_map_nodes.gd")
+const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 
 const ACCENT := Color("#00D4FF")
 const ACCENT_OK := Color("#00FFA3")
@@ -20,17 +22,42 @@ const TEXT := Color("#F8FAFC")
 const TEXT_DIM := Color("#94A3B8")
 const PANEL_BG := Color(0.04, 0.08, 0.16, 0.94)
 
-var _cards: Dictionary = {} # stage_id -> Button
+var _cards: Dictionary = {} # stage_id -> Button (مرجع legacy للبطاقات المخفية)
 var _status_labels: Dictionary = {} # stage_id -> Label
+var _map_nodes: Control = null
 var _header_label: Label = null
 var _progress_label: Label = null
 var _factions_label: Label = null
 var _continue_btn: Button = null
 var _background_phase: float = 0.0
+var _grid_overlay: Control = null
+
+
+class StaticGridOverlay:
+	extends Control
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+		queue_redraw()
+
+	func _draw() -> void:
+		var s: Vector2 = size
+		var step: float = 64.0
+		var col := Color(0.0, 0.83, 1.0, 1.0)
+		var y: float = 0.0
+		while y < s.y:
+			draw_line(Vector2(0.0, y), Vector2(s.x, y), col, 1.0)
+			y += step
+		var x: float = 0.0
+		while x < s.x:
+			draw_line(Vector2(x, 0.0), Vector2(x, s.y), col, 1.0)
+			x += step
 
 
 func _ready() -> void:
-	# عرض المقدمة دائمًا عند كل فتح جديد للعبة قبل بناء شاشة خريطة القطاعات
+	# عرض المقدمة عند أول فتح جديد للعبة إذا لم تُتخطَّ عبر متابعة الحملة
 	if not FLOW.was_intro_shown_this_session():
 		call_deferred("_maybe_auto_intro")
 		return
@@ -54,7 +81,8 @@ func _connect_state() -> void:
 
 func _process(delta: float) -> void:
 	_background_phase = fmod(_background_phase + delta * 0.35, TAU)
-	queue_redraw()
+	if _grid_overlay != null:
+		_grid_overlay.modulate.a = (sin(_background_phase) * 0.5 + 0.5) * 0.05 + 0.02
 
 
 # === الخلفية ===
@@ -70,21 +98,10 @@ func _build_background() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
 
-
-func _draw() -> void:
-	# شبكة أفقية خافتة تعطي إحساسًا بشاشة قيادة متقدمة
-	var vp: Vector2 = get_viewport_rect().size
-	var step: float = 64.0
-	var glow: float = (sin(_background_phase) * 0.5 + 0.5) * 0.05 + 0.02
-	var col := Color(0.0, 0.83, 1.0, glow)
-	var y: float = 0.0
-	while y < vp.y:
-		draw_line(Vector2(0.0, y), Vector2(vp.x, y), col, 1.0)
-		y += step
-	var x: float = 0.0
-	while x < vp.x:
-		draw_line(Vector2(x, 0.0), Vector2(x, vp.y), col, 1.0)
-		x += step
+	_grid_overlay = StaticGridOverlay.new()
+	_grid_overlay.name = "GridOverlay"
+	_grid_overlay.modulate.a = 0.04
+	layer.add_child(_grid_overlay)
 
 
 # === الواجهة ===
@@ -144,27 +161,27 @@ func _build_ui() -> void:
 	DeusUiKit.style_label(_factions_label, 13, DeusUiKit.C_TEXT_DIM)
 	header_v.add_child(_factions_label)
 
-	# شبكة البطاقات — تتمدّد رأسياً بين الرأس والتذييل بدل ارتفاع ثابت
-	var grid := GridContainer.new()
-	grid.name = "StageGrid"
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	grid.set_anchors_preset(Control.PRESET_FULL_RECT)
-	grid.offset_left = 24.0
-	grid.offset_top = 158.0
-	grid.offset_right = -24.0
-	grid.offset_bottom = -108.0
-	grid.mouse_filter = Control.MOUSE_FILTER_PASS
-	root.add_child(grid)
+	# الخريطة البصرية — عقد متوهجة على مسار متعرج بدل بطاقات نصية
+	var map_wrap := PanelContainer.new()
+	map_wrap.name = "VisualMapWrap"
+	map_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_wrap.offset_left = 24.0
+	map_wrap.offset_top = 130.0
+	map_wrap.offset_right = -24.0
+	map_wrap.offset_bottom = -108.0
+	var map_style := StyleBoxFlat.new()
+	map_style.bg_color = Color(0.02, 0.05, 0.1, 0.6)
+	map_style.border_color = Color(0.0, 0.83, 1.0, 0.25)
+	map_style.set_border_width_all(1)
+	map_style.set_corner_radius_all(12)
+	map_wrap.add_theme_stylebox_override("panel", map_style)
+	root.add_child(map_wrap)
 
-	for s: Dictionary in FLOW.STAGES:
-		var stage_id: String = str(s.get("id", ""))
-		if stage_id.is_empty():
-			continue
-		var card: Button = _make_stage_card(s)
-		grid.add_child(card)
-		_cards[stage_id] = card
+	_map_nodes = MAP_NODES_SCRIPT.new()
+	_map_nodes.name = "SectorMapNodes"
+	map_wrap.add_child(_map_nodes)
+	if _map_nodes.has_signal("stage_clicked"):
+		_map_nodes.connect("stage_clicked", _on_card_pressed)
 
 	# شريط سفلي: استئناف + إعادة ضبط (للاختبار)
 	var footer := PanelContainer.new()
@@ -232,6 +249,7 @@ func _build_ui() -> void:
 	DeusUiKit.style_button(reset_btn, 12)
 	reset_btn.pressed.connect(_on_reset_pressed)
 	footer_h.add_child(reset_btn)
+	UI_AUDIO.attach_to_control_tree(root)
 
 
 func _make_stage_card(stage: Dictionary) -> Button:
@@ -317,6 +335,10 @@ func _refresh() -> void:
 			names.append(str(f).to_upper())
 		_factions_label.text = "الفصائل المفتوحة: " + (" — ".join(names) if not names.is_empty() else "لا شيء")
 
+	# تحديث حالة الخريطة البصرية
+	if _map_nodes != null and _map_nodes.has_method("refresh_status"):
+		_map_nodes.call("refresh_status")
+
 	for stage_id: Variant in _cards.keys():
 		var sid: String = str(stage_id)
 		var status_str: String = str(cs.call("get_stage_status", sid))
@@ -377,6 +399,7 @@ func _launch_stage(stage_id: String) -> void:
 	var path: String = str(stage.get("scene_path", ""))
 	if path.is_empty():
 		return
+	UI_AUDIO.play_ui(self, "ui_confirm", -4.0)
 	var cs: Node = get_node_or_null("/root/CampaignState")
 	if cs != null:
 		cs.call("mark_stage_played", stage_id)

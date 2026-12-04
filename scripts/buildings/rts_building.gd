@@ -8,6 +8,8 @@ signal standby_changed(building: Node2D, is_standby: bool)
 signal alert_badge_clicked(building: Node2D)
 signal building_double_clicked(building: Node2D)
 
+const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
+
 @export var building_data: Resource = null
 @export var visual_faction_id: String = ""
 
@@ -24,6 +26,10 @@ var alert_badge_text: String = "?"
 var alert_badge_color: Color = Color("#FDE047")
 
 var _sprite: Sprite2D = null
+var _shadow_sprite: Sprite2D = null
+var _fx_mat: ShaderMaterial = null
+var _build_progress: float = 0.0
+var _vfx_cooldown: float = 0.0
 var _collider: CollisionShape2D = null
 var _badge_pulse: float = 0.0
 var _damage_flash_timer: float = 0.0
@@ -46,6 +52,8 @@ func _ready() -> void:
 
 
 func _setup_visual_sprite() -> void:
+	var fp: Vector2i = building_data.get("footprint_cells") if building_data != null else Vector2i(2, 2)
+	_shadow_sprite = VFX.attach_contact_shadow(self, 128.0 if fp.x <= 2 else 168.0, 64.0 if fp.x <= 2 else 84.0, Vector2(0.0, 12.0))
 	_sprite = Sprite2D.new()
 	_sprite.name = "BuildingSprite"
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -55,8 +63,17 @@ func _setup_visual_sprite() -> void:
 		var tex: Texture2D = load(s_path) as Texture2D
 		if tex != null:
 			_sprite.texture = tex
+	# تطبيع الحجم: sprite_scale نسبة من عرض النسيج المرجعي 1536px (عرض أصول DEUS)
+	# ليوحّد الظهور البصري بين أصول بأحجام مختلفة (DEUS 1264..1536px مقابل GAIA 512px).
+	if _sprite.texture != null:
+		s_scale = s_scale * 1536.0 / maxf(float(_sprite.texture.get_width()), 1.0)
 	_sprite.scale = Vector2(s_scale, s_scale)
 	_sprite.position = Vector2(0.0, -28.0)
+	var accent: Color = VFX.faction_accent(visual_faction_id if not visual_faction_id.is_empty() else faction_id)
+	_fx_mat = VFX.create_entity_material(accent)
+	_build_progress = 0.0
+	_fx_mat.set_shader_parameter("build_progress", 0.0)
+	_sprite.material = _fx_mat
 	add_child(_sprite)
 
 
@@ -95,11 +112,16 @@ func apply_sync_disruption(amount: float) -> void:
 		return
 	sync_level = maxf(0.0, sync_level - amount)
 	_damage_flash_timer = 0.25
+	if _vfx_cooldown <= 0.0:
+		_vfx_cooldown = 0.15
+		VFX.spawn_impact_burst(get_parent(), global_position + Vector2(0.0, -22.0), Color("#EF4444"), 9, 105.0)
 	if sync_level <= 0.0 and not is_in_standby:
 		is_in_standby = true
-		if _sprite != null:
+		if _sprite != null and _fx_mat == null:
 			_sprite.modulate = Color(0.55, 0.62, 0.72, 0.72)
+		VFX.spawn_standby_ring_burst(get_parent(), global_position, Color("#F59E0B"))
 		standby_changed.emit(self, true)
+	_sync_shader_params()
 	sync_changed.emit(self, sync_level, max_sync)
 	queue_redraw()
 
@@ -115,6 +137,7 @@ func repair_sync(amount: float) -> bool:
 		if _sprite != null:
 			_sprite.modulate = Color.WHITE
 		standby_changed.emit(self, false)
+	_sync_shader_params()
 	sync_changed.emit(self, sync_level, max_sync)
 	queue_redraw()
 	return true
@@ -129,6 +152,10 @@ func set_alert_badge(active: bool, text: String = "?", col: Color = Color("#FDE0
 
 func _process(delta: float) -> void:
 	var needs_redraw: bool = false
+	if _vfx_cooldown > 0.0:
+		_vfx_cooldown = maxf(0.0, _vfx_cooldown - delta)
+	if _build_progress < 1.0:
+		_build_progress = minf(1.0, _build_progress + delta / 0.85)
 	if has_alert_badge:
 		_badge_pulse = fmod(_badge_pulse + delta * 3.0, TAU)
 		needs_redraw = true
@@ -140,8 +167,24 @@ func _process(delta: float) -> void:
 		if _repair_flash_timer <= 0.0:
 			is_being_repaired = false
 		needs_redraw = true
+	_sync_shader_params()
 	if needs_redraw:
 		queue_redraw()
+
+
+func _sync_shader_params() -> void:
+	if _fx_mat == null:
+		return
+	_fx_mat.set_shader_parameter("build_progress", _build_progress)
+	_fx_mat.set_shader_parameter("standby_amount", 1.0 if is_in_standby else 0.0)
+	if _damage_flash_timer > 0.0:
+		_fx_mat.set_shader_parameter("flash_color", Color(1.0, 0.82, 0.78, 1.0))
+		_fx_mat.set_shader_parameter("hit_flash", clampf(_damage_flash_timer / 0.25, 0.0, 1.0))
+	elif _repair_flash_timer > 0.0:
+		_fx_mat.set_shader_parameter("flash_color", Color("#00FFA3"))
+		_fx_mat.set_shader_parameter("hit_flash", clampf(_repair_flash_timer / 0.28, 0.0, 0.45))
+	else:
+		_fx_mat.set_shader_parameter("hit_flash", 0.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
