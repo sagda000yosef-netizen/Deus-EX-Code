@@ -1,6 +1,7 @@
 class_name DeusIntroScreen
 extends Node2D
 
+# cspell:disable
 ## المقدمة السينمائية التفاعلية v2.0 لـ DEUS EX CODE.
 ##
 ## • 7 لوحات سردية مكثّفة (~24 ثانية) مع خلفيات الفصائل الجديدة (Nano Banana) واستعراض حي للأصول الشفافة.
@@ -772,7 +773,7 @@ func _stop_all_audio_players() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _done:
+	if not is_instance_valid(event) or _done:
 		return
 	if event is InputEventKey:
 		var k := event as InputEventKey
@@ -1521,3 +1522,5 @@ func _draw_fg_embers() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		mark_intro_seen()
+
+# cspell:enable

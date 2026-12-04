@@ -1,8 +1,11 @@
 class_name RTSUiAudio
 extends RefCounted
 
+# cspell:ignore fmod lerpf elif maxf clampi randf
+# cspell:disable
 ## مولّد ومشغّل أصوات الواجهة (Hover / Click / Confirm / Error / Protocol Ready)
 ## وردود الاتصال التكتيكية للوحدات عند الاختيار وإصدار الأوامر (16-bit PCM AudioStreamWAV).
+# cspell:enable
 
 const MIX_RATE: int = 22050
 const UI_KEYS: Array[String] = [
@@ -44,57 +47,57 @@ static func get_stream(key: String) -> AudioStreamWAV:
 
 
 static func _build_stream(key: String) -> AudioStreamWAV:
-	var segs: Array[Dictionary] = []
+	var segments: Array[Dictionary] = []
 	match key:
 		"ui_hover":
-			segs = [{"f0": 880.0, "f1": 1120.0, "dur": 0.036, "amp": 0.18, "harm": 0.15}]
+			segments = [{"f0": 880.0, "f1": 1120.0, "dur": 0.036, "amp": 0.18, "harm": 0.15}]
 		"ui_click":
-			segs = [{"f0": 620.0, "f1": 940.0, "dur": 0.055, "amp": 0.28, "harm": 0.25}]
+			segments = [{"f0": 620.0, "f1": 940.0, "dur": 0.055, "amp": 0.28, "harm": 0.25}]
 		"ui_confirm":
-			segs = [
+			segments = [
 				{"f0": 523.0, "f1": 540.0, "dur": 0.065, "amp": 0.28, "harm": 0.30},
 				{"f0": 784.0, "f1": 810.0, "dur": 0.085, "amp": 0.30, "harm": 0.30},
 			]
 		"ui_error":
-			segs = [{"f0": 220.0, "f1": 165.0, "dur": 0.15, "amp": 0.28, "harm": 0.45}]
+			segments = [{"f0": 220.0, "f1": 165.0, "dur": 0.15, "amp": 0.28, "harm": 0.45}]
 		"protocol_ready":
-			segs = [
+			segments = [
 				{"f0": 587.0, "f1": 600.0, "dur": 0.065, "amp": 0.28, "harm": 0.25},
 				{"f0": 880.0, "f1": 900.0, "dur": 0.065, "amp": 0.30, "harm": 0.25},
 				{"f0": 1175.0, "f1": 1220.0, "dur": 0.095, "amp": 0.32, "harm": 0.25},
 			]
 		"unit_select_bot":
-			segs = [
+			segments = [
 				{"f0": 560.0, "f1": 640.0, "dur": 0.04, "amp": 0.25, "harm": 0.25},
 				{"f0": 680.0, "f1": 740.0, "dur": 0.045, "amp": 0.26, "harm": 0.25},
 			]
 		"unit_select_heavy":
-			segs = [{"f0": 210.0, "f1": 290.0, "dur": 0.11, "amp": 0.32, "harm": 0.40}]
+			segments = [{"f0": 210.0, "f1": 290.0, "dur": 0.11, "amp": 0.32, "harm": 0.40}]
 		"unit_select_drone":
-			segs = [{"f0": 1080.0, "f1": 1420.0, "dur": 0.075, "amp": 0.22, "harm": 0.20}]
+			segments = [{"f0": 1080.0, "f1": 1420.0, "dur": 0.075, "amp": 0.22, "harm": 0.20}]
 		"unit_select_hero":
-			segs = [
+			segments = [
 				{"f0": 440.0, "f1": 460.0, "dur": 0.04, "amp": 0.28, "harm": 0.30},
 				{"f0": 660.0, "f1": 680.0, "dur": 0.04, "amp": 0.30, "harm": 0.30},
 				{"f0": 880.0, "f1": 920.0, "dur": 0.055, "amp": 0.32, "harm": 0.30},
 			]
 		"unit_move_ack":
-			segs = [{"f0": 600.0, "f1": 820.0, "dur": 0.105, "amp": 0.28, "harm": 0.25}]
+			segments = [{"f0": 600.0, "f1": 820.0, "dur": 0.105, "amp": 0.28, "harm": 0.25}]
 		"unit_attack_ack":
-			segs = [
+			segments = [
 				{"f0": 480.0, "f1": 640.0, "dur": 0.055, "amp": 0.30, "harm": 0.35},
 				{"f0": 720.0, "f1": 960.0, "dur": 0.065, "amp": 0.32, "harm": 0.35},
 			]
 		"unit_stop_ack":
-			segs = [{"f0": 700.0, "f1": 460.0, "dur": 0.095, "amp": 0.26, "harm": 0.25}]
+			segments = [{"f0": 700.0, "f1": 460.0, "dur": 0.095, "amp": 0.26, "harm": 0.25}]
 		_:
 			return null
-	return _synthesize_segments(segs)
+	return _synthesize_segments(segments)
 
 
-static func _synthesize_segments(segs: Array[Dictionary]) -> AudioStreamWAV:
+static func _synthesize_segments(segments: Array[Dictionary]) -> AudioStreamWAV:
 	var total_samples: int = 0
-	for s: Dictionary in segs:
+	for s: Dictionary in segments:
 		total_samples += int(round(float(s["dur"]) * float(MIX_RATE)))
 	if total_samples <= 0:
 		return null
@@ -104,7 +107,7 @@ static func _synthesize_segments(segs: Array[Dictionary]) -> AudioStreamWAV:
 	var write_idx: int = 0
 	var phase: float = 0.0
 
-	for s: Dictionary in segs:
+	for s: Dictionary in segments:
 		var dur: float = float(s["dur"])
 		var count: int = int(round(dur * float(MIX_RATE)))
 		var f0: float = float(s["f0"])

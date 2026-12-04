@@ -1,10 +1,13 @@
 class_name RTSOffscreenIndicators
 extends Control
 
+# cspell:ignore lerp maxf clampf absf minf lerpf قوات معادية هجوم منشأة
+# cspell:disable
 ## مؤشرات حافة الشاشة الذكية (Off-Screen Edge Indicators) لـ DEUS EX CODE.
 ## - تتتبع الأهداف الميدانية (دوريات ARES، محطات الاتصال، مصادر التشويش، العقد التكتيكية، نقاط التوجيه)
 ##   وتنبه تلقائياً عند تعرض أي وحدة أو منشأة حليفة لهجوم خارج الكاميرا.
 ## - النقر على أي مؤشر يوجّه الكاميرا فوراً نحو الهدف مع نغمة واجهة نظيفة.
+# cspell:enable
 
 signal indicator_clicked(marker_id: String, world_pos: Vector2)
 signal attack_alert_triggered(world_pos: Vector2)
@@ -230,8 +233,8 @@ func refresh_now() -> void:
 		})
 
 	for gid: String in _group_markers.keys():
-		var gspec: Dictionary = _group_markers[gid] as Dictionary
-		var nodes_var: Variant = gspec.get("nodes")
+		var group_spec: Dictionary = _group_markers[gid] as Dictionary
+		var nodes_var: Variant = group_spec.get("nodes")
 		if not (nodes_var is Array):
 			continue
 		var centroid_res: Dictionary = _compute_group_centroid(nodes_var as Array)
@@ -241,10 +244,10 @@ func refresh_now() -> void:
 			"id": gid,
 			"kind": "objective",
 			"world_pos": centroid_res["pos"] as Vector2,
-			"label": str(gspec.get("label", "هدف")),
-			"color": gspec.get("color", Color("#FB923C")) as Color,
-			"icon": str(gspec.get("icon", "⚔")),
-			"priority": int(gspec.get("priority", 2)),
+			"label": str(group_spec.get("label", "هدف")),
+			"color": group_spec.get("color", Color("#FB923C")) as Color,
+			"icon": str(group_spec.get("icon", "⚔")),
+			"priority": int(group_spec.get("priority", 2)),
 		})
 
 	if not _auto_enemy_cfg.is_empty() and _units_layer != null and is_instance_valid(_units_layer):
@@ -278,8 +281,8 @@ func refresh_now() -> void:
 			"priority": 10,
 		})
 
-	for cand: Dictionary in candidates:
-		var wp: Vector2 = cand["world_pos"] as Vector2
+	for candidate: Dictionary in candidates:
+		var wp: Vector2 = candidate["world_pos"] as Vector2
 		var sp: Vector2 = _world_to_screen(wp, vp_size)
 		if on_screen_rect.has_point(sp):
 			continue
@@ -288,19 +291,19 @@ func refresh_now() -> void:
 			dir = Vector2.RIGHT
 		var edge_pos: Vector2 = _clamp_ray_to_rect(center, dir.normalized(), edge_rect)
 		var dist_m: int = maxi(1, int(round(wp.distance_to(_camera.global_position) / 16.0)))
-		var pill_w: float = clampf(72.0 + float(str(cand["label"]).length()) * 5.2, 86.0, 152.0)
+		var pill_w: float = clampf(72.0 + float(str(candidate["label"]).length()) * 5.2, 86.0, 152.0)
 		var pill_h: float = 26.0
 		var pill_rect := Rect2(edge_pos - Vector2(pill_w * 0.5, pill_h * 0.5), Vector2(pill_w, pill_h))
 		_rendered_indicators.append({
-			"id": cand["id"],
-			"kind": cand["kind"],
+			"id": candidate["id"],
+			"kind": candidate["kind"],
 			"world_pos": wp,
 			"edge_pos": edge_pos,
 			"angle": dir.angle(),
-			"label": cand["label"],
-			"color": cand["color"],
-			"icon": cand["icon"],
-			"priority": cand["priority"],
+			"label": candidate["label"],
+			"color": candidate["color"],
+			"icon": candidate["icon"],
+			"priority": candidate["priority"],
 			"distance_m": dist_m,
 			"rect": pill_rect,
 		})
@@ -363,9 +366,10 @@ func _resolve_target_world_pos(target: Variant) -> Dictionary:
 		var sb_v: Variant = n.get("is_in_standby")
 		if sb_v is bool and bool(sb_v):
 			return {"valid": false}
+		# cspell:disable-next-line
 		# محطات الاتصال المفعّلة (RelayState.ACTIVE == 3) لا تحتاج مؤشر هدف بعد التفعيل
-		var rstate_v: Variant = n.get("current_state")
-		if rstate_v is int and int(rstate_v) == 3 and n.has_signal("relay_activated"):
+		var relay_state_value: Variant = n.get("current_state")
+		if relay_state_value is int and int(relay_state_value) == 3 and n.has_signal("relay_activated"):
 			return {"valid": false}
 		return {"valid": true, "pos": n.global_position}
 	return {"valid": false}
@@ -428,9 +432,9 @@ func focus_indicator_by_id(id: String) -> bool:
 			refresh_now()
 			return true
 	if _group_markers.has(id):
-		var gres: Dictionary = _compute_group_centroid((_group_markers[id] as Dictionary).get("nodes", []) as Array)
-		if bool(gres.get("valid", false)):
-			var wp3: Vector2 = gres["pos"] as Vector2
+		var group_result: Dictionary = _compute_group_centroid((_group_markers[id] as Dictionary).get("nodes", []) as Array)
+		if bool(group_result.get("valid", false)):
+			var wp3: Vector2 = group_result["pos"] as Vector2
 			_camera.call("focus_on", wp3)
 			UI_AUDIO.play_ui(self, "ui_click", -5.0)
 			indicator_clicked.emit(id, wp3)
@@ -460,10 +464,12 @@ func _draw() -> void:
 		var pulse_spd: float = 8.0 if is_attack else 3.8
 		var pulse: float = 0.5 + 0.5 * sin(_pulse_time * pulse_spd)
 
+		# cspell:disable-next-line
 		# هالة نبض خلف الشارة
 		var halo_col := Color(col.r, col.g, col.b, lerpf(0.14, 0.36, pulse))
 		draw_rect(rect.grow(3.0 + pulse * 3.0), halo_col, false, 2.0)
 
+		# cspell:disable-next-line
 		# مثلث سهم التوجيه نحو الهدف خارج الكاميرا
 		var dir := Vector2.from_angle(ang)
 		var perp := Vector2(-dir.y, dir.x)
@@ -473,6 +479,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([tip, b1, b2]), col)
 		draw_polyline(PackedVector2Array([tip, b1, b2, tip]), Color(1.0, 1.0, 1.0, 0.75), 1.2)
 
+		# cspell:disable-next-line
 		# البطاقة الرئيسية للمؤشر
 		var bg_col := Color(0.14, 0.04, 0.05, 0.92) if is_attack else Color(0.04, 0.08, 0.16, 0.90)
 		draw_rect(rect, bg_col, true)

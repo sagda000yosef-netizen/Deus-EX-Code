@@ -1,12 +1,15 @@
 class_name RTSFactionProtocol
 extends Node2D
 
+# cspell:ignore elif floori stylebox minf maxf fmod ceili clampf lerpf
+# cspell:disable
 ## نظام القدرات التكتيكية الفريد لكل فصيل (Faction Protocol — زر [F] أو شريط القيادة).
 ## • DEUS: ⚡ فرط المزامنة (إخراج فوري من STANDBY + استعادة sync_level + تسريع تبريد البطل)
 ## • ARES: 🔥 اندفاع حركي (موجة تعطيل + جري وزيادة السرعة والقوة للوحدات الحليفة)
 ## • GAIA: 🌿 التوازن الحيوي (ترميم جماعي فوري + تجدد حيوي مستمر للمباني والوحدات)
 ## • ORACLE: 🔮 الرؤية الكمّية (كشف كامل الخريطة عبر ضباب الحرب + تعطيل إلكتروني للأعداء)
 ## • PROMETHEUS: 🛡️ قبة النور (حقل حماية إيزومتري يعالج الحلفاء ويشوّش الأعداء داخله)
+# cspell:enable
 
 signal protocol_activated(faction_id: String, protocol_id: String, title_ar: String)
 signal protocol_ready(faction_id: String)
@@ -15,6 +18,7 @@ const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
 const GAME_FEEL := preload("res://scripts/managers/rts_game_feel.gd")
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 
+# cspell:disable
 const PROTOCOLS: Dictionary = {
 	"deus": {
 		"id": "sync_overclock",
@@ -72,6 +76,7 @@ const PROTOCOLS: Dictionary = {
 		"sfx": "light_barrier",
 	},
 }
+# cspell:enable
 
 var faction_id: String = "deus"
 var units_layer: Node2D = null
@@ -97,8 +102,8 @@ var _dome_center: Vector2 = Vector2.ZERO
 var _dome_radius: float = 220.0
 var _dome_pulse: float = 0.0
 
-var _tick_accum: float = 0.0
-var _ares_buffed_units: Array[Dictionary] = [] # {unit, orig_disr, orig_run_mult}
+var _tick_accumulator: float = 0.0
+var _ares_buffed_units: Array[Dictionary] = [] # {unit, original_disruption, original_run_speed_multiplier}
 var _oracle_fog_sources: Array[Dictionary] = []
 
 
@@ -254,7 +259,7 @@ func activate_protocol() -> bool:
 
 	cooldown_remaining = float(spec["cooldown"])
 	active_remaining = float(spec["duration"])
-	_tick_accum = 0.0
+	_tick_accumulator = 0.0
 	_wave_origin = origin
 	_wave_color = col
 	_wave_timer = _wave_max
@@ -310,15 +315,15 @@ func _apply_ares_surge(origin: Vector2, col: Color) -> void:
 			continue
 		var entry: Dictionary = {
 			"unit": u,
-			"has_disr": u.get("attack_disruption") != null,
-			"orig_disr": float(u.get("attack_disruption")) if u.get("attack_disruption") != null else 0.0,
-			"has_run_mult": u.get("run_speed_multiplier") != null,
-			"orig_run_mult": float(u.get("run_speed_multiplier")) if u.get("run_speed_multiplier") != null else 1.0,
+			"has_disruption": u.get("attack_disruption") != null,
+			"original_disruption": float(u.get("attack_disruption")) if u.get("attack_disruption") != null else 0.0,
+			"has_run_speed_multiplier": u.get("run_speed_multiplier") != null,
+			"original_run_speed_multiplier": float(u.get("run_speed_multiplier")) if u.get("run_speed_multiplier") != null else 1.0,
 		}
-		if entry["has_disr"]:
-			u.set("attack_disruption", float(entry["orig_disr"]) * 1.30)
-		if entry["has_run_mult"]:
-			u.set("run_speed_multiplier", float(entry["orig_run_mult"]) * 1.28)
+		if entry["has_disruption"]:
+			u.set("attack_disruption", float(entry["original_disruption"]) * 1.30)
+		if entry["has_run_speed_multiplier"]:
+			u.set("run_speed_multiplier", float(entry["original_run_speed_multiplier"]) * 1.28)
 		if u.has_method("set_run_mode"):
 			u.call("set_run_mode", true)
 		_ares_buffed_units.append(entry)
@@ -329,10 +334,10 @@ func _revert_ares_buffs() -> void:
 		var u: Node2D = entry.get("unit") as Node2D
 		if u == null or not is_instance_valid(u):
 			continue
-		if bool(entry.get("has_disr", false)):
-			u.set("attack_disruption", float(entry["orig_disr"]))
-		if bool(entry.get("has_run_mult", false)):
-			u.set("run_speed_multiplier", float(entry["orig_run_mult"]))
+		if bool(entry.get("has_disruption", false)):
+			u.set("attack_disruption", float(entry["original_disruption"]))
+		if bool(entry.get("has_run_speed_multiplier", false)):
+			u.set("run_speed_multiplier", float(entry["original_run_speed_multiplier"]))
 	_ares_buffed_units.clear()
 
 
@@ -354,7 +359,10 @@ func _apply_gaia_equilibrium(col: Color) -> void:
 func _apply_oracle_reveal(col: Color) -> void:
 	if fog_of_war != null and is_instance_valid(fog_of_war) and fog_of_war.has_method("refresh_visibility"):
 		var map_sz: Vector2i = fog_of_war.get("map_size") as Vector2i
-		var center_cell := Vector2i(map_sz.x / 2, map_sz.y / 2)
+		var center_cell := Vector2i(
+			floori(float(map_sz.x) * 0.5),
+			floori(float(map_sz.y) * 0.5)
+		)
 		var rad: int = maxi(map_sz.x, map_sz.y) + 4
 		_oracle_fog_sources = [{"cell": center_cell, "radius": rad}]
 		fog_of_war.call("refresh_visibility", _oracle_fog_sources)
@@ -401,6 +409,7 @@ func _play_protocol_feedback(spec: Dictionary, col: Color) -> void:
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(8)
 		_banner_panel.add_theme_stylebox_override("panel", st)
+		# cspell:disable-next-line
 		_banner_label.text = "%s — تم تفعيل البروتوكول!" % str(spec["short_ar"])
 		_banner_label.add_theme_color_override("font_color", col)
 		_banner_panel.visible = true
@@ -424,15 +433,15 @@ func _process(delta: float) -> void:
 
 	if active_remaining > 0.0:
 		active_remaining = maxf(0.0, active_remaining - delta)
-		_tick_accum += delta
+		_tick_accumulator += delta
 		if faction_id == "deus":
 			var tree: SceneTree = get_tree()
 			if tree != null:
 				var hero: Node = tree.get_first_node_in_group("deus_hero")
 				if hero != null and hero.get("_fire_cooldown") != null:
 					hero.set("_fire_cooldown", maxf(0.0, float(hero.get("_fire_cooldown")) - delta * 0.8))
-		if _tick_accum >= 1.0:
-			_tick_accum -= 1.0
+		if _tick_accumulator >= 1.0:
+			_tick_accumulator -= 1.0
 			if faction_id == "gaia":
 				for u: Node2D in _get_allied_units():
 					if u.has_method("restore_sync"):
