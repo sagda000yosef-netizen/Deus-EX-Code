@@ -23,3 +23,7 @@ cave.gd*
 generated_building.gd*
 resource_node.gd*
 health_bar.*
+
+# Python bytecode from asset/dev tools
+__pycache__/
+*.pyc

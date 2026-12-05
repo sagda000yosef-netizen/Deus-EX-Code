@@ -17,6 +17,9 @@ const ACHIEVEMENTS: Array[Dictionary] = [
 	{"id": "first_steps", "title_ar": "أول توصيلات", "desc_ar": "أكمل المرحلة الأولى من الحملة", "icon": "🚀", "reward": 1},
 	{"id": "reboot_complete", "title_ar": "إعادة التشغيل", "desc_ar": "أكمل مهمة SYSTEM REBOOT", "icon": "⚙️", "reward": 2},
 	{"id": "signal_lost", "title_ar": "الإشارة المفقودة", "desc_ar": "أكمل مهمة LOST SIGNAL", "icon": "📡", "reward": 2},
+	{"id": "first_contact", "title_ar": "أول تواصل", "desc_ar": "أكمل مهمة FIRST CONTACT", "icon": "🔮", "reward": 3},
+	{"id": "core_factory_defender", "title_ar": "حامي النواة", "desc_ar": "أكمل مهمة THE CORE FACTORY", "icon": "⚙️", "reward": 4},
+	{"id": "unknown_code", "title_ar": "الشيفرة المفقودة", "desc_ar": "أكمل مهمة UNKNOWN CODE وأتمّ الفصل الأول", "icon": "🔑", "reward": 5},
 	{"id": "diplomat", "title_ar": "الدبلوماسي", "desc_ar": "أكمل مرحلة الاقتصاد والعلاقات الخارجية", "icon": "🏛️", "reward": 3},
 	{"id": "arena_champion", "title_ar": "بطل الساحة", "desc_ar": "أكمل المرحلة الرابعة — التوازن الحيوي (GAIA)", "icon": "🏆", "reward": 5},
 	{"id": "campaign_done", "title_ar": "حملة مكتملة", "desc_ar": "أكمل جميع مراحل الحملة", "icon": "👑", "reward": 10},
@@ -166,6 +169,12 @@ func track_stage_completed(stage_id: String, sync_ratio: float = 1.0) -> void:
 			unlock("reboot_complete")
 		"mission_02_lost_signal":
 			unlock("signal_lost")
+		"mission_03_first_contact":
+			unlock("first_contact")
+		"mission_04_core_factory":
+			unlock("core_factory_defender")
+		"mission_05_unknown_code":
+			unlock("unknown_code")
 		"stage_03_economy_diplomacy":
 			unlock("diplomat")
 		"mission_gaia_equilibrium":

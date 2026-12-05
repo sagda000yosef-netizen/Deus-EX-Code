@@ -26,10 +26,10 @@ enum FacingQuadrant {
 const QUADRANT_NAMES: Array[String] = ["SE", "SW", "NE", "NW"]
 const FACTION_ACCENT_COLORS: Dictionary = {
 	"deus": Color("#00D4FF"),
-	"ares": Color("#FB923C"),
-	"prometheus": Color("#00FFA3"),
-	"gaia": Color("#FBBF24"),
-	"oracle": Color("#38BDF8"),
+	"ares": Color("#EF4444"),
+	"gaia": Color("#00FFA3"),
+	"oracle": Color("#B388FF"),
+	"prometheus": Color("#FBBF24"),
 }
 
 @export var unit_data: Resource = null

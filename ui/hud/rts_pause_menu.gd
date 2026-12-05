@@ -11,6 +11,7 @@ const OPTIONS_SCRIPT := preload("res://ui/hud/deus_options_panel.gd")
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 var _building_mgr: Node = null
 var _stage_title_ar: String = ""
@@ -18,9 +19,17 @@ var _paused: bool = false
 
 var _pause_btn: Button = null
 var _overlay: Control = null
+var _hdr_lbl: Label = null
 var _title_lbl: Label = null
 var _diff_lbl: Label = null
+var _resume_btn: Button = null
+var _restart_btn: Button = null
+var _options_btn: Button = null
+var _controls_btn: Button = null
+var _map_btn: Button = null
+var _menu_btn: Button = null
 var _controls_box: PanelContainer = null
+var _controls_lbl: Label = null
 var _options_panel: PanelContainer = null
 
 
@@ -86,12 +95,11 @@ func _build_overlay() -> void:
 	vb.add_theme_constant_override("separation", 9)
 	panel.add_child(vb)
 
-	var hdr := Label.new()
-	hdr.text = "⏸ إيقاف تكتيكي مؤقت"
-	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 18)
-	hdr.add_theme_color_override("font_color", Color("#00D4FF"))
-	vb.add_child(hdr)
+	_hdr_lbl = Label.new()
+	_hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hdr_lbl.add_theme_font_size_override("font_size", 18)
+	_hdr_lbl.add_theme_color_override("font_color", Color("#00D4FF"))
+	vb.add_child(_hdr_lbl)
 
 	_title_lbl = Label.new()
 	_title_lbl.text = _stage_title_ar
@@ -108,12 +116,14 @@ func _build_overlay() -> void:
 	_diff_lbl.add_theme_color_override("font_color", Color("#00FFA3"))
 	vb.add_child(_diff_lbl)
 
-	vb.add_child(_make_btn("ResumeButton", "▶ استئناف المعركة", Color("#00FFA3"), close_pause))
-	vb.add_child(_make_btn("RestartStageButton", "🔄 إعادة المرحلة", Color("#38BDF8"), _restart_stage))
-	vb.add_child(_make_btn("PauseOptionsButton", "⚙️ الإعدادات والصعوبة", Color("#FDE047"), _open_options))
-	vb.add_child(_make_btn("PauseControlsButton", "🎮 دليل التحكم", Color("#CBD5E1"), _toggle_controls))
-	vb.add_child(_make_btn("PauseSectorMapButton", "🗺️ خريطة القطاعات", Color("#38BDF8"), _go_sector_map))
-	vb.add_child(_make_btn("PauseMainMenuButton", "🏠 القائمة الرئيسية", Color("#F8FAFC"), _go_main_menu))
+	_resume_btn = _make_btn("ResumeButton", "", Color("#00FFA3"), close_pause)
+	_restart_btn = _make_btn("RestartStageButton", "", Color("#38BDF8"), _restart_stage)
+	_options_btn = _make_btn("PauseOptionsButton", "", Color("#FDE047"), _open_options)
+	_controls_btn = _make_btn("PauseControlsButton", "", Color("#CBD5E1"), _toggle_controls)
+	_map_btn = _make_btn("PauseSectorMapButton", "", Color("#38BDF8"), _go_sector_map)
+	_menu_btn = _make_btn("PauseMainMenuButton", "", Color("#F8FAFC"), _go_main_menu)
+	for b: Button in [_resume_btn, _restart_btn, _options_btn, _controls_btn, _map_btn, _menu_btn]:
+		vb.add_child(b)
 
 	_controls_box = PanelContainer.new()
 	_controls_box.name = "PauseControlsBox"
@@ -128,19 +138,18 @@ func _build_overlay() -> void:
 	c_st.content_margin_top = 8.0
 	c_st.content_margin_bottom = 8.0
 	_controls_box.add_theme_stylebox_override("panel", c_st)
-	var c_lbl := Label.new()
-	c_lbl.text = "• يسار / سحب: تحديد | يمين: حركة/هجوم (مزدوج: جري)\n• [A] + يسار: هجوم-تحرك | [X]: ثبات | [R]: مشي/جري | [1-5]: المجموعات\n• [F]: البروتوكول التكتيكي | [M]: إظهار/إخفاء الرادار | [Tab]: الأهداف\n• [E]: قيادة البطل (WASD + Space قفز + 1/2/3 سلاح + كليك إطلاق)"
-	c_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	c_lbl.add_theme_font_size_override("font_size", 11)
-	c_lbl.add_theme_color_override("font_color", Color("#E2E8F0"))
-	_controls_box.add_child(c_lbl)
+	_controls_lbl = Label.new()
+	_controls_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_controls_lbl.add_theme_font_size_override("font_size", 11)
+	_controls_lbl.add_theme_color_override("font_color", Color("#E2E8F0"))
+	_controls_box.add_child(_controls_lbl)
 	vb.add_child(_controls_box)
 
 	_options_panel = OPTIONS_SCRIPT.new() as PanelContainer
 	_options_panel.name = "PauseOptionsPanel"
 	add_child(_options_panel)
 	_options_panel.visibility_changed.connect(_on_options_visibility_changed)
-	_refresh_difficulty_badge()
+	_apply_language_texts()
 
 
 func _make_btn(node_name: String, txt: String, col: Color, cb: Callable) -> Button:
@@ -158,14 +167,38 @@ func _make_btn(node_name: String, txt: String, col: Color, cb: Callable) -> Butt
 	return b
 
 
+func _apply_language_texts() -> void:
+	LANG.apply_direction(_overlay)
+	if _hdr_lbl != null:
+		_hdr_lbl.text = LANG.pick("⏸ TACTICAL PAUSE", "⏸ إيقاف تكتيكي مؤقت")
+	if _resume_btn != null:
+		_resume_btn.text = LANG.pick("▶ Resume Battle", "▶ استئناف المعركة")
+	if _restart_btn != null:
+		_restart_btn.text = LANG.pick("🔄 Restart Stage", "🔄 إعادة المرحلة")
+	if _options_btn != null:
+		_options_btn.text = LANG.pick("⚙️ Settings & Difficulty", "⚙️ الإعدادات والصعوبة")
+	if _controls_btn != null:
+		_controls_btn.text = LANG.pick("🎮 Controls Guide", "🎮 دليل التحكم")
+	if _map_btn != null:
+		_map_btn.text = LANG.pick("🗺️ Sector Map", "🗺️ خريطة القطاعات")
+	if _menu_btn != null:
+		_menu_btn.text = LANG.pick("🏠 Main Menu", "🏠 القائمة الرئيسية")
+	if _controls_lbl != null:
+		_controls_lbl.text = LANG.pick(
+			"• LMB / Drag: Select | RMB: Move/Attack (Double-Click: Sprint)\n• [A] + LMB: Attack-Move | [X]: Hold | [R]: Walk/Sprint | [1-5]: Squads\n• [F]: Faction Protocol | [M]: Toggle Radar | [Tab]: Objectives\n• [E]: Hero Direct Control (WASD + Space Jump + 1/2/3 Weapon + LMB Fire)",
+			"• يسار / سحب: تحديد | يمين: حركة/هجوم (مزدوج: جري)\n• [A] + يسار: هجوم-تحرك | [X]: ثبات | [R]: مشي/جري | [1-5]: المجموعات\n• [F]: البروتوكول التكتيكي | [M]: إظهار/إخفاء الرادار | [Tab]: الأهداف\n• [E]: قيادة البطل (WASD + Space قفز + 1/2/3 سلاح + كليك إطلاق)"
+		)
+	_refresh_difficulty_badge()
+
+
 func _refresh_difficulty_badge() -> void:
 	if _diff_lbl != null:
-		_diff_lbl.text = "الصعوبة: %s" % DIFFICULTY.get_label_ar()
+		_diff_lbl.text = LANG.pick("Difficulty: %s", "الصعوبة: %s") % DIFFICULTY.get_label()
 
 
 func _on_options_visibility_changed() -> void:
 	if _options_panel != null and not _options_panel.visible:
-		_refresh_difficulty_badge()
+		_apply_language_texts()
 
 
 func is_paused() -> bool:
@@ -176,7 +209,7 @@ func open_pause() -> void:
 	if _paused:
 		return
 	_paused = true
-	_refresh_difficulty_badge()
+	_apply_language_texts()
 	if _overlay != null:
 		_overlay.visible = true
 	_set_paused_safe(true)

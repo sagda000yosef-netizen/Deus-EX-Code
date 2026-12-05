@@ -447,9 +447,11 @@ func _on_selection_updated(selected_units: Array) -> void:
 		return
 	var lead: Node2D = null
 	for u: Variant in selected_units:
-		if u is Node2D and is_instance_valid(u):
-			lead = u as Node2D
-			break
+		# typeof() قبل `is Node2D` — قد تحمل القائمة مراجع محرَّرة من موجة سابقة
+		if typeof(u) != TYPE_OBJECT or not is_instance_valid(u) or not (u is Node2D):
+			continue
+		lead = u as Node2D
+		break
 	if lead == null:
 		return
 	var sfx_key: String = "unit_select_bot"

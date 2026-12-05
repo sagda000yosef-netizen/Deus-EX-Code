@@ -461,9 +461,9 @@ func _on_dock_produce_unit_requested(unit_id: String) -> void:
 		units_layer.add_child(u)
 		if unit_id == "deus_civilian_engineer" and mining_system != null:
 			mining_system.call("set_yield_multiplier", float(mining_system.get("yield_multiplier")) + 0.10)
-			_on_status_message("👷 تم إنتاج مهندس مدني ENG-12 (+10%% كفاءة تعدين | -%d$)." % c_cost)
+			_on_status_message("👷 تم إنتاج مهندس مدني ENG-12 (+10%% كفاءة تعدين | -" + str(c_cost) + "$).")
 		else:
-			_on_status_message("🛡️ تم إنتاج درون صيانة مدني DRN-D11 (-%d$)." % c_cost)
+			_on_status_message("🛡️ تم إنتاج درون صيانة مدني DRN-D11 (-" + str(c_cost) + "$).")
 	else:
 		var spawned: Node2D = null
 		match unit_id:
@@ -620,19 +620,19 @@ func _build_hud() -> void:
 	_update_res_text()
 
 	var back_btn := Button.new()
-	back_btn.text = "◀ المرحلة 2"
+	back_btn.text = "◀ المرحلة 5"
 	back_btn.focus_mode = Control.FOCUS_NONE
 	back_btn.pressed.connect(func() -> void:
 		var tree: SceneTree = get_tree()
-		if tree != null and ResourceLoader.exists("res://scenes/battlefield/mission_02_lost_signal.tscn"):
-			tree.change_scene_to_file("res://scenes/battlefield/mission_02_lost_signal.tscn")
+		if tree != null and ResourceLoader.exists("res://scenes/battlefield/mission_05_unknown_code.tscn"):
+			tree.change_scene_to_file("res://scenes/battlefield/mission_05_unknown_code.tscn")
 	)
 	th.add_child(back_btn)
 	FLOW.make_map_button(th)
 
 	var next_s4_btn := Button.new()
 	next_s4_btn.name = "NextStage04Button"
-	next_s4_btn.text = "🌿 المرحلة 4 ▶"
+	next_s4_btn.text = "🌿 المرحلة 7 ▶"
 	next_s4_btn.focus_mode = Control.FOCUS_NONE
 	next_s4_btn.pressed.connect(func() -> void:
 		FLOW.open_gaia_mission(get_tree())
@@ -921,7 +921,7 @@ func _build_hud() -> void:
 	vic_v.add_child(vic_btns)
 
 	var vic_next := Button.new()
-	vic_next.text = "🌿 المرحلة 4 — التوازن الحيوي"
+	vic_next.text = "🌿 المرحلة 7 — التوازن الحيوي"
 	vic_next.focus_mode = Control.FOCUS_NONE
 	vic_next.pressed.connect(func() -> void:
 		FLOW.open_gaia_mission(get_tree())

@@ -14,6 +14,7 @@ signal stage_selected(stage_id: String)
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const MAP_NODES_SCRIPT := preload("res://scenes/campaign/sector_map_nodes.gd")
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 const ACCENT := Color("#00D4FF")
 const ACCENT_OK := Color("#00FFA3")
@@ -29,6 +30,13 @@ var _header_label: Label = null
 var _progress_label: Label = null
 var _factions_label: Label = null
 var _continue_btn: Button = null
+var _root_ctrl: Control = null
+var _hint_lbl: Label = null
+var _conflict_btn: Button = null
+var _gaia_btn: Button = null
+var _intro_btn: Button = null
+var _reset_btn: Button = null
+var _lang_btn: Button = null
 var _background_phase: float = 0.0
 var _grid_overlay: Control = null
 
@@ -112,11 +120,12 @@ func _build_ui() -> void:
 	layer.layer = 10
 	add_child(layer)
 
-	var root := Control.new()
-	root.name = "Root"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(root)
+	_root_ctrl = Control.new()
+	_root_ctrl.name = "Root"
+	_root_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_root_ctrl)
+	var root := _root_ctrl
 
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL_BG
@@ -207,48 +216,57 @@ func _build_ui() -> void:
 	_continue_btn.pressed.connect(_on_continue_pressed)
 	footer_h.add_child(_continue_btn)
 
-	var hint := Label.new()
-	hint.text = "اختر مرحلة مفتوحة للبدء. تُحفظ أي مرحلة تكملها تلقائيًا."
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	DeusUiKit.style_label(hint, 12, DeusUiKit.C_TEXT_DIM)
-	footer_h.add_child(hint)
+	_hint_lbl = Label.new()
+	_hint_lbl.text = LANG.pick("Select an unlocked stage to begin. Progress saves automatically.", "اختر مرحلة مفتوحة للبدء. تُحفظ أي مرحلة تكملها تلقائيًا.")
+	_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	DeusUiKit.style_label(_hint_lbl, 12, DeusUiKit.C_TEXT_DIM)
+	footer_h.add_child(_hint_lbl)
 
-	var conflict_btn := Button.new()
-	conflict_btn.name = "ConflictScenariosButton"
-	conflict_btn.text = "⚔️ ساحات الصراع (5 فصائل)"
-	conflict_btn.focus_mode = Control.FOCUS_NONE
-	conflict_btn.custom_minimum_size = Vector2(205.0, 36.0)
-	DeusUiKit.style_button(conflict_btn, 12)
-	conflict_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
-	footer_h.add_child(conflict_btn)
+	_conflict_btn = Button.new()
+	_conflict_btn.name = "ConflictScenariosButton"
+	_conflict_btn.text = LANG.pick("⚔️ Conflict Arenas (5 Factions)", "⚔️ ساحات الصراع (5 فصائل)")
+	_conflict_btn.focus_mode = Control.FOCUS_NONE
+	_conflict_btn.custom_minimum_size = Vector2(205.0, 36.0)
+	DeusUiKit.style_button(_conflict_btn, 12)
+	_conflict_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
+	footer_h.add_child(_conflict_btn)
 
-	var gaia_btn := Button.new()
-	gaia_btn.name = "GaiaMissionButton"
-	gaia_btn.text = "🌿 مهمة GAIA"
-	gaia_btn.focus_mode = Control.FOCUS_NONE
-	gaia_btn.custom_minimum_size = Vector2(150.0, 36.0)
-	DeusUiKit.style_button(gaia_btn, 12)
-	gaia_btn.pressed.connect(func() -> void: FLOW.open_gaia_mission(get_tree()))
-	footer_h.add_child(gaia_btn)
+	_gaia_btn = Button.new()
+	_gaia_btn.name = "GaiaMissionButton"
+	_gaia_btn.text = LANG.pick("🌿 GAIA Mission", "🌿 مهمة GAIA")
+	_gaia_btn.focus_mode = Control.FOCUS_NONE
+	_gaia_btn.custom_minimum_size = Vector2(150.0, 36.0)
+	DeusUiKit.style_button(_gaia_btn, 12)
+	_gaia_btn.pressed.connect(func() -> void: FLOW.open_gaia_mission(get_tree()))
+	footer_h.add_child(_gaia_btn)
 
-	var intro_btn := Button.new()
-	intro_btn.name = "ReplayIntroButton"
-	intro_btn.text = "🎬 المقدمة"
-	intro_btn.focus_mode = Control.FOCUS_NONE
-	intro_btn.custom_minimum_size = Vector2(120.0, 36.0)
-	DeusUiKit.style_button(intro_btn, 12)
-	intro_btn.pressed.connect(_on_replay_intro_pressed)
-	footer_h.add_child(intro_btn)
+	_intro_btn = Button.new()
+	_intro_btn.name = "ReplayIntroButton"
+	_intro_btn.text = LANG.pick("🎬 Intro", "🎬 المقدمة")
+	_intro_btn.focus_mode = Control.FOCUS_NONE
+	_intro_btn.custom_minimum_size = Vector2(120.0, 36.0)
+	DeusUiKit.style_button(_intro_btn, 12)
+	_intro_btn.pressed.connect(_on_replay_intro_pressed)
+	footer_h.add_child(_intro_btn)
 
-	var reset_btn := Button.new()
-	reset_btn.name = "ResetProgressButton"
-	reset_btn.text = "♻ إعادة ضبط التقدم"
-	reset_btn.focus_mode = Control.FOCUS_NONE
-	reset_btn.custom_minimum_size = Vector2(170.0, 36.0)
-	DeusUiKit.style_button(reset_btn, 12)
-	reset_btn.pressed.connect(_on_reset_pressed)
-	footer_h.add_child(reset_btn)
+	_lang_btn = Button.new()
+	_lang_btn.name = "LanguageToggleButton"
+	_lang_btn.text = LANG.get_toggle_button_text()
+	_lang_btn.focus_mode = Control.FOCUS_NONE
+	_lang_btn.custom_minimum_size = Vector2(130.0, 36.0)
+	DeusUiKit.style_button(_lang_btn, 12)
+	_lang_btn.pressed.connect(_on_language_toggled)
+	footer_h.add_child(_lang_btn)
+
+	_reset_btn = Button.new()
+	_reset_btn.name = "ResetProgressButton"
+	_reset_btn.text = LANG.pick("♻ Reset Progress", "♻ إعادة ضبط التقدم")
+	_reset_btn.focus_mode = Control.FOCUS_NONE
+	_reset_btn.custom_minimum_size = Vector2(170.0, 36.0)
+	DeusUiKit.style_button(_reset_btn, 12)
+	_reset_btn.pressed.connect(_on_reset_pressed)
+	footer_h.add_child(_reset_btn)
 	UI_AUDIO.attach_to_control_tree(root)
 
 
@@ -320,24 +338,40 @@ func _make_stage_card(stage: Dictionary) -> Button:
 # === التحديث ===
 
 func _refresh() -> void:
+	LANG.apply_direction(_root_ctrl)
+	if _hint_lbl != null:
+		_hint_lbl.text = LANG.pick("Select an unlocked stage to begin. Progress saves automatically.", "اختر مرحلة مفتوحة للبدء. تُحفظ أي مرحلة تكملها تلقائيًا.")
+	if _conflict_btn != null:
+		_conflict_btn.text = LANG.pick("⚔️ Conflict Arenas (5 Factions)", "⚔️ ساحات الصراع (5 فصائل)")
+	if _gaia_btn != null:
+		_gaia_btn.text = LANG.pick("🌿 GAIA Mission", "🌿 مهمة GAIA")
+	if _intro_btn != null:
+		_intro_btn.text = LANG.pick("🎬 Intro", "🎬 المقدمة")
+	if _lang_btn != null:
+		_lang_btn.text = LANG.get_toggle_button_text()
+	if _reset_btn != null:
+		_reset_btn.text = LANG.pick("♻ Reset Progress", "♻ إعادة ضبط التقدم")
+
 	var cs: Node = get_node_or_null("/root/CampaignState")
 	if cs == null:
 		return
 	var completed: int = int(cs.call("get_completed_count"))
 	var total: int = int(cs.call("get_stage_count"))
 	if _progress_label != null:
-		_progress_label.text = "التقدم: %d / %d مراحل مكتملة" % [completed, total]
+		_progress_label.text = LANG.pick("Progress: %d / %d stages completed", "التقدم: %d / %d مراحل مكتملة") % [completed, total]
 
 	if _factions_label != null:
 		var ids: Array = cs.call("get_unlocked_faction_ids") as Array
 		var names: Array[String] = []
 		for f: Variant in ids:
 			names.append(str(f).to_upper())
-		_factions_label.text = "الفصائل المفتوحة: " + (" — ".join(names) if not names.is_empty() else "لا شيء")
+		var none_txt: String = LANG.pick("None", "لا شيء")
+		_factions_label.text = LANG.pick("Unlocked Factions: ", "الفصائل المفتوحة: ") + (" — ".join(names) if not names.is_empty() else none_txt)
 
 	# تحديث حالة الخريطة البصرية
 	if _map_nodes != null and _map_nodes.has_method("refresh_status"):
 		_map_nodes.call("refresh_status")
+		_map_nodes.queue_redraw()
 
 	for stage_id: Variant in _cards.keys():
 		var sid: String = str(stage_id)
@@ -350,22 +384,27 @@ func _refresh() -> void:
 		if lbl != null:
 			match status_str:
 				"completed":
-					lbl.text = "✔ مكتملة — اضغط لإعادة اللعب"
+					lbl.text = LANG.pick("✔ Completed — Click to Replay", "✔ مكتملة — اضغط لإعادة اللعب")
 					lbl.add_theme_color_override("font_color", ACCENT_OK)
 				"unlocked":
-					lbl.text = "▶ متاحة للبدء"
+					lbl.text = LANG.pick("▶ Available", "▶ متاحة للبدء")
 					lbl.add_theme_color_override("font_color", ACCENT)
 				_:
-					lbl.text = "🔒 مقفلة — أكمل المرحلة السابقة"
+					lbl.text = LANG.pick("🔒 Locked — Complete previous stage", "🔒 مقفلة — أكمل المرحلة السابقة")
 					lbl.add_theme_color_override("font_color", ACCENT_WARN)
 		card.modulate = Color(1, 1, 1, 1) if unlocked else Color(0.55, 0.6, 0.7, 1)
 
 	if _continue_btn != null:
 		var next_stage: Dictionary = cs.call("get_first_unlocked_incomplete_stage")
 		if next_stage.is_empty():
-			_continue_btn.text = "✅ أُكملت الحملة — إعادة الأولى"
+			_continue_btn.text = LANG.pick("✅ Campaign Complete — Replay Stage 1", "✅ أُكملت الحملة — إعادة الأولى")
 		else:
-			_continue_btn.text = "▶ متابعة: %s" % str(next_stage.get("title_ar", ""))
+			_continue_btn.text = LANG.pick("▶ Continue: %s", "▶ متابعة: %s") % FLOW.get_stage_title(next_stage)
+
+
+func _on_language_toggled() -> void:
+	LANG.toggle_lang(true)
+	_refresh()
 
 
 # === الأحداث ===

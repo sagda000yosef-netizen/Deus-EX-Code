@@ -9,6 +9,37 @@ const SAVE_KEY: String = "language"
 const META_KEY: String = "deus_language"
 const DEFAULT_LANG: String = "en"
 
+static var _listeners: Array[Callable] = []
+
+
+static func subscribe(cb: Callable) -> void:
+	if cb.is_valid() and not _listeners.has(cb):
+		_listeners.append(cb)
+
+
+static func unsubscribe(cb: Callable) -> void:
+	_listeners.erase(cb)
+
+
+static func _notify_listeners() -> void:
+	var kept: Array[Callable] = []
+	for cb: Callable in _listeners:
+		if cb.is_valid():
+			kept.append(cb)
+	_listeners = kept
+	for cb: Callable in _listeners:
+		if cb.is_valid():
+			cb.call()
+
+
+static func get_layout_direction() -> Control.LayoutDirection:
+	return Control.LAYOUT_DIRECTION_RTL if is_arabic() else Control.LAYOUT_DIRECTION_LTR
+
+
+static func apply_direction(ctrl: Control) -> void:
+	if ctrl != null:
+		ctrl.layout_direction = get_layout_direction()
+
 
 static func _normalize(code: String) -> String:
 	return "ar" if code.strip_edges().to_lower() == "ar" else "en"
@@ -35,6 +66,7 @@ static func set_lang(code: String, persist: bool = true) -> String:
 		var data: Dictionary = SAVE_MGR.load_game_data()
 		data[SAVE_KEY] = norm
 		SAVE_MGR.save_game_data(data)
+	_notify_listeners()
 	return norm
 
 

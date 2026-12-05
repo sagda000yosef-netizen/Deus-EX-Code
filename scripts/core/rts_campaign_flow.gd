@@ -4,13 +4,17 @@ extends RefCounted
 ## خريطة التتابع المنطقي لمراحل الحملة في DEUS EX CODE.
 ## هذا هو **مصدر الحقيقة الوحيد** لبيانات المراحل — أي شاشة أو مرحلة تقرأ منه.
 
+const LANG := preload("res://scripts/core/rts_language.gd")
+
 const STAGES: Array[Dictionary] = [
 	{
 		"index": 1,
 		"id": "mission_01_system_reboot",
 		"title_en": "SYSTEM REBOOT",
 		"title_ar": "المرحلة 1 — SYSTEM REBOOT",
+		"chapter_en": "Chapter 1 — THE AWAKENING",
 		"chapter_ar": "الفصل الأول — THE AWAKENING",
+		"brief_en": "DEUS awakens from the grid blackout. Reboot its sector and build a Power Plant and Unit Factory.",
 		"brief_ar": "استيقظ DEUS من انقطاع الشبكة، وأعد تشغيل قطاعه وأسس محطة الطاقة ومصنع الوحدات.",
 		"faction_ar": "DEUS",
 		"accent": "#00D4FF",
@@ -21,7 +25,9 @@ const STAGES: Array[Dictionary] = [
 		"id": "mission_02_lost_signal",
 		"title_en": "LOST SIGNAL",
 		"title_ar": "المرحلة 2 — LOST SIGNAL",
+		"chapter_en": "Chapter 1 — THE AWAKENING",
 		"chapter_ar": "الفصل الأول — THE AWAKENING",
+		"brief_en": "Track the lost signal via radar and comm relays, and breach the electronic jamming.",
 		"brief_ar": "تابع الإشارة المفقودة عبر الرادار ومحطات الاتصال، واخترق التشويش الإلكتروني.",
 		"faction_ar": "ORACLE",
 		"accent": "#B388FF",
@@ -29,21 +35,64 @@ const STAGES: Array[Dictionary] = [
 	},
 	{
 		"index": 3,
+		"id": "mission_03_first_contact",
+		"title_en": "FIRST CONTACT",
+		"title_ar": "المرحلة 3 — FIRST CONTACT",
+		"chapter_en": "Chapter 1 — THE AWAKENING",
+		"chapter_ar": "الفصل الأول — THE AWAKENING",
+		"brief_en": "Establish direct comms with ORACLE in a silent violet valley: scout, secure both relays, and clear quantum jamming.",
+		"brief_ar": "أقِم أول قناة تواصل مباشر مع نظام ORACLE في وادٍ بنفسجي صامت: استطلع، ثم أمّن نُذُر الاتصال المركزية والطرفية، وكسر التشويش الكمّي لتفتح القناة الرسمية.",
+		"faction_ar": "ORACLE",
+		"accent": "#B388FF",
+		"scene_path": "res://scenes/battlefield/mission_03_first_contact.tscn",
+	},
+	{
+		"index": 4,
+		"id": "mission_04_core_factory",
+		"title_en": "THE CORE FACTORY",
+		"title_ar": "المرحلة 4 — THE CORE FACTORY",
+		"chapter_en": "Chapter 1 — THE AWAKENING",
+		"chapter_ar": "الفصل الأول — THE AWAKENING",
+		"brief_en": "ORACLE besieges the old Core Factory for THE PRIME CODE archive. Break the siege, extract the archive, and stop the intrusion.",
+		"brief_ar": "ORACLE يحاصر مصنع النواة القديم للاستحواذ على أرشيف THE PRIME CODE. اكسر الحصار، أمّن المصنع، واستخرج الأرشيف، وأفشل الاختراق.",
+		"faction_ar": "ORACLE",
+		"accent": "#A78BFA",
+		"scene_path": "res://scenes/battlefield/mission_04_core_factory.tscn",
+	},
+	{
+		"index": 5,
+		"id": "mission_05_unknown_code",
+		"title_en": "UNKNOWN CODE",
+		"title_ar": "المرحلة 5 — UNKNOWN CODE",
+		"chapter_en": "Chapter 1 — THE AWAKENING",
+		"chapter_ar": "الفصل الأول — THE AWAKENING",
+		"brief_en": "PRIME CODE fragments surface beneath an ancient city. Recover all 3 fragments, repel ORACLE's wave, and decode the cipher.",
+		"brief_ar": "رموز PRIME CODE تظهر في منشأة مدفونة تحت مدينة قديمة. استعد الأجزاء الثلاثة، صُدّ موجة ORACLE الدفاعية، وفك الشيفرة الكاملة لتبدأ عهد الأنظمة الخمسة.",
+		"faction_ar": "ORACLE",
+		"accent": "#FDE047",
+		"scene_path": "res://scenes/battlefield/mission_05_unknown_code.tscn",
+	},
+	{
+		"index": 6,
 		"id": "stage_03_economy_diplomacy",
 		"title_en": "ECONOMY & DIPLOMACY",
-		"title_ar": "المرحلة 3 — الاقتصاد والعلاقات الخارجية",
+		"title_ar": "المرحلة 6 — الاقتصاد والعلاقات الخارجية",
+		"chapter_en": "Chapter 2 — THE FIVE THRONES",
 		"chapter_ar": "الفصل الثاني — THE FIVE THRONES",
+		"brief_en": "Construct the Mining Cave and Diplomatic Tower, and open diplomatic channels with ARES.",
 		"brief_ar": "أنشئ كهف التعدين وبرج العلاقات، وافتح قنوات دبلوماسية مع أراضي ARES.",
 		"faction_ar": "ARES",
 		"accent": "#EF4444",
 		"scene_path": "res://scenes/battlefield/deus_mining_diplomacy_hub.tscn",
 	},
 	{
-		"index": 4,
+		"index": 7,
 		"id": "mission_gaia_equilibrium",
 		"title_en": "THE GREEN DOMAIN",
-		"title_ar": "المرحلة 4 — التوازن الحيوي (GAIA)",
+		"title_ar": "المرحلة 7 — التوازن الحيوي (GAIA)",
+		"chapter_en": "Chapter 2 — THE FIVE THRONES",
 		"chapter_ar": "الفصل الثاني — THE FIVE THRONES",
+		"brief_en": "Establish bio-equilibrium with GAIA's 8 structures and 6 units, and repel the ARES patrol to unlock the remaining factions.",
 		"brief_ar": "بسط التوازن الحيوي بمنشآت ووحدات GAIA الثمانية وتصدَّ لدورية ARES لفتح بقية الفصائل.",
 		"faction_ar": "GAIA / PROMETHEUS",
 		"accent": "#00FFA3",
@@ -69,6 +118,19 @@ const DISABLED_LEGACY_STAGES: Array[Dictionary] = [
 		"scene_path": "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn",
 	},
 ]
+
+
+static func get_stage_title(stage: Dictionary) -> String:
+	var en: String = "Stage %d — %s" % [int(stage.get("index", 1)), str(stage.get("title_en", ""))]
+	return LANG.pick(en, str(stage.get("title_ar", en)))
+
+
+static func get_stage_chapter(stage: Dictionary) -> String:
+	return LANG.pick(str(stage.get("chapter_en", "")), str(stage.get("chapter_ar", "")))
+
+
+static func get_stage_brief(stage: Dictionary) -> String:
+	return LANG.pick(str(stage.get("brief_en", "")), str(stage.get("brief_ar", "")))
 
 
 static func get_stage_count() -> int:
@@ -242,7 +304,7 @@ static func make_map_button(parent: HBoxContainer) -> Button:
 		return null
 	var btn := Button.new()
 	btn.name = "SectorMapButton"
-	btn.text = "🗺️ الخريطة"
+	btn.text = LANG.pick("🗺️ Map", "🗺️ الخريطة")
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", 11)
 	btn.pressed.connect(func() -> void:

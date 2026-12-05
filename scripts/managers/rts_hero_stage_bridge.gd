@@ -5,6 +5,7 @@ extends Node
 
 const HERO_SCRIPT := preload("res://scripts/units/rts_hero_commander.gd")
 const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 var hero_node: CharacterBody2D = null
 var rts_camera: Camera2D = null
@@ -40,7 +41,7 @@ func build_toggle_button(parent: HBoxContainer) -> Button:
 		return _toggle_btn
 	_toggle_btn = Button.new()
 	_toggle_btn.name = "HeroDirectControlButton"
-	_toggle_btn.text = "🦸 البطل [E]"
+	_toggle_btn.text = LANG.pick("🦸 Hero [E]", "🦸 البطل [E]")
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.add_theme_font_size_override("font_size", 11)
 	_toggle_btn.pressed.connect(toggle_hero_control)
@@ -59,7 +60,7 @@ func _on_hero_control_changed(active: bool) -> void:
 	if rts_camera != null:
 		rts_camera.set("follow_target", hero_node if active else null)
 	if _toggle_btn != null:
-		_toggle_btn.text = "🦸 البطل: نشط [E]" if active else "🦸 البطل [E]"
+		_toggle_btn.text = LANG.pick("🦸 Hero: Active [E]", "🦸 البطل: نشط [E]") if active else LANG.pick("🦸 Hero [E]", "🦸 البطل [E]")
 		_toggle_btn.modulate = Color("#00FFA3") if active else Color.WHITE
 
 

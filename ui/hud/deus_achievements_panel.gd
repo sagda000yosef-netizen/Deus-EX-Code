@@ -6,12 +6,15 @@ extends PanelContainer
 
 const SAVE_MGR := preload("res://core/local_save_manager.gd")
 const UI_KIT := preload("res://ui/deus_ui_kit.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 const ACH_SCRIPT := preload("res://core/achievements_manager.gd")
 
 var _rows_vbox: VBoxContainer = null
+var _title_label: Label = null
 var _summary_label: Label = null
 var _stats_label: Label = null
+var _close_btn: Button = null
 
 
 func _ready() -> void:
@@ -54,10 +57,10 @@ func _build_panel() -> void:
 	v.custom_minimum_size = Vector2(600.0, 0.0)
 	scroll.add_child(v)
 
-	var title := Label.new()
-	title.text = "🏆 الإنجازات"
-	DeusUiKit.style_label(title, 22, DeusUiKit.C_ACCENT)
-	v.add_child(title)
+	_title_label = Label.new()
+	_title_label.text = LANG.pick("🏆 Achievements", "🏆 الإنجازات")
+	DeusUiKit.style_label(_title_label, 22, DeusUiKit.C_ACCENT)
+	v.add_child(_title_label)
 
 	_summary_label = Label.new()
 	DeusUiKit.style_label(_summary_label, 13, DeusUiKit.C_OK)
@@ -74,19 +77,19 @@ func _build_panel() -> void:
 
 	v.add_child(HSeparator.new())
 
-	var close_btn := Button.new()
-	close_btn.text = "✔ إغلاق"
-	close_btn.custom_minimum_size = Vector2(0.0, 38.0)
-	close_btn.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(close_btn, 14)
+	_close_btn = Button.new()
+	_close_btn.text = LANG.pick("✔ Close", "✔ إغلاق")
+	_close_btn.custom_minimum_size = Vector2(0.0, 38.0)
+	_close_btn.focus_mode = Control.FOCUS_NONE
+	DeusUiKit.style_button(_close_btn, 14)
 	var bs := StyleBoxFlat.new()
 	bs.bg_color = Color(0.05, 0.16, 0.28, 0.95)
 	bs.border_color = DeusUiKit.C_OK
 	bs.set_border_width_all(1)
 	bs.set_corner_radius_all(8)
-	close_btn.add_theme_stylebox_override("normal", bs)
-	close_btn.pressed.connect(close_panel)
-	v.add_child(close_btn)
+	_close_btn.add_theme_stylebox_override("normal", bs)
+	_close_btn.pressed.connect(close_panel)
+	v.add_child(_close_btn)
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -103,7 +106,14 @@ func _panel_style() -> StyleBoxFlat:
 
 
 func _refresh() -> void:
-	var ach: Node = get_node_or_null("/root/Achievements")
+	LANG.apply_direction(self)
+	if _title_label != null:
+		_title_label.text = LANG.pick("🏆 Achievements", "🏆 الإنجازات")
+	if _close_btn != null:
+		_close_btn.text = LANG.pick("✔ Close", "✔ إغلاق")
+	var ach: Node = null
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		ach = get_tree().root.get_node_or_null("Achievements")
 	if ach == null or _rows_vbox == null:
 		return
 
@@ -111,7 +121,7 @@ func _refresh() -> void:
 	var total: int = int(ach.call("get_total_count"))
 	var points: int = int(ach.call("get_total_reward_points"))
 	if _summary_label != null:
-		_summary_label.text = "%d / %d إنجاز — %d نقطة PRIME CODE مكتسبة" % [unlocked, total, points]
+		_summary_label.text = LANG.pick("%d / %d Achievements — %d PRIME CODE pts", "%d / %d إنجاز — %d نقطة PRIME CODE مكتسبة") % [unlocked, total, points]
 	if _stats_label != null:
 		_stats_label.text = _career_stats_text()
 
@@ -135,8 +145,8 @@ func _career_stats_text() -> String:
 	var wins: int = int(stats.get("wins", 0))
 	var score: int = int(stats.get("total_score", 0))
 	if played == 0 and wins == 0 and score == 0:
-		return "لا إحصائيات مسجلة بعد — ابدأ أول مرحلة!"
-	return "📊 مباريات: %d | انتصارات: %d | مجموع النقاط: %d" % [played, wins, score]
+		return LANG.pick("No career stats recorded yet — start your first stage!", "لا إحصائيات مسجلة بعد — ابدأ أول مرحلة!")
+	return LANG.pick("📊 Matches: %d | Wins: %d | Total Score: %d", "📊 مباريات: %d | انتصارات: %d | مجموع النقاط: %d") % [played, wins, score]
 
 
 func _make_row(def: Dictionary, got: bool) -> PanelContainer:
@@ -167,20 +177,21 @@ func _make_row(def: Dictionary, got: bool) -> PanelContainer:
 	v.add_theme_constant_override("separation", 2)
 	h.add_child(v)
 
+	var en_title_fallback: String = str(def.get("id", "")).replace("_", " ").capitalize()
 	var title := Label.new()
-	title.text = str(def.get("title_ar", ""))
+	title.text = LANG.pick(str(def.get("title_en", en_title_fallback)), str(def.get("title_ar", "")))
 	DeusUiKit.style_label(title, 14, DeusUiKit.C_TEXT if got else DeusUiKit.C_TEXT_DIM)
 	v.add_child(title)
 
 	var desc := Label.new()
-	desc.text = str(def.get("desc_ar", ""))
+	desc.text = LANG.pick(str(def.get("desc_en", def.get("desc_ar", ""))), str(def.get("desc_ar", "")))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	DeusUiKit.style_label(desc, 11, DeusUiKit.C_TEXT_DIM)
 	v.add_child(desc)
 
 	var reward := Label.new()
 	var r: int = int(def.get("reward", 0))
-	reward.text = "✔ %d نقاط" % r if got else "🔒 %d نقاط" % r
+	reward.text = LANG.pick("✔ %d pts" % r if got else "🔒 %d pts" % r, "✔ %d نقاط" % r if got else "🔒 %d نقاط" % r)
 	DeusUiKit.style_label(reward, 12, DeusUiKit.C_OK if got else DeusUiKit.C_TEXT_DIM, false)
 	reward.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	h.add_child(reward)

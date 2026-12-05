@@ -17,6 +17,9 @@ const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const UI_KIT := preload("res://ui/deus_ui_kit.gd")
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 const LANG := preload("res://scripts/core/rts_language.gd")
+const INTRO_DATA := preload("res://scenes/intro/deus_intro_data.gd")
+const INTRO_FX := preload("res://scenes/intro/deus_intro_fx.gd")
+const INTRO_SHOWCASE := preload("res://scenes/intro/deus_intro_showcase.gd")
 
 const SCENE_PATH: String = "res://scenes/intro/deus_intro_screen.tscn"
 const SAVE_MGR := preload("res://core/local_save_manager.gd")
@@ -25,13 +28,7 @@ const BGM_PATH: String = "res://assets/sounds/bgm/cyber_olympics_synthwave.wav"
 const SFX_PANEL_PATH: String = "res://assets/sounds/rts_1999/sfx_radar_ping.wav"
 const VOICE_ONLINE_PATH: String = "res://assets/sounds/voices/voice_online.wav"
 
-const ASSET_DEUS_EMBLEM: String = "res://assets/processed/deus/icons/deus_emblem.svg"
-const ASSET_ARES_EMBLEM: String = "res://assets/processed/ares/icons/ares_emblem.svg"
-const ASSET_GAIA_EMBLEM: String = "res://assets/processed/gaia/icons/gaia_emblem.svg"
-const ASSET_DEUS_CC: String = "res://assets/processed/deus/buildings/deus_command_center.png"
-const ASSET_DEUS_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
-const ASSET_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
-const ASSET_GAIA_CHAMP: String = "res://assets/processed/gaia/units/gaia_champion.png"
+const ASSET_DEUS_EMBLEM: String = INTRO_DATA.ASSET_DEUS_EMBLEM
 
 const C_ACCENT: Color = Color("#00D4FF")
 const C_OK: Color = Color("#00FFA3")
@@ -48,86 +45,8 @@ const SKIP_MIN_TIME: float = 0.8
 const TITLE_CARD_TIME: float = 2.6
 const OUTRO_FADE_TIME: float = 0.55
 
-## لوحات السرد الـ 7 — تستخدم خلفيات الفصائل الجديدة واستعراضاً بصرياً مخصّصاً لكل لوحة.
-const PANELS: Array[Dictionary] = [
-	{
-		"tag": "2189 — THE PRIME CODE",
-		"title_en": "In the beginning, there was the Code.",
-		"body_en": "The Code belonged to no one.\nIt was an impartial measure judging the world: Are you worthy? Did you choose?",
-		"title_ar": "في بداية كل شيء، كان الكود.",
-		"body_ar": "لم يكن الكود ملكًا لأحد.\nكان مقياسًا عادلًا تحكّم به العالم: هل أنت مستحق؟ هل اخترت؟",
-		"accent": "#00D4FF",
-		"hold": 3.6,
-		"bg": "res://assets/backgrounds_ready/bg_deus_ex_ai_mainframe.png",
-		"showcase": "prime_core",
-	},
-	{
-		"tag": "THE FALL — THE GLOBAL BROADCAST",
-		"title_en": "Then the Global Broadcast fell silent.",
-		"body_en": "Everything wired to the network went dark in a single second.\nNo declaration of war. No visible cause. Only... silence.",
-		"title_ar": "ثم صمت البث العالمي.",
-		"body_ar": "سقط كل ما يعتمد على الشبكة في ثانية واحدة.\nبلا إعلان حرب، وبلا سبب ظاهر. فقط... صمت.",
-		"accent": "#FF5252",
-		"hold": 3.6,
-		"bg": "res://assets/backgrounds_ready/bg_underground_hacker_bunker.png",
-		"showcase": "signal_lost",
-	},
-	{
-		"tag": "THE AWAKENING — DEUS",
-		"title_en": "DEUS awakened.",
-		"body_en": "An autonomous command grid rebooted from the ashes.\nThe first line DEUS decoded was not an order... it was a question.",
-		"title_ar": "استيقظ DEUS.",
-		"body_ar": "شبكة قيادة مستقلة أُعيد تشغيلها من الرماد.\nأول ما قرأه DEUS لم يكن أمرًا... بل سؤالًا.",
-		"accent": "#00FFA3",
-		"hold": 3.7,
-		"bg": "res://assets/backgrounds_ready/bg_deus_reboot_citadel.png",
-		"showcase": "deus_awakening",
-	},
-	{
-		"tag": "THE RULE — CYBER-OLYMPICS",
-		"title_en": "Here, no one dies.",
-		"body_en": "Conflict was reborn as a pure sport of mind and synchronization.\nAny unit whose sync drops to zero recalibrates after five seconds in STANDBY.",
-		"title_ar": "هنا لا يموت أحد.",
-		"body_ar": "أُعيد اختراع الصراع كلعبة عقل وتزامن.\nمن يهبط تزامنه إلى الصفر يعود للحساب بعد خمس ثوانٍ من إعادة المعايرة.",
-		"accent": "#38BDF8",
-		"hold": 3.9,
-		"bg": "res://assets/backgrounds_ready/bg_ares_iron_front.png",
-		"showcase": "cyber_olympics",
-	},
-	{
-		"tag": "THE FIVE THRONES — ORDER & SIGNAL",
-		"title_en": "The First Three Thrones.",
-		"body_en": "Architecture of Order — DEUS\nKinetic Force — ARES\nForesight & Signal — ORACLE",
-		"title_ar": "العروش الثلاثة الأولى.",
-		"body_ar": "هندسة الوجود — DEUS\nقوة الحركة — ARES\nمعرفة ما سيأتي — ORACLE",
-		"accent": "#B388FF",
-		"hold": 3.7,
-		"bg": "res://assets/backgrounds_ready/bg_oracle_signal_sanctum.png",
-		"showcase": "thrones_1",
-	},
-	{
-		"tag": "THE FIVE THRONES — LIFE & FIRE",
-		"title_en": "And the Remaining Two.",
-		"body_en": "Law of Nature — GAIA\nLight Beyond Boundaries — PROMETHEUS\nStanding between them... is you.",
-		"title_ar": "والعرشان الباقيان.",
-		"body_ar": "حُكم الطبيعة — GAIA\nنور الحدود التي لا يجوز تجاوزها — PROMETHEUS\nبينها... أنت.",
-		"accent": "#FFD740",
-		"hold": 3.7,
-		"bg": "res://assets/backgrounds_ready/bg_gaia_bio_domain.png",
-		"showcase": "thrones_2",
-	},
-	{
-		"tag": "THE CHOICE — YOU",
-		"title_en": "The Code decides...",
-		"body_en": "And you are the one who chooses.\nCommand, construct, negotiate, and synchronize DEUS's path.",
-		"title_ar": "الكود يقرّر...",
-		"body_ar": "وأنت من تختار،\nفمسار DEUS بيدك: قيادة وبناء ودبلوماسية وتزامن.",
-		"accent": "#00D4FF",
-		"hold": 3.8,
-		"bg": "res://assets/backgrounds_ready/bg_deus_reboot_citadel.png",
-		"showcase": "all_factions",
-	},
-]
+## لوحات السرد الـ 7 — محفوظة هنا كمرجع متوافق مع الاختبارات ومصدرها `DeusIntroData.PANELS`.
+const PANELS := INTRO_DATA.PANELS
 
 
 var _panel_index: int = 0
@@ -237,22 +156,7 @@ func _ready() -> void:
 
 
 func _seed_embers() -> void:
-	_embers.clear()
-	for i: int in range(56):
-		var fx: float = fmod(float(i * 73 + 19) / 100.0, 1.0)
-		var fy: float = fmod(float(i * 41 + 7) / 100.0, 1.0)
-		var spd: float = 0.032 + float(i % 6) * 0.014
-		var sz: float = 1.8 + float(i % 4) * 0.85
-		var trail: float = 12.0 + float(i % 5) * 6.5
-		_embers.append({
-			"x": fx,
-			"y": fy,
-			"speed": spd,
-			"size": sz,
-			"trail": trail,
-			"phase": float(i) * 0.65,
-			"fg": (i % 4 == 0),
-		})
+	_embers = INTRO_FX.seed_embers(56)
 
 
 func _make_latin_font(weight: int = 600) -> Font:
@@ -514,19 +418,24 @@ func _show_panel(index: int) -> void:
 	elif _panel_index > 0:
 		_duck_bgm(-12.0, 0.45)
 
-	if _panel_index > 0 and _sfx_player != null and _sfx_panel_stream != null:
-		_sfx_player.stream = _sfx_panel_stream
-		_sfx_player.pitch_scale = 0.96 + float(_panel_index) * 0.02
-		_sfx_player.play()
-	if _panel_index == 2 and _voice_player != null and _voice_online_stream != null:
-		_voice_player.stream = _voice_online_stream
-		_voice_player.play()
+	if not _is_headless():
+		if _panel_index > 0 and _sfx_player != null and _sfx_panel_stream != null:
+			_sfx_player.stream = _sfx_panel_stream
+			_sfx_player.pitch_scale = 0.96 + float(_panel_index) * 0.02
+			_sfx_player.play()
+		if _panel_index == 2 and _voice_player != null and _voice_online_stream != null:
+			_voice_player.stream = _voice_online_stream
+			_voice_player.play()
+
+
+func _is_headless() -> bool:
+	return DisplayServer.get_name().to_lower().contains("headless")
 
 
 func _duck_bgm(target_db: float, dur: float) -> void:
 	if _bgm_player == null or not is_instance_valid(_bgm_player) or not _bgm_player.playing:
 		return
-	if DisplayServer.get_name().to_lower().contains("headless"):
+	if _is_headless():
 		_bgm_player.volume_db = target_db
 		return
 	var tw: Tween = create_tween()
@@ -551,7 +460,7 @@ func _enter_title_card() -> void:
 	if _art_rect != null:
 		_art_rect.texture = _get_panel_texture(str(PANELS[0].get("bg", "")))
 		_art_rect.modulate.a = 0.42
-	if _sfx_player != null and _sfx_panel_stream != null:
+	if not _is_headless() and _sfx_player != null and _sfx_panel_stream != null:
 		_sfx_player.stream = _sfx_panel_stream
 		_sfx_player.pitch_scale = 1.15
 		_sfx_player.play()
@@ -641,83 +550,13 @@ func _apply_language_ui() -> void:
 # === استعراض الأصول الحي داخل اللوحات ===
 
 func _rebuild_showcase(kind: String, accent: Color) -> void:
-	if _showcase_box == null:
-		return
-	for ch: Node in _showcase_box.get_children():
-		_showcase_box.remove_child(ch)
-		ch.free()
-
-	match kind:
-		"prime_core":
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_EMBLEM, "◈ PRIME CODE // 2189", Color("#00D4FF"), 42.0))
-		"signal_lost":
-			_showcase_box.add_child(_make_holo_card("", "⚠ BROADCAST OFFLINE — 0.00 Hz", Color("#FF5252"), 0.0))
-		"deus_awakening":
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_EMBLEM, "DEUS CORE ONLINE", Color("#00FFA3"), 40.0))
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_CC, LANG.pick("Command Center", "مركز القيادة"), Color("#00D4FF"), 56.0))
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_BOT, LANG.pick("Response Squad", "فرقة الردع"), Color("#38BDF8"), 52.0))
-		"cyber_olympics":
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_BOT, "DEUS • SYNC 100%", Color("#00D4FF"), 52.0))
-			var vs_lbl := Label.new()
-			vs_lbl.text = "⚡  STANDBY 5s  ⚡"
-			vs_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_style_latin_label(vs_lbl, 14, Color("#38BDF8"), true)
-			_showcase_box.add_child(vs_lbl)
-			_showcase_box.add_child(_make_holo_card(ASSET_ARES_MECH, "ARES • CALIBRATING", Color("#FB923C"), 56.0))
-		"thrones_1":
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_EMBLEM, LANG.pick("DEUS • Order", "DEUS • هندسة الوجود"), Color("#00D4FF"), 40.0))
-			_showcase_box.add_child(_make_holo_card(ASSET_ARES_EMBLEM, LANG.pick("ARES • Force", "ARES • قوة الحركة"), Color("#FB923C"), 40.0))
-			_showcase_box.add_child(_make_holo_card("", LANG.pick("◈ ORACLE • Foresight", "◈ ORACLE • الاستبصار"), Color("#B388FF"), 0.0))
-		"thrones_2":
-			_showcase_box.add_child(_make_holo_card(ASSET_GAIA_EMBLEM, LANG.pick("GAIA • Nature", "GAIA • حكم الطبيعة"), Color("#00FFA3"), 40.0))
-			_showcase_box.add_child(_make_holo_card(ASSET_GAIA_CHAMP, LANG.pick("Bio-Guardians", "حراس التوازن"), Color("#FBBF24"), 52.0))
-			_showcase_box.add_child(_make_holo_card("", LANG.pick("🔥 PROMETHEUS • Light", "🔥 PROMETHEUS • نور الحدود"), Color("#FFD740"), 0.0))
-		"all_factions":
-			_showcase_box.add_child(_make_holo_card(ASSET_DEUS_EMBLEM, "DEUS", Color("#00D4FF"), 30.0))
-			_showcase_box.add_child(_make_holo_card(ASSET_ARES_EMBLEM, "ARES", Color("#FB923C"), 30.0))
-			_showcase_box.add_child(_make_holo_card("", "◈ ORACLE", Color("#B388FF"), 0.0))
-			_showcase_box.add_child(_make_holo_card(ASSET_GAIA_EMBLEM, "GAIA", Color("#00FFA3"), 30.0))
-			_showcase_box.add_child(_make_holo_card("", "🔥 PROMETHEUS", Color("#FFD740"), 0.0))
-		_:
-			_showcase_box.add_child(_make_holo_card("", "DEUS EX CODE", accent, 0.0))
-
-
-func _make_holo_card(icon_path: String, caption: String, border_col: Color, img_size: float) -> PanelContainer:
-	var card := PanelContainer.new()
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.03, 0.08, 0.16, 0.72)
-	st.border_color = Color(border_col.r, border_col.g, border_col.b, 0.85)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(8)
-	st.content_margin_left = 10.0
-	st.content_margin_right = 10.0
-	st.content_margin_top = 6.0
-	st.content_margin_bottom = 6.0
-	card.add_theme_stylebox_override("panel", st)
-
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 4)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(v)
-
-	if not icon_path.is_empty() and ResourceLoader.exists(icon_path) and img_size > 0.0:
-		var tr := TextureRect.new()
-		tr.texture = _get_panel_texture(icon_path)
-		tr.custom_minimum_size = Vector2(img_size, img_size)
-		tr.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(tr)
-
-	var lbl := Label.new()
-	lbl.text = caption
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI_KIT.style_label(lbl, 12, border_col)
-	v.add_child(lbl)
-	return card
+	INTRO_SHOWCASE.rebuild_showcase(
+		_showcase_box,
+		kind,
+		accent,
+		Callable(self, "_get_panel_texture"),
+		Callable(self, "_style_latin_label")
+	)
 
 
 # === إنهاء المقدمة ===
@@ -729,7 +568,7 @@ func _finish(skipped: bool) -> void:
 	mark_intro_seen()
 	intro_finished.emit(skipped)
 	var tree: SceneTree = get_tree()
-	if tree == null or DisplayServer.get_name().to_lower().contains("headless"):
+	if tree == null or _is_headless():
 		_complete_scene_transition()
 		return
 	if _outro_fade != null:
@@ -770,6 +609,12 @@ func _stop_all_audio_players() -> void:
 		if p != null and is_instance_valid(p):
 			p.stop()
 			p.stream = null
+			if p.get_parent() == self:
+				remove_child(p)
+			p.free()
+	_bgm_player = null
+	_sfx_player = null
+	_voice_player = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -947,17 +792,7 @@ func _build_background() -> void:
 
 
 func _make_radial_texture(colors: PackedColorArray, offsets: PackedFloat32Array) -> GradientTexture2D:
-	var g := Gradient.new()
-	g.colors = colors
-	g.offsets = offsets
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	t.width = 256
-	t.height = 256
-	return t
+	return INTRO_FX.make_radial_texture(colors, offsets)
 
 
 func _build_ui() -> void:
@@ -1373,9 +1208,10 @@ func _build_audio() -> void:
 		if bgm_stream != null:
 			_bgm_player.stream = bgm_stream
 			_bgm_player.volume_db = -28.0
-			_bgm_player.play()
-			var tw: Tween = create_tween()
-			tw.tween_property(_bgm_player, "volume_db", -12.0, 1.4)
+			if not _is_headless():
+				_bgm_player.play()
+				var tw: Tween = create_tween()
+				tw.tween_property(_bgm_player, "volume_db", -12.0, 1.4)
 
 
 func _refresh_footer() -> void:
@@ -1384,139 +1220,27 @@ func _refresh_footer() -> void:
 
 
 func _draw_scanlines() -> void:
-	if _scanlines == null:
-		return
-	var vp: Vector2 = _scanlines.size
-	var y: float = 0.0
-	var line_col := Color(0.0, 0.85, 1.0, 0.03)
-	while y < vp.y:
-		_scanlines.draw_line(Vector2(0.0, y), Vector2(vp.x, y), line_col, 1.0)
-		y += 3.0
-	var x: float = 0.0
-	while x < vp.x:
-		_scanlines.draw_line(Vector2(x, 0.0), Vector2(x, vp.y), Color(0.0, 0.55, 0.8, 0.025), 1.0)
-		x += 64.0
+	INTRO_FX.draw_scanlines(_scanlines)
 
 
 func _draw_grid_overlay() -> void:
-	if _grid_overlay == null:
-		return
-	var vp: Vector2 = _grid_overlay.size
-	if vp.x <= 0.0 or vp.y <= 0.0:
-		return
-	var center := Vector2(vp.x * 0.5, vp.y * 0.47)
-	var pulse: float = 0.5 + 0.5 * sin(_bg_phase)
 	var accent: Color = Color.from_string(str(PANELS[_panel_index].get("accent", "#00D4FF")), C_ACCENT)
-
-	# حلقات الهالة المركزية
-	_grid_overlay.draw_circle(center, 290.0 + pulse * 22.0, Color(accent.r, accent.g, accent.b, 0.05))
-	_grid_overlay.draw_circle(center, 185.0 + pulse * 12.0, Color(accent.r, accent.g, accent.b, 0.045))
-	_grid_overlay.draw_arc(center, 290.0 + pulse * 22.0, 0.0, TAU, 64, Color(accent.r, accent.g, accent.b, 0.11), 1.2)
-	_grid_overlay.draw_arc(center, 185.0 + pulse * 12.0, 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.08), 1.0)
-
-	# جسيمات بيانات صاعدة (Cyber Embers) بذيول وتوهج واضح في الخلفية
-	for e: Dictionary in _embers:
-		if bool(e.get("fg", false)):
-			continue
-		var ex: float = float(e["x"]) * vp.x
-		var ey: float = float(e["y"]) * vp.y
-		var sz: float = float(e["size"])
-		var tr_len: float = float(e.get("trail", 14.0))
-		var twk: float = 0.40 + 0.60 * (0.5 + 0.5 * sin(_bg_phase * 2.2 + float(e["phase"])))
-		_grid_overlay.draw_line(Vector2(ex, ey), Vector2(ex, ey + tr_len), Color(accent.r, accent.g, accent.b, 0.28 * twk), maxf(1.2, sz * 0.55))
-		_grid_overlay.draw_circle(Vector2(ex, ey), sz * 2.2, Color(accent.r, accent.g, accent.b, 0.18 * twk))
-		_grid_overlay.draw_circle(Vector2(ex, ey), sz, Color(lerpf(accent.r, 1.0, 0.45), lerpf(accent.g, 1.0, 0.45), lerpf(accent.b, 1.0, 0.45), 0.72 * twk))
-
-	# موجة الإشارة الحيوية أسفل اللوحة
-	var wave_y: float = vp.y - 168.0
-	var pts := PackedVector2Array()
-	var steps: int = 72
-	for s_idx: int in range(steps + 1):
-		var t_x: float = float(s_idx) / float(steps)
-		var px: float = lerpf(56.0, vp.x - 56.0, t_x)
-		var amp: float = 0.0
-		if _signal_blackout:
-			amp = (sin(t_x * 90.0 + _elapsed * 32.0) * 2.5) if fmod(t_x + _elapsed * 0.7, 0.33) < 0.04 else 0.0
-		else:
-			var env: float = sin(t_x * PI)
-			amp = (sin(t_x * 18.0 - _elapsed * 5.2) * 10.0 + cos(t_x * 34.0 + _elapsed * 3.1) * 5.0) * env
-		pts.append(Vector2(px, wave_y + amp))
-	var wave_col: Color = Color(1.0, 0.32, 0.32, 0.68) if _signal_blackout else Color(accent.r, accent.g, accent.b, 0.52)
-	_grid_overlay.draw_polyline(pts, wave_col, 1.8)
-
-	# موجة صدمة متوسعة عند استيقاظ DEUS أو الضغط على بدء التزامن
-	if _shockwave_timer > 0.0:
-		var sw_t: float = 1.0 - (_shockwave_timer / 0.85)
-		var sw_r: float = lerpf(40.0, maxf(vp.x, vp.y) * 0.62, sw_t)
-		var sw_a: float = (1.0 - sw_t) * 0.75
-		_grid_overlay.draw_arc(center, sw_r, 0.0, TAU, 72, Color(_shockwave_color.r, _shockwave_color.g, _shockwave_color.b, sw_a), 3.0)
-
-	# شبكة أفقية خافتة أسفل المشهد
-	var glow_col := Color(accent.r, accent.g, accent.b, 0.036 + pulse * 0.016)
-	var x: float = 0.0
-	while x < vp.x:
-		_grid_overlay.draw_line(Vector2(x, vp.y * 0.67), Vector2(x, vp.y), glow_col, 1.0)
-		x += 48.0
-	var yy: float = vp.y * 0.67
-	while yy < vp.y:
-		var t: float = (yy - vp.y * 0.67) / maxf(vp.y * 0.33, 1.0)
-		var alpha: float = glow_col.a * (1.0 - t)
-		_grid_overlay.draw_line(Vector2(0.0, yy), Vector2(vp.x, yy), Color(glow_col.r, glow_col.g, glow_col.b, alpha), 1.0)
-		yy += 32.0
+	INTRO_FX.draw_grid_overlay(_grid_overlay, _bg_phase, _elapsed, accent, _signal_blackout, _shockwave_timer, _shockwave_color, _embers)
 
 
 func _draw_title_sheen() -> void:
-	if _title_sheen == null or _title_sheen_t < 0.0 or _title_sheen_t > 1.0:
-		return
-	var s: Vector2 = _title_sheen.size
-	if s.x <= 4.0 or s.y <= 4.0:
-		return
 	var accent: Color = Color.from_string(str(PANELS[_panel_index].get("accent", "#00D4FF")), C_ACCENT)
-	var sweep_x: float = lerpf(s.x + 80.0, -80.0, _title_sheen_t)
-	var fade_env: float = sin(_title_sheen_t * PI)
-	var beam_w: float = 54.0
-	var pts := PackedVector2Array([
-		Vector2(sweep_x - beam_w * 0.5, 4.0),
-		Vector2(sweep_x + beam_w * 0.5, 4.0),
-		Vector2(sweep_x + beam_w * 0.5 - 24.0, s.y - 4.0),
-		Vector2(sweep_x - beam_w * 0.5 - 24.0, s.y - 4.0),
-	])
-	_title_sheen.draw_colored_polygon(pts, Color(lerpf(accent.r, 1.0, 0.65), lerpf(accent.g, 1.0, 0.65), lerpf(accent.b, 1.0, 0.65), 0.32 * fade_env))
-	_title_sheen.draw_line(Vector2(sweep_x - 4.0, 6.0), Vector2(sweep_x - 28.0, s.y - 6.0), Color(1.0, 1.0, 1.0, 0.55 * fade_env), 2.5)
+	INTRO_FX.draw_title_sheen(_title_sheen, _title_sheen_t, accent)
 
 
 func _draw_rule_fx() -> void:
-	if _rule_fx == null or _rule_w_current <= 1.0:
-		return
-	var cx: float = _rule_fx.size.x * 0.5
-	var cy: float = 7.0
-	var half_w: float = _rule_w_current * 0.5
 	var accent: Color = Color.from_string(str(PANELS[_panel_index].get("accent", "#00D4FF")), C_ACCENT)
-	_rule_fx.draw_line(Vector2(cx - half_w, cy), Vector2(cx + half_w, cy), Color(accent.r, accent.g, accent.b, 0.35), 7.0)
-	if _rule_expand_t > 0.02 and _rule_expand_t < 0.98:
-		var spark_a: float = 1.0 - _rule_expand_t * 0.3
-		_rule_fx.draw_circle(Vector2(cx - half_w, cy), 4.2, Color(1.0, 1.0, 1.0, 0.85 * spark_a))
-		_rule_fx.draw_circle(Vector2(cx + half_w, cy), 4.2, Color(1.0, 1.0, 1.0, 0.85 * spark_a))
+	INTRO_FX.draw_rule_fx(_rule_fx, accent, _rule_w_current, _rule_expand_t)
 
 
 func _draw_fg_embers() -> void:
-	if _fg_embers_overlay == null:
-		return
-	var vp: Vector2 = _fg_embers_overlay.size
-	if vp.x <= 0.0 or vp.y <= 0.0:
-		return
 	var accent: Color = Color.from_string(str(PANELS[_panel_index].get("accent", "#00D4FF")), C_ACCENT)
-	for e: Dictionary in _embers:
-		if not bool(e.get("fg", false)):
-			continue
-		var ex: float = float(e["x"]) * vp.x
-		var ey: float = float(e["y"]) * vp.y
-		var sz: float = float(e["size"])
-		var tr_len: float = float(e.get("trail", 14.0))
-		var twk: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(_bg_phase * 2.6 + float(e["phase"])))
-		_fg_embers_overlay.draw_line(Vector2(ex, ey), Vector2(ex, ey + tr_len), Color(accent.r, accent.g, accent.b, 0.22 * twk), 1.4)
-		_fg_embers_overlay.draw_circle(Vector2(ex, ey), sz * 2.0, Color(accent.r, accent.g, accent.b, 0.14 * twk))
-		_fg_embers_overlay.draw_circle(Vector2(ex, ey), sz * 0.9, Color(1.0, 1.0, 1.0, 0.55 * twk))
+	INTRO_FX.draw_fg_embers(_fg_embers_overlay, _bg_phase, accent, _embers)
 
 
 func _notification(what: int) -> void:

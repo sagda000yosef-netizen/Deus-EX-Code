@@ -6,6 +6,7 @@ extends PanelContainer
 ## - أزرار سريعة لـ: هجوم-تحرك [A]، ثبات [X]، مشي/جري [R]، ومجموعات التحكم [1..5].
 
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 var _selection_mgr: Node2D = null
 var _selected_units: Array[Node2D] = []
@@ -17,12 +18,20 @@ var _stop_btn: Button = null
 var _run_btn: Button = null
 var _group_btns: Array[Button] = []
 var _refresh_timer: float = 0.0
+var _lang_cb: Callable = Callable()
 
 
 func _ready() -> void:
 	name = "RTSSquadCommandBar"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_ui()
+	_lang_cb = Callable(self, "_apply_language_texts")
+	LANG.subscribe(_lang_cb)
+
+
+func _exit_tree() -> void:
+	if _lang_cb.is_valid():
+		LANG.unsubscribe(_lang_cb)
 
 
 func _build_ui() -> void:
@@ -43,7 +52,7 @@ func _build_ui() -> void:
 
 	_count_lbl = Label.new()
 	_count_lbl.name = "SquadCountLabel"
-	_count_lbl.text = "الفرقة (0)"
+	_count_lbl.text = LANG.pick("Squad (0)", "الفرقة (0)")
 	_count_lbl.custom_minimum_size = Vector2(68.0, 0.0)
 	_count_lbl.add_theme_font_size_override("font_size", 11)
 	_count_lbl.add_theme_color_override("font_color", Color("#00D4FF"))
@@ -58,7 +67,7 @@ func _build_ui() -> void:
 	_atk_move_btn = Button.new()
 	_atk_move_btn.name = "AttackMoveButton"
 	_atk_move_btn.text = "⚔ [A]"
-	_atk_move_btn.tooltip_text = "أمر التقدم والاشتباك التلقائي (Attack-Move)"
+	_atk_move_btn.tooltip_text = LANG.pick("Attack-Move Order (Auto-engage on path)", "أمر التقدم والاشتباك التلقائي (Attack-Move)")
 	_atk_move_btn.focus_mode = Control.FOCUS_NONE
 	_atk_move_btn.add_theme_font_size_override("font_size", 11)
 	_atk_move_btn.pressed.connect(func() -> void:
@@ -72,7 +81,7 @@ func _build_ui() -> void:
 	_stop_btn = Button.new()
 	_stop_btn.name = "HoldPositionButton"
 	_stop_btn.text = "🛑 [X]"
-	_stop_btn.tooltip_text = "تثبيت الموقع (Hold Position)"
+	_stop_btn.tooltip_text = LANG.pick("Hold Position", "تثبيت الموقع (Hold Position)")
 	_stop_btn.focus_mode = Control.FOCUS_NONE
 	_stop_btn.add_theme_font_size_override("font_size", 11)
 	_stop_btn.pressed.connect(func() -> void:
@@ -84,7 +93,7 @@ func _build_ui() -> void:
 	_run_btn = Button.new()
 	_run_btn.name = "SprintToggleButton"
 	_run_btn.text = "🏃 [R]"
-	_run_btn.tooltip_text = "تبديل المشي / الجري للفرقة"
+	_run_btn.tooltip_text = LANG.pick("Toggle Walk / Sprint", "تبديل المشي / الجري للفرقة")
 	_run_btn.focus_mode = Control.FOCUS_NONE
 	_run_btn.add_theme_font_size_override("font_size", 11)
 	_run_btn.pressed.connect(func() -> void:
@@ -136,7 +145,7 @@ func bind_selection_manager(sel_mgr: Node2D, bottom_offset: float = -8.0) -> voi
 func _on_selection_updated(units: Array) -> void:
 	_selected_units.clear()
 	for item: Variant in units:
-		if item is Node2D and is_instance_valid(item):
+		if typeof(item) == TYPE_OBJECT and is_instance_valid(item) and item is Node2D:
 			_selected_units.append(item as Node2D)
 	_rebuild_pills()
 
@@ -150,15 +159,28 @@ func _on_groups_updated(summary: Dictionary) -> void:
 		b.modulate = Color("#00FFA3") if cnt > 0 else Color(0.65, 0.72, 0.82, 0.55)
 
 
+func _apply_language_texts() -> void:
+	LANG.apply_direction(self)
+	if _atk_move_btn != null:
+		_atk_move_btn.tooltip_text = LANG.pick("Attack-Move Order (Auto-engage on path)", "أمر التقدم والاشتباك التلقائي (Attack-Move)")
+		var active: bool = _selection_mgr != null and bool(_selection_mgr.get("attack_move_mode"))
+		_atk_move_btn.text = LANG.pick("⚔ Pick Target!", "⚔ اختر هدف!") if active else "⚔ [A]"
+	if _stop_btn != null:
+		_stop_btn.tooltip_text = LANG.pick("Hold Position", "تثبيت الموقع (Hold Position)")
+	if _run_btn != null:
+		_run_btn.tooltip_text = LANG.pick("Toggle Walk / Sprint", "تبديل المشي / الجري للفرقة")
+	_rebuild_pills()
+
+
 func _on_attack_move_mode_changed(active: bool) -> void:
 	if _atk_move_btn != null:
 		_atk_move_btn.modulate = Color("#F97316") if active else Color.WHITE
-		_atk_move_btn.text = "⚔ اختر هدف!" if active else "⚔ [A]"
+		_atk_move_btn.text = LANG.pick("⚔ Pick Target!", "⚔ اختر هدف!") if active else "⚔ [A]"
 
 
 func _rebuild_pills() -> void:
 	if _count_lbl != null:
-		_count_lbl.text = "الفرقة (%d)" % _selected_units.size()
+		_count_lbl.text = LANG.pick("Squad (%d)", "الفرقة (%d)") % _selected_units.size()
 	if _unit_pills_box == null:
 		return
 	for ch: Node in _unit_pills_box.get_children():
@@ -173,7 +195,12 @@ func _rebuild_pills() -> void:
 
 		var nm := Label.new()
 		var u_class: String = str(u.call("get_unit_class")) if u.has_method("get_unit_class") else "bot"
-		nm.text = "مدرعة" if u_class == "medium_tank" else ("استطلاع" if u_class == "recon" else "مقاتل")
+		if u_class == "medium_tank":
+			nm.text = LANG.pick("Tank", "مدرعة")
+		elif u_class == "recon":
+			nm.text = LANG.pick("Recon", "استطلاع")
+		else:
+			nm.text = LANG.pick("Bot", "مقاتل")
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.add_theme_font_size_override("font_size", 9)
 		pill.add_child(nm)

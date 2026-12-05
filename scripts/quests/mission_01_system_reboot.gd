@@ -1,77 +1,27 @@
 class_name Mission01SystemReboot
-extends Node2D
+extends "res://scripts/quests/rts_mission_base.gd"
 
 ## المهمة الأولى من الحملة (GDD v1.0 | الفصل الأول: THE AWAKENING — SYSTEM REBOOT).
 ## تجمع الخريطة الإيزومترية، الكاميرا، الاقتصاد (ENERGY/ALLOYS)، بناء القاعدة (المباني الثلاثة بأصولها الشفافة)،
 ## إنتاج وحدات DEUS (بأصولها الشفافة)، والاشتباك مع دورية ARES مع مسار أهداف كامل وشاشة إتمام المهمة.
 
 signal objective_updated(obj_index: int, completed: bool)
-signal mission_completed()
 
-const ISO_MAP_SCRIPT := preload("res://scripts/managers/rts_iso_map.gd")
-const RTS_CAMERA_SCRIPT := preload("res://scripts/managers/rts_camera.gd")
-const SELECTION_MGR_SCRIPT := preload("res://scripts/managers/rts_selection_manager.gd")
-const ECONOMY_SCRIPT := preload("res://scripts/economy/rts_economy_manager.gd")
-const BUILDING_MGR_SCRIPT := preload("res://scripts/managers/rts_building_manager.gd")
-const COMBAT_UNIT_SCRIPT := preload("res://scripts/combat/rts_combat_unit.gd")
-const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
 const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd")
-const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
-const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
-const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
-const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
-const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
 const ONBOARDING_SCRIPT := preload("res://scripts/managers/rts_mission1_onboarding.gd")
-const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
-const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
-const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
-const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
-const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
-
-const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
-const BLD_PP_RES := preload("res://data/buildings/deus_power_plant.tres")
-const BLD_UF_RES := preload("res://data/buildings/deus_unit_factory.tres")
-
-const UNIT_RECON_RES := preload("res://data/units/deus_recon_drone.tres")
-const UNIT_BOT_RES := preload("res://data/units/deus_combat_bot.tres")
-const UNIT_TANK_RES := preload("res://data/units/deus_medium_tank.tres")
-const UNIT_ARES_RES := preload("res://data/units/ares_assault_bot.tres")
-
-const SPRITE_RECON: String = "res://assets/processed/deus/units/deus_recon_drone.png"
-const SPRITE_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
-const SPRITE_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_tank.png"
-const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
-const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
 const MISSION_02_SCENE_PATH: String = "res://scenes/battlefield/mission_02_lost_signal.tscn"
 
-var iso_map: Node2D = null
-var rts_camera: Camera2D = null
-var economy: Node = null
-var buildings_layer: Node2D = null
-var units_layer: Node2D = null
-var building_manager: Node2D = null
-var selection_manager: Node2D = null
-var offscreen_indicators: Control = null
 var onboarding: Node2D = null
-var pause_menu: CanvasLayer = null
-var squad_bar: PanelContainer = null
-var radar_widget: Control = null
-var mission_debrief: Node = null
 
 var obj1_power_built: bool = false
 var obj2_factory_and_unit: bool = false
 var obj3_ares_neutralized: bool = false
-var is_mission_complete: bool = false
 var produced_unit_count: int = 0
 
 var _ares_units: Array[Node2D] = []
-var _hud_layer: CanvasLayer = null
-var _res_label: Label = null
-var _obj_panel: PanelContainer = null
 var _obj1_lbl: Label = null
 var _obj2_lbl: Label = null
 var _obj3_lbl: Label = null
-var _victory_panel: PanelContainer = null
 var _building_context_menu: Control = null
 var _build_menu_panel: PanelContainer = null
 var _notif_menu_panel: PanelContainer = null
@@ -81,73 +31,25 @@ var _unread_notifs: int = 0
 var _notifications: Array[String] = []
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		var k := event as InputEventKey
-		if k.pressed and not k.echo and k.keycode == KEY_TAB:
-			if _obj_panel != null:
-				_obj_panel.visible = not _obj_panel.visible
+func _get_mission_config() -> Dictionary:
+	return {
+		"enable_fog": false,
+		"mount_economy_base": false,
+		"arena_plate_path": "res://assets/environment/terrain/arena_deus_reboot_citadel.png",
+		"arena_rim_color": Color("#00D4FF"),
+		"starting_energy": 0,
+		"starting_alloys": 420,
+	}
 
 
-func _ready() -> void:
-	_setup_core_systems()
-	_spawn_initial_base_and_forces()
-	_build_mission_hud()
-	_refresh_objectives_ui()
-
-
-func _setup_core_systems() -> void:
-	iso_map = ISO_MAP_SCRIPT.new() as Node2D
-	iso_map.name = "RTSIsoMap"
-	iso_map.set("arena_plate_path", "res://assets/environment/terrain/arena_deus_reboot_citadel.png")
-	iso_map.set("arena_rim_color", Color("#00D4FF"))
-	add_child(iso_map)
-
-	economy = ECONOMY_SCRIPT.new()
-	economy.name = "RTSEconomyManager"
-	add_child(economy)
-	economy.call("setup_initial", 0, 420)
-	economy.connect("resources_changed", _on_resources_changed)
-
-	buildings_layer = Node2D.new()
-	buildings_layer.name = "BuildingsLayer"
-	buildings_layer.y_sort_enabled = true
-	add_child(buildings_layer)
-
-	units_layer = Node2D.new()
-	units_layer.name = "UnitsLayer"
-	units_layer.y_sort_enabled = true
-	add_child(units_layer)
-
-	building_manager = BUILDING_MGR_SCRIPT.new() as Node2D
-	building_manager.name = "RTSBuildingManager"
-	building_manager.set("iso_map", iso_map)
-	building_manager.set("economy", economy)
-	building_manager.set("buildings_layer", buildings_layer)
-	building_manager.set("units_layer", units_layer)
-	building_manager.connect("building_placed", _on_building_placed)
+func _setup_extra_world_systems() -> void:
 	building_manager.connect("unit_produced", _on_unit_produced)
-	building_manager.connect("status_message", _on_status_message)
-	add_child(building_manager)
-
-	selection_manager = SELECTION_MGR_SCRIPT.new() as Node2D
-	selection_manager.name = "RTSSelectionManager"
-	selection_manager.set("iso_map", iso_map)
-	selection_manager.set("units_container", units_layer)
 	selection_manager.connect("selection_updated", _on_selection_updated)
-	add_child(selection_manager)
-
-	rts_camera = RTS_CAMERA_SCRIPT.new() as Camera2D
-	rts_camera.name = "RTSCamera"
-	add_child(rts_camera)
-	var bounds: Rect2 = iso_map.call("get_map_world_bounds")
-	var hq_pos: Vector2 = iso_map.call("get_deus_hq_world_pos")
-	rts_camera.call("configure_bounds", bounds, hq_pos)
 
 
-func _spawn_initial_base_and_forces() -> void:
+func _spawn_mission_entities() -> void:
 	# 1. وضع مركز قيادة DEUS الأساسي
-	building_manager.call("place_building", BLD_CC_RES, Vector2i(4, 4), false)
+	hq_node = building_manager.call("place_building", BLD_CC_RES, Vector2i(4, 4), false) as Node2D
 
 	# 2. فرقة DEUS الافتتاحية
 	var deus_specs: Array[Dictionary] = [
@@ -184,32 +86,8 @@ func _spawn_initial_base_and_forces() -> void:
 		_ares_units.append(enemy)
 
 
-func _spawn_combat_unit(
-	u_res: Resource,
-	f_id: String,
-	s_path: String,
-	cell: Vector2i,
-	node_name: String,
-	c_scale: float = 0.0,
-	off_y: float = -10.0,
-	faces_right: bool = true
-) -> CharacterBody2D:
-	var u: CharacterBody2D = COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
-	u.name = node_name
-	u.set("unit_data", u_res)
-	u.set("faction_id", f_id)
-	u.set("sprite_path", s_path)
-	u.set("native_faces_right", faces_right)
-	u.set("sprite_offset_y", off_y)
-	if c_scale > 0.0:
-		u.set("custom_sprite_scale", c_scale)
-	u.position = iso_map.call("cell_to_world", cell)
-
-	var brain: Node = COMBAT_BRAIN_SCRIPT.new()
-	brain.name = "RTSAvatarBrain"
-	u.add_child(brain)
-	units_layer.add_child(u)
-	return u
+func _register_offscreen_markers() -> void:
+	offscreen_indicators.call("track_node_group", "ares_patrol", _ares_units, "دورية ARES", Color("#FB923C"), "⚔", 2)
 
 
 func _on_building_placed(building: Node2D, building_id: String, _cell: Vector2i) -> void:
@@ -272,20 +150,7 @@ func _check_mission_victory() -> void:
 	if is_mission_complete:
 		return
 	if obj1_power_built and obj2_factory_and_unit and obj3_ares_neutralized:
-		is_mission_complete = true
-		if mission_debrief != null:
-			mission_debrief.call("attach_to_victory_panel", _victory_panel)
-		if _victory_panel != null:
-			_victory_panel.visible = true
-		_report_stage_completed()
-		mission_completed.emit()
-
-
-## يسجل إكمال المرحلة في CampaignState (حفظ تلقائي + فتح المرحلة التالية).
-func _report_stage_completed() -> void:
-	var cs: Node = get_node_or_null("/root/CampaignState")
-	if cs != null and cs.has_method("complete_stage"):
-		cs.call("complete_stage", "mission_01_system_reboot")
+		_complete_mission("mission_01_system_reboot", [], "", false)
 
 
 func _build_mission_hud() -> void:
@@ -299,15 +164,7 @@ func _build_mission_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(root)
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.08, 0.16, 0.74)
-	style.border_color = Color(0.0, 0.83, 1.0, 0.65)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 5.0
-	style.content_margin_bottom = 5.0
+	var style := _create_hud_style(Color(0.04, 0.08, 0.16, 0.74), Color(0.0, 0.83, 1.0, 0.65))
 
 	# الشريط العلوي المدمج: عنوان المهمة + الموارد
 	var top := PanelContainer.new()
@@ -348,15 +205,11 @@ func _build_mission_hud() -> void:
 	top_hbox.add_child(_res_label)
 
 	var top_hub_btn := Button.new()
-	top_hub_btn.name = "TopMiningDiplomacyButton"
-	top_hub_btn.text = "⛏️ المرحلة 3"
+	top_hub_btn.name = "TopFirstContactButton"
+	top_hub_btn.text = "📡 المرحلة 3"
 	top_hub_btn.focus_mode = Control.FOCUS_NONE
 	top_hub_btn.add_theme_font_size_override("font_size", 11)
-	top_hub_btn.pressed.connect(func() -> void:
-		var tree: SceneTree = get_tree()
-		if tree != null and ResourceLoader.exists("res://scenes/battlefield/deus_mining_diplomacy_hub.tscn"):
-			tree.change_scene_to_file("res://scenes/battlefield/deus_mining_diplomacy_hub.tscn")
-	)
+	top_hub_btn.pressed.connect(func() -> void: _go_scene("res://scenes/battlefield/mission_03_first_contact.tscn"))
 	top_hbox.add_child(top_hub_btn)
 
 	var top_next_btn := Button.new()
@@ -368,28 +221,16 @@ func _build_mission_hud() -> void:
 	top_hbox.add_child(top_next_btn)
 	FLOW.make_map_button(top_hbox)
 
-	var hero_bridge: Node = HERO_BRIDGE_SCRIPT.new()
-	hero_bridge.name = "RTSHeroStageBridge"
-	add_child(hero_bridge)
-	var hero_ref: Node2D = hero_bridge.call("mount", iso_map, units_layer, rts_camera, Vector2i(5, 5))
-
-	var bg_layer: CanvasLayer = REACTIVE_BG_SCRIPT.new() as CanvasLayer
-	bg_layer.name = "RTSReactiveBackdrop"
-	bg_layer.set("default_bg_id", "deus_reboot_citadel")
-	add_child(bg_layer)
-	bg_layer.call("bind_targets", rts_camera, hero_ref)
-
-	var protocol: Node2D = PROTOCOL_SCRIPT.new() as Node2D
-	protocol.name = "RTSFactionProtocol"
-	add_child(protocol)
-	protocol.call("configure", "deus", units_layer, buildings_layer, null, rts_camera)
-	protocol.call("mount_ui", top_hbox, root)
-
-	var audio_deck: Node = AUDIO_DECK_SCRIPT.new()
-	audio_deck.name = "RTSAudioDeck"
-	add_child(audio_deck)
-	audio_deck.call("mount_ui", top_hbox, root)
-	audio_deck.call("bind_stage_signals", building_manager, selection_manager, null, hero_ref)
+	var hero_ref: Node2D = _mount_shared_hud_systems(
+		top_hbox,
+		root,
+		Vector2i(5, 5),
+		"deus_reboot_citadel",
+		"deus",
+		-1,
+		false,
+		false
+	)
 
 	# لوحة أهداف المهمة المدمجة القابلة للطي (أعلى اليسار)
 	_obj_panel = PanelContainer.new()
@@ -424,7 +265,7 @@ func _build_mission_hud() -> void:
 	_building_context_menu.connect("produce_unit_requested", _on_context_produce_unit)
 	root.add_child(_building_context_menu)
 
-	# شريط أيقونتين مصغّر في أقصى أسفل يسار الشاشة (مثل المرحلة 3 تمامًا)
+	# شريط أيقونتين مصغّر في أقصى أسفل يسار الشاشة
 	var dock_style := style.duplicate() as StyleBoxFlat
 	dock_style.content_margin_left = 6.0
 	dock_style.content_margin_right = 6.0
@@ -503,13 +344,6 @@ func _build_mission_hud() -> void:
 	)
 	bm_vbox.add_child(btn_uf)
 
-	# مؤشرات حافة الشاشة للأهداف والهجمات + التوجيه التفاعلي لأول 90 ثانية
-	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
-	offscreen_indicators.name = "RTSOffscreenIndicators"
-	root.add_child(offscreen_indicators)
-	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
-	offscreen_indicators.call("track_node_group", "ares_patrol", _ares_units, "دورية ARES", Color("#FB923C"), "⚔", 2)
-
 	onboarding = ONBOARDING_SCRIPT.new() as Node2D
 	onboarding.name = "RTSMission1Onboarding"
 	add_child(onboarding)
@@ -517,7 +351,7 @@ func _build_mission_hud() -> void:
 		"iso_map": iso_map,
 		"selection_manager": selection_manager,
 		"building_manager": building_manager,
-		"protocol": protocol,
+		"protocol": protocol_node,
 		"hero": hero_ref,
 		"indicators": offscreen_indicators,
 		"hud_root": root,
@@ -529,7 +363,6 @@ func _build_mission_hud() -> void:
 		"protocol_btn": top_hbox.get_node_or_null("FactionProtocolButton"),
 	})
 
-	# الخريطة المصغرة القابلة للطي + شريط الفرقة المحددة + قائمة الإيقاف المؤقت + مقوّم الأداء
 	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 48.0, true)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
@@ -605,9 +438,7 @@ func _build_mission_hud() -> void:
 
 
 func _go_to_mission_02() -> void:
-	var tree: SceneTree = get_tree()
-	if tree != null and ResourceLoader.exists(MISSION_02_SCENE_PATH):
-		tree.change_scene_to_file(MISSION_02_SCENE_PATH)
+	_go_scene(MISSION_02_SCENE_PATH)
 
 
 func _refresh_objectives_ui() -> void:

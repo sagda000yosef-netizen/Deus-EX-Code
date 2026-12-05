@@ -17,8 +17,8 @@ func _run_test() -> void:
 
 	cs.call("reset_progress")
 
-	if int(cs.call("get_stage_count")) != 4:
-		_fail("Campaign flow must expose 4 logical RTS stages")
+	if int(cs.call("get_stage_count")) != 7:
+		_fail("Campaign flow must expose 7 logical RTS stages (Chapter 1: 5 missions + Chapter 2: 2)")
 		return
 
 	var disabled_ids: Array[String] = ["level_01_calibration", "level_02_neural_grid", "stage_04_deus_ex_arena"]
@@ -39,11 +39,20 @@ func _run_test() -> void:
 	if str(cs.call("get_stage_status", "mission_02_lost_signal")) != "locked":
 		_fail("Mission 02 (LOST SIGNAL) must start locked")
 		return
+	if str(cs.call("get_stage_status", "mission_03_first_contact")) != "locked":
+		_fail("Mission 03 (FIRST CONTACT) must start locked")
+		return
+	if str(cs.call("get_stage_status", "mission_04_core_factory")) != "locked":
+		_fail("Mission 04 (THE CORE FACTORY) must start locked")
+		return
+	if str(cs.call("get_stage_status", "mission_05_unknown_code")) != "locked":
+		_fail("Mission 05 (UNKNOWN CODE) must start locked")
+		return
 	if str(cs.call("get_stage_status", "stage_03_economy_diplomacy")) != "locked":
-		_fail("Stage 03 (economy & diplomacy) must start locked")
+		_fail("Stage 06 (economy & diplomacy) must start locked")
 		return
 	if str(cs.call("get_stage_status", "mission_gaia_equilibrium")) != "locked":
-		_fail("Stage 04 (GAIA equilibrium) must start locked")
+		_fail("Stage 07 (GAIA equilibrium) must start locked")
 		return
 	if not bool(cs.call("is_faction_unlocked", "deus")):
 		_fail("DEUS must always be unlocked")
@@ -78,28 +87,52 @@ func _run_test() -> void:
 		_fail("Completed count must stay 1 after a duplicate completion")
 		return
 
-	# إكمال mission_02 يفتح stage_03_economy_diplomacy ويفتح ORACLE
+	# إكمال mission_02 يفتح mission_03_first_contact ويفتح ORACLE
 	cs.call("complete_stage", "mission_02_lost_signal")
-	if str(cs.call("get_stage_status", "stage_03_economy_diplomacy")) != "unlocked":
-		_fail("Completing mission 02 must unlock stage_03_economy_diplomacy")
+	if str(cs.call("get_stage_status", "mission_03_first_contact")) != "unlocked":
+		_fail("Completing Mission 02 must unlock Mission 03 (FIRST CONTACT)")
 		return
 	if not bool(cs.call("is_faction_unlocked", "oracle")):
 		_fail("Completing mission 02 must unlock ORACLE")
 		return
-
-	# المرحلة 3 (الاقتصاد) تفتح ARES والمرحلة 4 (GAIA)
-	cs.call("complete_stage", "stage_03_economy_diplomacy")
-	if not bool(cs.call("is_faction_unlocked", "ares")):
-		_fail("Completing stage_03_economy_diplomacy must unlock ARES")
+	if str(cs.call("get_stage_status", "stage_03_economy_diplomacy")) != "locked":
+		_fail("Stage 06 (economy) must stay locked until Chapter 1 is done")
 		return
+
+	# المرحلة 3 (FIRST CONTACT) تفتح المرحلة 4 (THE CORE FACTORY)
+	cs.call("complete_stage", "mission_03_first_contact")
+	if str(cs.call("get_stage_status", "mission_04_core_factory")) != "unlocked":
+		_fail("Completing mission 03 must unlock mission 04 (THE CORE FACTORY)")
+		return
+
+	# المرحلة 4 (THE CORE FACTORY) تفتح ARES والمرحلة 5 (UNKNOWN CODE)
+	cs.call("complete_stage", "mission_04_core_factory")
+	if not bool(cs.call("is_faction_unlocked", "ares")):
+		_fail("Completing mission_04_core_factory must unlock ARES")
+		return
+	if str(cs.call("get_stage_status", "mission_05_unknown_code")) != "unlocked":
+		_fail("Completing mission 04 must unlock mission 05 (UNKNOWN CODE)")
+		return
+
+	# المرحلة 5 (UNKNOWN CODE) تفتح المرحلة 6 (الاقتصاد) وتفتح GAIA و PROMETHEUS
+	cs.call("complete_stage", "mission_05_unknown_code")
+	if not bool(cs.call("is_faction_unlocked", "gaia")) or not bool(cs.call("is_faction_unlocked", "prometheus")):
+		_fail("Completing mission 05 must unlock GAIA and PROMETHEUS")
+		return
+	if str(cs.call("get_stage_status", "stage_03_economy_diplomacy")) != "unlocked":
+		_fail("Completing mission 05 must unlock stage_03_economy_diplomacy (economy)")
+		return
+
+	# المرحلة 6 (الاقتصاد) تفتح المرحلة 7 (GAIA)
+	cs.call("complete_stage", "stage_03_economy_diplomacy")
 	if str(cs.call("get_stage_status", "mission_gaia_equilibrium")) != "unlocked":
 		_fail("Completing stage_03_economy_diplomacy must unlock mission_gaia_equilibrium")
 		return
 
-	# المرحلة 4 (التوازن الحيوي — GAIA) تفتح GAIA و PROMETHEUS
+	# المرحلة 7 (التوازن الحيوي — GAIA) تكتمل
 	cs.call("complete_stage", "mission_gaia_equilibrium")
 	if not bool(cs.call("is_faction_unlocked", "gaia")) or not bool(cs.call("is_faction_unlocked", "prometheus")):
-		_fail("Completing mission_gaia_equilibrium must unlock GAIA and PROMETHEUS")
+		_fail("Completing mission_gaia_equilibrium must keep GAIA and PROMETHEUS unlocked")
 		return
 
 	# بعد اكتمال الكل: لا مرحلة مفتوحة غير مكتملة
@@ -107,8 +140,8 @@ func _run_test() -> void:
 	if not next_stage.is_empty():
 		_fail("All stages completed — no next stage should be returned")
 		return
-	if int(cs.call("get_completed_count")) != 4:
-		_fail("All 4 stages must be recorded as completed")
+	if int(cs.call("get_completed_count")) != 7:
+		_fail("All 7 stages must be recorded as completed")
 		return
 
 	# الحفظ/التحميل: نتحقق أن البيانات أصبحت على القرص

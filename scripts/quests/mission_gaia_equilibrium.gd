@@ -1,38 +1,20 @@
 class_name MissionGaiaEquilibrium
-extends Node2D
+extends "res://scripts/quests/rts_mission_base.gd"
 
 ## مهمة فصيل GAIA المخصّصة: التوازن الحيوي (Bio-Equilibrium).
 ## تدمج جميع مباني GAIA الثمانية وجميع وحداتها الست (أمامي + خلفي) مع البطل القائد [E]
 ## وشريط إنتاج كامل بالصور المصغّرة، ودرون الصيانة ومروحية الإجلاء لـ GAIA.
 
 signal objective_updated(obj_index: int, completed: bool)
-signal mission_completed()
 
-const ISO_MAP_SCRIPT := preload("res://scripts/managers/rts_iso_map.gd")
-const RTS_CAMERA_SCRIPT := preload("res://scripts/managers/rts_camera.gd")
-const SELECTION_MGR_SCRIPT := preload("res://scripts/managers/rts_selection_manager.gd")
-const ECONOMY_SCRIPT := preload("res://scripts/economy/rts_economy_manager.gd")
-const BUILDING_MGR_SCRIPT := preload("res://scripts/managers/rts_building_manager.gd")
-const COMBAT_UNIT_SCRIPT := preload("res://scripts/combat/rts_combat_unit.gd")
-const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
 const MAINT_DRONE_SCRIPT := preload("res://scripts/units/rts_maintenance_drone.gd")
 const MEDEVAC_HELI_SCRIPT := preload("res://scripts/units/rts_medevac_helicopter.gd")
 const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd")
-const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridge.gd")
-const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
-const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
-const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
-const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
-const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
-const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
-const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
-const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const MINING_SCRIPT := preload("res://scripts/economy/rts_mining_system.gd")
-const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 
 const BLD_HQ_RES := preload("res://data/buildings/gaia_hq.tres")
-const BLD_PP_RES := preload("res://data/buildings/gaia_power_plant.tres")
-const BLD_UF_RES := preload("res://data/buildings/gaia_unit_factory.tres")
+const GAIA_BLD_PP_RES := preload("res://data/buildings/gaia_power_plant.tres")
+const GAIA_BLD_UF_RES := preload("res://data/buildings/gaia_unit_factory.tres")
 const BLD_CAVE_RES := preload("res://data/buildings/gaia_mining_cave.tres")
 const BLD_LAB_RES := preload("res://data/buildings/gaia_research_center.tres")
 const BLD_TOWER_RES := preload("res://data/buildings/gaia_diplomatic_tower.tres")
@@ -42,22 +24,19 @@ const BLD_MARKET_RES := preload("res://data/buildings/gaia_financial_market.tres
 const UNIT_TROOPER_RES := preload("res://data/units/gaia_trooper.tres")
 const UNIT_CHAMPION_RES := preload("res://data/units/gaia_champion.tres")
 const UNIT_VEHICLE_RES := preload("res://data/units/gaia_vehicle.tres")
-const UNIT_RECON_RES := preload("res://data/units/gaia_recon_drone.tres")
+const GAIA_UNIT_RECON_RES := preload("res://data/units/gaia_recon_drone.tres")
 const UNIT_MAINT_RES := preload("res://data/units/gaia_maintenance_drone.tres")
 const UNIT_MEDEVAC_RES := preload("res://data/units/gaia_medevac_helicopter.tres")
-const UNIT_ARES_RES := preload("res://data/units/ares_assault_bot.tres")
 
 const GAIA_EMBLEM_PATH: String = "res://assets/processed/gaia/icons/gaia_emblem.svg"
 const SPRITE_TROOPER: String = "res://assets/processed/gaia/units/gaia_trooper.png"
 const SPRITE_CHAMPION: String = "res://assets/processed/gaia/units/gaia_champion.png"
 const SPRITE_VEHICLE: String = "res://assets/processed/gaia/vehicles/gaia_vehicle.png"
-const SPRITE_RECON: String = "res://assets/processed/gaia/units/gaia_recon_drone.png"
+const GAIA_SPRITE_RECON: String = "res://assets/processed/gaia/units/gaia_recon_drone.png"
 const SPRITE_MAINT: String = "res://assets/processed/gaia/units/gaia_maintenance_drone.png"
 const SPRITE_MAINT_BACK: String = "res://assets/processed/gaia/units/gaia_maintenance_drone_back.png"
 const SPRITE_MEDEVAC: String = "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png"
 const SPRITE_MEDEVAC_BACK: String = "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter_back.png"
-const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
-const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
 
 const EXPANSION_IDS: Array[String] = [
 	"gaia_mining_cave",
@@ -67,24 +46,11 @@ const EXPANSION_IDS: Array[String] = [
 	"gaia_financial_market",
 ]
 
-var iso_map: Node2D = null
-var rts_camera: Camera2D = null
-var economy: Node = null
-var buildings_layer: Node2D = null
-var units_layer: Node2D = null
-var building_manager: Node2D = null
-var selection_manager: Node2D = null
 var mining_system: Node2D = null
-var offscreen_indicators: Control = null
-var pause_menu: CanvasLayer = null
-var squad_bar: PanelContainer = null
-var radar_widget: Control = null
-var mission_debrief: Node = null
 
 var obj1_core_infra: bool = false
 var obj2_expand_and_train: bool = false
 var obj3_ares_neutralized: bool = false
-var is_mission_complete: bool = false
 var produced_unit_count: int = 0
 
 var _hq_node: Node2D = null
@@ -94,13 +60,9 @@ var _medevac_heli: Node2D = null
 var _medevac_helis: Array[Node2D] = []
 var _ares_units: Array[Node2D] = []
 
-var _hud_layer: CanvasLayer = null
-var _res_label: Label = null
-var _obj_panel: PanelContainer = null
 var _obj1_lbl: Label = null
 var _obj2_lbl: Label = null
 var _obj3_lbl: Label = null
-var _victory_panel: PanelContainer = null
 var _building_context_menu: Control = null
 var _notif_menu_panel: PanelContainer = null
 var _notif_vbox: VBoxContainer = null
@@ -111,8 +73,8 @@ var _notifications: Array[String] = []
 
 func _get_building_catalog() -> Array[Dictionary]:
 	return [
-		{"id": "gaia_power_plant", "res": BLD_PP_RES, "label": "طاقة حيوية", "cost": "120🔩", "icon": "res://assets/processed/gaia/buildings/gaia_power_plant.png"},
-		{"id": "gaia_unit_factory", "res": BLD_UF_RES, "label": "مصنع وحدات", "cost": "180🔩", "icon": "res://assets/processed/gaia/buildings/gaia_unit_factory.png"},
+		{"id": "gaia_power_plant", "res": GAIA_BLD_PP_RES, "label": "طاقة حيوية", "cost": "120🔩", "icon": "res://assets/processed/gaia/buildings/gaia_power_plant.png"},
+		{"id": "gaia_unit_factory", "res": GAIA_BLD_UF_RES, "label": "مصنع وحدات", "cost": "180🔩", "icon": "res://assets/processed/gaia/buildings/gaia_unit_factory.png"},
 		{"id": "gaia_mining_cave", "res": BLD_CAVE_RES, "label": "كهف تعدين", "cost": "150🔩", "icon": "res://assets/processed/gaia/buildings/gaia_mining_cave.png"},
 		{"id": "gaia_research_center", "res": BLD_LAB_RES, "label": "مركز أبحاث", "cost": "160🔩", "icon": "res://assets/processed/gaia/buildings/gaia_research_center.png"},
 		{"id": "gaia_diplomatic_tower", "res": BLD_TOWER_RES, "label": "برج علاقات", "cost": "200🔩", "icon": "res://assets/processed/gaia/buildings/gaia_diplomatic_tower.png"},
@@ -124,7 +86,7 @@ func _get_building_catalog() -> Array[Dictionary]:
 func _get_unit_catalog() -> Array[Dictionary]:
 	return [
 		{"id": "gaia_trooper", "res": UNIT_TROOPER_RES, "label": "حارس GAIA", "cost": "60🔩", "icon": SPRITE_TROOPER},
-		{"id": "gaia_recon_drone", "res": UNIT_RECON_RES, "label": "درون استطلاع", "cost": "65🔩", "icon": SPRITE_RECON},
+		{"id": "gaia_recon_drone", "res": GAIA_UNIT_RECON_RES, "label": "درون استطلاع", "cost": "65🔩", "icon": GAIA_SPRITE_RECON},
 		{"id": "gaia_maintenance_drone", "res": UNIT_MAINT_RES, "label": "درون صيانة", "cost": "85🔩", "icon": SPRITE_MAINT},
 		{"id": "gaia_champion", "res": UNIT_CHAMPION_RES, "label": "بطل التوازن", "cost": "95🔩", "icon": SPRITE_CHAMPION},
 		{"id": "gaia_vehicle", "res": UNIT_VEHICLE_RES, "label": "مركبة GAIA", "cost": "130🔩", "icon": SPRITE_VEHICLE},
@@ -132,68 +94,20 @@ func _get_unit_catalog() -> Array[Dictionary]:
 	]
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		var k := event as InputEventKey
-		if k.pressed and not k.echo and k.keycode == KEY_TAB:
-			if _obj_panel != null:
-				_obj_panel.visible = not _obj_panel.visible
+func _get_mission_config() -> Dictionary:
+	return {
+		"enable_fog": false,
+		"mount_economy_base": false,
+		"arena_plate_path": "res://assets/environment/terrain/arena_gaia_bio_domain.png",
+		"arena_rim_color": Color("#00FFA3"),
+		"starting_energy": 80,
+		"starting_alloys": 700,
+		"building_visual_faction_id": "gaia",
+	}
 
 
-func _ready() -> void:
-	_setup_core_systems()
-	_spawn_starter_base_and_forces()
-	_build_gaia_hud()
-	_refresh_objectives_ui()
-
-
-func _setup_core_systems() -> void:
-	iso_map = ISO_MAP_SCRIPT.new() as Node2D
-	iso_map.name = "RTSIsoMap"
-	iso_map.set("arena_plate_path", "res://assets/environment/terrain/arena_gaia_bio_domain.png")
-	iso_map.set("arena_rim_color", Color("#00FFA3"))
-	add_child(iso_map)
-
-	economy = ECONOMY_SCRIPT.new()
-	economy.name = "RTSEconomyManager"
-	add_child(economy)
-	economy.call("setup_initial", 80, 700)
-	economy.connect("resources_changed", _on_resources_changed)
-
-	buildings_layer = Node2D.new()
-	buildings_layer.name = "BuildingsLayer"
-	buildings_layer.y_sort_enabled = true
-	add_child(buildings_layer)
-
-	units_layer = Node2D.new()
-	units_layer.name = "UnitsLayer"
-	units_layer.y_sort_enabled = true
-	add_child(units_layer)
-
-	building_manager = BUILDING_MGR_SCRIPT.new() as Node2D
-	building_manager.name = "RTSBuildingManager"
-	building_manager.set("iso_map", iso_map)
-	building_manager.set("economy", economy)
-	building_manager.set("buildings_layer", buildings_layer)
-	building_manager.set("units_layer", units_layer)
-	building_manager.set("visual_faction_id", "gaia")
-	building_manager.connect("building_placed", _on_building_placed)
+func _setup_extra_world_systems() -> void:
 	building_manager.connect("unit_produced", _on_unit_produced)
-	building_manager.connect("status_message", _on_status_message)
-	add_child(building_manager)
-
-	selection_manager = SELECTION_MGR_SCRIPT.new() as Node2D
-	selection_manager.name = "RTSSelectionManager"
-	selection_manager.set("iso_map", iso_map)
-	selection_manager.set("units_container", units_layer)
-	add_child(selection_manager)
-
-	rts_camera = RTS_CAMERA_SCRIPT.new() as Camera2D
-	rts_camera.name = "RTSCamera"
-	add_child(rts_camera)
-	var bounds: Rect2 = iso_map.call("get_map_world_bounds")
-	var hq_pos: Vector2 = iso_map.call("get_deus_hq_world_pos")
-	rts_camera.call("configure_bounds", bounds, hq_pos)
 
 	mining_system = MINING_SCRIPT.new() as Node2D
 	mining_system.name = "RTSMiningSystem"
@@ -202,15 +116,16 @@ func _setup_core_systems() -> void:
 	add_child(mining_system)
 
 
-func _spawn_starter_base_and_forces() -> void:
-	_hq_node = building_manager.call("place_building", BLD_HQ_RES, Vector2i(4, 4), false)
+func _spawn_mission_entities() -> void:
+	_hq_node = building_manager.call("place_building", BLD_HQ_RES, Vector2i(4, 4), false) as Node2D
+	hq_node = _hq_node
 	if mining_system != null and _hq_node != null:
 		mining_system.call("set_hq_node", _hq_node)
 
 	var starter_specs: Array[Dictionary] = [
 		{"res": UNIT_TROOPER_RES, "sprite": SPRITE_TROOPER, "cell": Vector2i(6, 6), "name": "GAIA_Trooper_01"},
 		{"res": UNIT_CHAMPION_RES, "sprite": SPRITE_CHAMPION, "cell": Vector2i(7, 5), "name": "GAIA_Champion_01"},
-		{"res": UNIT_RECON_RES, "sprite": SPRITE_RECON, "cell": Vector2i(7, 7), "name": "GAIA_Recon_01"},
+		{"res": GAIA_UNIT_RECON_RES, "sprite": GAIA_SPRITE_RECON, "cell": Vector2i(7, 7), "name": "GAIA_Recon_01"},
 		{"res": UNIT_VEHICLE_RES, "sprite": SPRITE_VEHICLE, "cell": Vector2i(5, 7), "name": "GAIA_Vehicle_01"},
 	]
 	var starter_sel: Array[Node2D] = []
@@ -218,10 +133,13 @@ func _spawn_starter_base_and_forces() -> void:
 		var u: CharacterBody2D = _spawn_combat_unit(
 			sp["res"],
 			"deus",
-			"gaia",
 			str(sp["sprite"]),
 			sp["cell"],
-			str(sp["name"])
+			str(sp["name"]),
+			0.0,
+			-10.0,
+			true,
+			"gaia"
 		)
 		starter_sel.append(u)
 	selection_manager.call("select_units", starter_sel)
@@ -240,47 +158,21 @@ func _spawn_starter_base_and_forces() -> void:
 		var enemy: CharacterBody2D = _spawn_combat_unit(
 			UNIT_ARES_RES,
 			"ares",
-			"ares",
 			sp_path,
 			ares_cells[i],
 			"ARES_Patrol_%02d" % (i + 1),
 			sc,
 			off_y,
-			false
+			false,
+			"ares"
 		)
 		enemy.set("permanent_neutralize_on_zero", true)
 		enemy.connect("standby_changed", _on_ares_standby_changed)
 		_ares_units.append(enemy)
 
 
-func _spawn_combat_unit(
-	u_res: Resource,
-	f_id: String,
-	v_id: String,
-	s_path: String,
-	cell: Vector2i,
-	node_name: String,
-	c_scale: float = 0.0,
-	off_y: float = -10.0,
-	faces_right: bool = true
-) -> CharacterBody2D:
-	var u: CharacterBody2D = COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
-	u.name = node_name
-	u.set("unit_data", u_res)
-	u.set("faction_id", f_id)
-	u.set("visual_faction_id", v_id)
-	u.set("sprite_path", s_path)
-	u.set("native_faces_right", faces_right)
-	u.set("sprite_offset_y", off_y)
-	if c_scale > 0.0:
-		u.set("custom_sprite_scale", c_scale)
-	u.position = iso_map.call("cell_to_world", cell)
-
-	var brain: Node = COMBAT_BRAIN_SCRIPT.new()
-	brain.name = "RTSAvatarBrain"
-	u.add_child(brain)
-	units_layer.add_child(u)
-	return u
+func _register_offscreen_markers() -> void:
+	offscreen_indicators.call("track_node_group", "ares_patrol", _ares_units, "دورية ARES", Color("#FB923C"), "⚔", 2)
 
 
 func _spawn_gaia_maintenance_drone(pos: Vector2, node_name: String) -> Node2D:
@@ -332,7 +224,7 @@ func produce_gaia_unit(unit_id: String) -> Node2D:
 		"gaia_vehicle":
 			return building_manager.call("produce_unit", UNIT_VEHICLE_RES, SPRITE_VEHICLE)
 		"gaia_recon_drone":
-			return building_manager.call("produce_unit", UNIT_RECON_RES, SPRITE_RECON)
+			return building_manager.call("produce_unit", GAIA_UNIT_RECON_RES, GAIA_SPRITE_RECON)
 		"gaia_maintenance_drone", "gaia_medevac_helicopter":
 			return _produce_gaia_support_unit(unit_id)
 		_:
@@ -447,18 +339,10 @@ func _check_mission_victory() -> void:
 	if is_mission_complete:
 		return
 	if obj1_core_infra and obj2_expand_and_train and obj3_ares_neutralized:
-		is_mission_complete = true
-		if mission_debrief != null:
-			mission_debrief.call("attach_to_victory_panel", _victory_panel)
-		if _victory_panel != null:
-			_victory_panel.visible = true
-		var cs: Node = get_node_or_null("/root/CampaignState")
-		if cs != null and cs.has_method("complete_stage"):
-			cs.call("complete_stage", "mission_gaia_equilibrium")
-		mission_completed.emit()
+		_complete_mission("mission_gaia_equilibrium", [], "", false)
 
 
-func _build_gaia_hud() -> void:
+func _build_mission_hud() -> void:
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.name = "MissionGaiaHUD"
 	_hud_layer.layer = 16
@@ -470,15 +354,7 @@ func _build_gaia_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(root)
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.09, 0.11, 0.84)
-	style.border_color = Color("#00FFA3")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 5.0
-	style.content_margin_bottom = 5.0
+	var style := _create_hud_style(Color(0.05, 0.09, 0.11, 0.84), Color("#00FFA3"))
 
 	var top := PanelContainer.new()
 	top.name = "TopBar"
@@ -527,34 +403,16 @@ func _build_gaia_hud() -> void:
 	_res_label.add_theme_color_override("font_color", Color("#F8FAFC"))
 	top_hbox.add_child(_res_label)
 
-	var hero_bridge: Node = HERO_BRIDGE_SCRIPT.new()
-	hero_bridge.name = "RTSHeroStageBridge"
-	add_child(hero_bridge)
-	var hero_ref: Node2D = hero_bridge.call("mount", iso_map, units_layer, rts_camera, Vector2i(6, 5), top_hbox)
-
-	var bg_layer: CanvasLayer = REACTIVE_BG_SCRIPT.new() as CanvasLayer
-	bg_layer.name = "RTSReactiveBackdrop"
-	bg_layer.set("default_bg_id", "gaia_bio_domain")
-	add_child(bg_layer)
-	bg_layer.call("bind_targets", rts_camera, hero_ref)
-
-	var protocol: Node2D = PROTOCOL_SCRIPT.new() as Node2D
-	protocol.name = "RTSFactionProtocol"
-	add_child(protocol)
-	protocol.call("configure", "gaia", units_layer, buildings_layer, null, rts_camera)
-	protocol.call("mount_ui", top_hbox, root)
-
-	var audio_deck: Node = AUDIO_DECK_SCRIPT.new()
-	audio_deck.name = "RTSAudioDeck"
-	add_child(audio_deck)
-	audio_deck.call("mount_ui", top_hbox, root)
-	audio_deck.call("bind_stage_signals", building_manager, selection_manager, null, hero_ref)
-
-	offscreen_indicators = OFFSCREEN_SCRIPT.new() as Control
-	offscreen_indicators.name = "RTSOffscreenIndicators"
-	root.add_child(offscreen_indicators)
-	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
-	offscreen_indicators.call("track_node_group", "ares_patrol", _ares_units, "دورية ARES", Color("#FB923C"), "⚔", 2)
+	_mount_shared_hud_systems(
+		top_hbox,
+		root,
+		Vector2i(6, 5),
+		"gaia_bio_domain",
+		"gaia",
+		-1,
+		true,
+		true
+	)
 
 	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 50.0, true)
 

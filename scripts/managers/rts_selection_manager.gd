@@ -205,8 +205,10 @@ func select_control_group(group_id: int) -> Array[Node2D]:
 	var valid_units: Array[Node2D] = []
 	var stored: Array = control_groups[group_id] as Array
 	for item in stored:
-		if item is Node2D and is_instance_valid(item):
-			valid_units.append(item as Node2D)
+		# typeof() قبل `is Node2D` — المراجع المحرَّرة في مجموعة التحكم ترمي خطأً عند استخدام `is`
+		if typeof(item) != TYPE_OBJECT or not is_instance_valid(item) or not (item is Node2D):
+			continue
+		valid_units.append(item as Node2D)
 	control_groups[group_id] = valid_units
 	if not valid_units.is_empty():
 		select_units(valid_units)

@@ -6,6 +6,7 @@ extends RefCounted
 ## - الافتراضي دائماً: المستوى 1 ("متوازن") بمعاملات 1.0 لضمان اتزان الحملة والاختبارات.
 
 const SAVE_MGR := preload("res://core/local_save_manager.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 const SAVE_KEY: String = "difficulty_tier"
 const META_KEY: String = "deus_difficulty_tier"
@@ -13,6 +14,7 @@ const META_KEY: String = "deus_difficulty_tier"
 const TIERS: Array[Dictionary] = [
 	{
 		"id": "tactical",
+		"label_en": "Tactical (Easy)",
 		"label_ar": "تكتيكي (سهل)",
 		"enemy_sync_mult": 0.85,
 		"enemy_disruption_mult": 0.78,
@@ -23,6 +25,7 @@ const TIERS: Array[Dictionary] = [
 	},
 	{
 		"id": "balanced",
+		"label_en": "Balanced",
 		"label_ar": "متوازن",
 		"enemy_sync_mult": 1.0,
 		"enemy_disruption_mult": 1.0,
@@ -33,6 +36,7 @@ const TIERS: Array[Dictionary] = [
 	},
 	{
 		"id": "advanced",
+		"label_en": "Advanced (Expert)",
 		"label_ar": "متقدم (خبير)",
 		"enemy_sync_mult": 1.20,
 		"enemy_disruption_mult": 1.22,
@@ -70,6 +74,11 @@ static func apply_saved_at_boot() -> void:
 static func get_spec(tier: int = -1) -> Dictionary:
 	var idx: int = get_tier() if tier < 0 else clampi(tier, 0, TIERS.size() - 1)
 	return TIERS[idx]
+
+
+static func get_label(tier: int = -1) -> String:
+	var spec: Dictionary = get_spec(tier)
+	return LANG.pick(str(spec.get("label_en", "Balanced")), str(spec.get("label_ar", "متوازن")))
 
 
 static func get_label_ar(tier: int = -1) -> String:

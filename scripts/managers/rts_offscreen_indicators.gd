@@ -357,32 +357,37 @@ func _clamp_ray_to_rect(origin: Vector2, dir: Vector2, rect: Rect2) -> Vector2:
 
 
 func _resolve_target_world_pos(target: Variant) -> Dictionary:
-	if target is Vector2:
+	if typeof(target) == TYPE_VECTOR2:
 		return {"valid": true, "pos": target as Vector2}
-	if target is Node2D:
-		var n := target as Node2D
-		if not is_instance_valid(n) or not n.is_inside_tree():
-			return {"valid": false}
-		var sb_v: Variant = n.get("is_in_standby")
-		if sb_v is bool and bool(sb_v):
-			return {"valid": false}
-		# cspell:disable-next-line
-		# محطات الاتصال المفعّلة (RelayState.ACTIVE == 3) لا تحتاج مؤشر هدف بعد التفعيل
-		var relay_state_value: Variant = n.get("current_state")
-		if relay_state_value is int and int(relay_state_value) == 3 and n.has_signal("relay_activated"):
-			return {"valid": false}
-		return {"valid": true, "pos": n.global_position}
-	return {"valid": false}
+	# فحص النوع عبر typeof() أولًا: استخدام `target is Node2D` على مرجع محرَّر
+	# يرمي "Left operand of 'is' is a previously freed instance" قبل الوصول للتحقق.
+	if typeof(target) != TYPE_OBJECT or not is_instance_valid(target):
+		return {"valid": false}
+	if not (target is Node2D):
+		return {"valid": false}
+	var n := target as Node2D
+	if not n.is_inside_tree():
+		return {"valid": false}
+	var sb_v: Variant = n.get("is_in_standby")
+	if sb_v is bool and bool(sb_v):
+		return {"valid": false}
+	# cspell:disable-next-line
+	# محطات الاتصال المفعّلة (RelayState.ACTIVE == 3) لا تحتاج مؤشر هدف بعد التفعيل
+	var relay_state_value: Variant = n.get("current_state")
+	if relay_state_value is int and int(relay_state_value) == 3 and n.has_signal("relay_activated"):
+		return {"valid": false}
+	return {"valid": true, "pos": n.global_position}
 
 
 func _compute_group_centroid(nodes: Array) -> Dictionary:
 	var sum := Vector2.ZERO
 	var count: int = 0
 	for item: Variant in nodes:
-		if not (item is Node2D):
+		# typeof() قبل `is Node2D` لتفادي خطأ المراجع المحرَّرة داخل مصفوفات المجموعات
+		if typeof(item) != TYPE_OBJECT or not is_instance_valid(item) or not (item is Node2D):
 			continue
 		var n := item as Node2D
-		if not is_instance_valid(n) or not n.is_inside_tree():
+		if not n.is_inside_tree():
 			continue
 		var sb_v: Variant = n.get("is_in_standby")
 		if sb_v is bool and bool(sb_v):

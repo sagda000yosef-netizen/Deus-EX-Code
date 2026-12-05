@@ -23,6 +23,7 @@ var _fog_mesh: Polygon2D = null
 var _fog_img: Image = null
 var _fog_tex: ImageTexture = null
 var _fog_mat: ShaderMaterial = null
+var _texture_updates_count: int = 0
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func initialize(target_map: Node2D) -> void:
 	if iso_map != null:
 		map_size = iso_map.get("map_size")
 	_states.clear()
+	_texture_updates_count = 0
 	for y: int in range(map_size.y):
 		for x: int in range(map_size.x):
 			_states[Vector2i(x, y)] = VisState.UNEXPLORED
@@ -85,15 +87,16 @@ func _sync_fog_texture() -> void:
 				density = 0.42
 			_fog_img.set_pixel(x, y, Color(density, 0.0, 0.0, 1.0))
 	_fog_tex.update(_fog_img)
+	_texture_updates_count += 1
+
+
+func get_texture_updates_count() -> int:
+	return _texture_updates_count
 
 
 func refresh_visibility(sources: Array[Dictionary]) -> void:
 	_vision_sources = sources
-	# خفض الخلايا المرئية سابقًا إلى مستكشفة
-	for cell_key in _states.keys():
-		if int(_states[cell_key]) == VisState.VISIBLE:
-			_states[cell_key] = VisState.EXPLORED
-
+	var new_visible: Dictionary = {}
 	for src: Dictionary in sources:
 		var center: Vector2i = src.get("cell", Vector2i.ZERO)
 		var rad: int = int(src.get("radius", 4))
@@ -103,9 +106,21 @@ func refresh_visibility(sources: Array[Dictionary]) -> void:
 				if dx * dx + dy * dy <= r2:
 					var c := Vector2i(center.x + dx, center.y + dy)
 					if ISO_GRID.is_in_bounds(c, map_size):
-						_states[c] = VisState.VISIBLE
+						new_visible[c] = true
 
-	_sync_fog_texture()
+	var dirty: bool = false
+	for cell_key in _states.keys():
+		if int(_states[cell_key]) == VisState.VISIBLE and not new_visible.has(cell_key):
+			_states[cell_key] = VisState.EXPLORED
+			dirty = true
+
+	for c_key in new_visible.keys():
+		if int(_states.get(c_key, VisState.UNEXPLORED)) != VisState.VISIBLE:
+			_states[c_key] = VisState.VISIBLE
+			dirty = true
+
+	if dirty:
+		_sync_fog_texture()
 
 
 func get_cell_state(cell: Vector2i) -> int:

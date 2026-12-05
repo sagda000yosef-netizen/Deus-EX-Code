@@ -16,7 +16,13 @@ const OPTIONS_KEY: String = "options"
 ## الشكل المحفوظ: {"master": 1.0, "bgm": 0.8, "sfx": 0.9, "voice": 1.0, "shake": 1.0}
 var _sliders: Dictionary = {} # option_id -> HSlider
 var _value_labels: Dictionary = {} # option_id -> Label
+var _slider_labels_by_id: Dictionary = {} # option_id -> Label
 var _diff_btns: Array[Button] = []
+var _title_lbl: Label = null
+var _diff_lbl: Label = null
+var _lang_lbl: Label = null
+var _lang_btn: Button = null
+var _hint_lbl: Label = null
 var _close_btn: Button = null
 
 
@@ -29,6 +35,7 @@ func _ready() -> void:
 
 func open_panel() -> void:
 	_load_options()
+	_apply_language_texts()
 	visible = true
 
 
@@ -78,10 +85,10 @@ func _build_panel() -> void:
 	v.custom_minimum_size = Vector2(460.0, 0.0)
 	inner.add_child(v)
 
-	var title := Label.new()
-	title.text = "⚙ الإعدادات"
-	DeusUiKit.style_label(title, 22, DeusUiKit.C_ACCENT)
-	v.add_child(title)
+	_title_lbl = Label.new()
+	_title_lbl.text = "⚙ الإعدادات"
+	DeusUiKit.style_label(_title_lbl, 22, DeusUiKit.C_ACCENT)
+	v.add_child(_title_lbl)
 	v.add_child(_make_separator())
 
 	_add_slider(v, "master", "الصوت العام (Master)", 1.0)
@@ -93,17 +100,16 @@ func _build_panel() -> void:
 	var diff_row := HBoxContainer.new()
 	diff_row.name = "DifficultyRow"
 	diff_row.add_theme_constant_override("separation", 8)
-	var diff_lbl := Label.new()
-	diff_lbl.text = "مستوى الصعوبة"
-	diff_lbl.custom_minimum_size = Vector2(150.0, 0.0)
-	DeusUiKit.style_label(diff_lbl, 13, DeusUiKit.C_TEXT)
-	diff_row.add_child(diff_lbl)
+	_diff_lbl = Label.new()
+	_diff_lbl.text = "مستوى الصعوبة"
+	_diff_lbl.custom_minimum_size = Vector2(150.0, 0.0)
+	DeusUiKit.style_label(_diff_lbl, 13, DeusUiKit.C_TEXT)
+	diff_row.add_child(_diff_lbl)
 	_diff_btns.clear()
 	for tidx: int in range(DIFFICULTY.TIERS.size()):
-		var spec: Dictionary = DIFFICULTY.TIERS[tidx]
 		var d_btn := Button.new()
 		d_btn.name = "DifficultyBtn_%d" % tidx
-		d_btn.text = str(spec.get("label_ar", ""))
+		d_btn.text = DIFFICULTY.get_label(tidx)
 		d_btn.focus_mode = Control.FOCUS_NONE
 		d_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		DeusUiKit.style_button(d_btn, 11)
@@ -117,12 +123,31 @@ func _build_panel() -> void:
 	v.add_child(diff_row)
 	_refresh_difficulty_buttons()
 
+	var lang_row := HBoxContainer.new()
+	lang_row.name = "LanguageRow"
+	lang_row.add_theme_constant_override("separation", 8)
+	_lang_lbl = Label.new()
+	_lang_lbl.custom_minimum_size = Vector2(150.0, 0.0)
+	DeusUiKit.style_label(_lang_lbl, 13, DeusUiKit.C_TEXT)
+	lang_row.add_child(_lang_lbl)
+	_lang_btn = Button.new()
+	_lang_btn.name = "OptionsLanguageButton"
+	_lang_btn.focus_mode = Control.FOCUS_NONE
+	_lang_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	DeusUiKit.style_button(_lang_btn, 12)
+	_lang_btn.pressed.connect(func() -> void:
+		LANG.toggle_lang(true)
+		_apply_language_texts()
+	)
+	lang_row.add_child(_lang_btn)
+	v.add_child(lang_row)
+
 	v.add_child(_make_separator())
 
-	var hint := Label.new()
-	hint.text = "يُحفظ تلقائيًا مع ملف تقدمك المحلي."
-	DeusUiKit.style_label(hint, 11, DeusUiKit.C_TEXT_DIM)
-	v.add_child(hint)
+	_hint_lbl = Label.new()
+	_hint_lbl.text = "يُحفظ تلقائيًا مع ملف تقدمك المحلي."
+	DeusUiKit.style_label(_hint_lbl, 11, DeusUiKit.C_TEXT_DIM)
+	v.add_child(_hint_lbl)
 
 	_close_btn = Button.new()
 	_close_btn.text = "✔ إغلاق"
@@ -137,6 +162,7 @@ func _build_panel() -> void:
 	_close_btn.add_theme_stylebox_override("normal", bs)
 	_close_btn.pressed.connect(close_panel)
 	v.add_child(_close_btn)
+	_apply_language_texts()
 
 
 func _make_separator() -> HSeparator:
@@ -178,6 +204,7 @@ func _add_slider(parent: VBoxContainer, option_id: String, label_text: String, d
 		_apply_and_save(option_id, new_val)
 	)
 
+	_slider_labels_by_id[option_id] = lbl
 	parent.add_child(row)
 	_sliders[option_id] = slider
 	_value_labels[option_id] = val_lbl
@@ -231,6 +258,35 @@ func _save_options() -> void:
 	var data: Dictionary = SAVE_MGR.load_game_data()
 	data[OPTIONS_KEY] = _collect_current()
 	SAVE_MGR.save_game_data(data)
+
+
+func _apply_language_texts() -> void:
+	LANG.apply_direction(self)
+	if _title_lbl != null:
+		_title_lbl.text = LANG.pick("⚙ Settings", "⚙ الإعدادات")
+	var slider_texts: Dictionary = {
+		"master": LANG.pick("Master Volume", "الصوت العام (Master)"),
+		"bgm": LANG.pick("Music (BGM)", "الموسيقى (BGM)"),
+		"sfx": LANG.pick("Sound Effects (SFX)", "المؤثرات (SFX)"),
+		"voice": LANG.pick("Voice Lines", "الأصوات (Voice)"),
+		"shake": LANG.pick("Screen Shake Intensity", "شدّة اهتزاز الشاشة"),
+	}
+	for sid: Variant in _slider_labels_by_id.keys():
+		var lbl: Label = _slider_labels_by_id[sid] as Label
+		if lbl != null:
+			lbl.text = str(slider_texts.get(str(sid), ""))
+	if _diff_lbl != null:
+		_diff_lbl.text = LANG.pick("Difficulty Tier", "مستوى الصعوبة")
+	for tidx: int in range(_diff_btns.size()):
+		_diff_btns[tidx].text = DIFFICULTY.get_label(tidx)
+	if _lang_lbl != null:
+		_lang_lbl.text = LANG.pick("Language", "اللغة")
+	if _lang_btn != null:
+		_lang_btn.text = LANG.get_toggle_button_text()
+	if _hint_lbl != null:
+		_hint_lbl.text = LANG.pick("Saved automatically to your local profile.", "يُحفظ تلقائيًا مع ملف تقدمك المحلي.")
+	if _close_btn != null:
+		_close_btn.text = LANG.pick("✔ Close", "✔ إغلاق")
 
 
 func _refresh_difficulty_buttons() -> void:

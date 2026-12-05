@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_03_first_contact"
+chapter_title_ar = "الفصل الأول: THE AWAKENING"
+mission_title_ar = "المهمة 3: FIRST CONTACT"
+briefing_ar = "عبر بوابة التشويش السابقة، رصد DEUS انتشاراً لوجستياً لنظام ORACLE في وادٍ بنفسجي صامت. أرسل وحدة الاستطلاع أولاً، ثم سيطر على نُذُر الاتصال الثلاثة لتأمين أول تواصل مباشر بين النظامين."
+deus_hq_cell = Vector2i(3, 5)
+relay_alpha_cell = Vector2i(9, 6)
+relay_beta_cell = Vector2i(13, 11)
+jammer_cell = Vector2i(11, 14)
+stranded_squad_cell = Vector2i(16, 8)
+starting_energy = 110
+starting_alloys = 480

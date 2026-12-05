@@ -214,6 +214,9 @@ func _test_mission01_hud_pause_radar_debrief() -> bool:
 func _test_cross_stage_systems() -> bool:
 	var scenes: Array[String] = [
 		"res://scenes/battlefield/mission_02_lost_signal.tscn",
+		"res://scenes/battlefield/mission_03_first_contact.tscn",
+		"res://scenes/battlefield/mission_04_core_factory.tscn",
+		"res://scenes/battlefield/mission_05_unknown_code.tscn",
 		"res://scenes/battlefield/deus_mining_diplomacy_hub.tscn",
 		"res://scenes/battlefield/mission_gaia_equilibrium.tscn",
 		"res://scenes/battlefield/scenario_01_prophecy_forest.tscn",

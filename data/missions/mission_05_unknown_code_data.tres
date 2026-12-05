@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_05_unknown_code"
+chapter_title_ar = "الفصل الأول: THE AWAKENING"
+mission_title_ar = "المهمة 5: UNKNOWN CODE"
+briefing_ar = "تردد THE PRIME CODE أصبح أعلى وأوضح: إنه نداء من منشأة مدفونة تحت مدينة قديمة. في ساحة ORACLE الكمّية، اكتسب أجزاء جديدة من الشفرة، وسيطر على المصادر الثلاثة، واصمد أمام ORACLE حتى تكتمل قراءة الشفرة. وباكتمالها تنتهي مرحلة الاستيقاظ وتبدأ عهود الأنظمة الخمسة!"
+deus_hq_cell = Vector2i(4, 4)
+relay_alpha_cell = Vector2i(8, 8)
+relay_beta_cell = Vector2i(14, 6)
+jammer_cell = Vector2i(16, 14)
+stranded_squad_cell = Vector2i(18, 10)
+starting_energy = 130
+starting_alloys = 620

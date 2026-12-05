@@ -4,6 +4,7 @@ extends Node
 ## مقوّم أداء ما بعد المهمة (1–3 نجوم + زمن الإتمام + نقاط PRIME CODE + حفظ النجوم في CampaignState).
 
 const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 var _stage_id: String = ""
 var _units_layer: Node2D = null
@@ -88,7 +89,7 @@ func compute_rating(force_elapsed_sec: float = -1.0) -> Dictionary:
 		"stars": stars,
 		"elapsed_sec": _elapsed_sec,
 		"standby_events": _player_standby_events,
-		"difficulty_label": DIFFICULTY.get_label_ar(),
+		"difficulty_label": DIFFICULTY.get_label(),
 		"prime_bonus": bonus,
 		"best_stars": int(rating_res.get("best_stars", stars)),
 	}
@@ -138,7 +139,7 @@ func attach_to_victory_panel(victory_panel: PanelContainer, force_elapsed_sec: f
 	var star_str: String = "⭐".repeat(stars) + "☆".repeat(3 - stars)
 	var stars_lbl := Label.new()
 	stars_lbl.name = "DebriefStarsLabel"
-	stars_lbl.text = "تقييم الأداء: %s (%d/3)" % [star_str, stars]
+	stars_lbl.text = LANG.pick("Performance Rating: %s (%d/3)", "تقييم الأداء: %s (%d/3)") % [star_str, stars]
 	stars_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stars_lbl.add_theme_font_size_override("font_size", 15)
 	stars_lbl.add_theme_color_override("font_color", Color("#FDE047"))
@@ -146,7 +147,10 @@ func attach_to_victory_panel(victory_panel: PanelContainer, force_elapsed_sec: f
 
 	var stats_lbl := Label.new()
 	stats_lbl.name = "DebriefStatsLabel"
-	stats_lbl.text = "⏱ الزمن: %s  |  🛡️ حالات STANDBY: %d  |  ⚙️ %s\n💎 مكافأة PRIME CODE: +%d نقطة" % [
+	stats_lbl.text = LANG.pick(
+		"⏱ Time: %s  |  🛡️ STANDBY Events: %d  |  ⚙️ %s\n💎 PRIME CODE Bonus: +%d pts",
+		"⏱ الزمن: %s  |  🛡️ حالات STANDBY: %d  |  ⚙️ %s\n💎 مكافأة PRIME CODE: +%d نقطة"
+	) % [
 		format_time_mmss(float(summary["elapsed_sec"])),
 		int(summary["standby_events"]),
 		str(summary["difficulty_label"]),
@@ -163,7 +167,7 @@ func attach_to_victory_panel(victory_panel: PanelContainer, force_elapsed_sec: f
 	if main_vbox.find_child("DebriefRestartButton", true, false) == null:
 		var r_btn := Button.new()
 		r_btn.name = "DebriefRestartButton"
-		r_btn.text = "🔄 إعادة المرحلة لتحسين التقييم"
+		r_btn.text = LANG.pick("🔄 Restart Stage to Improve Rating", "🔄 إعادة المرحلة لتحسين التقييم")
 		r_btn.focus_mode = Control.FOCUS_NONE
 		r_btn.add_theme_font_size_override("font_size", 11)
 		r_btn.pressed.connect(func() -> void:

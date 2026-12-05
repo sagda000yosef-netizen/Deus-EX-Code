@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_04_core_factory"
+chapter_title_ar = "الفصل الأول: THE AWAKENING"
+mission_title_ar = "المهمة 4: THE CORE FACTORY"
+briefing_ar = "أحاط ORACLE بمصنع النواة القديم محاولاً الاستحواذ على أرشيف THE PRIME CODE في قلب الحرم الجامعي المهمل. ابنِ منشآت الإسناد، وسيطر على مصنع النواة، وأوقِف اختراق ORACLE للمصنع قبل أن يلتهم الشفرة."
+deus_hq_cell = Vector2i(3, 3)
+relay_alpha_cell = Vector2i(10, 6)
+relay_beta_cell = Vector2i(15, 9)
+jammer_cell = Vector2i(15, 13)
+stranded_squad_cell = Vector2i(17, 16)
+starting_energy = 120
+starting_alloys = 560

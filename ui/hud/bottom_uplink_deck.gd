@@ -9,7 +9,7 @@ signal throttle_changed(new_throttle: float)
 signal wireless_command_sent(command_name: String)
 signal open_upgrade_dock_requested()
 
-const MAIN_ARENA_SCENE_PATH: String = "res://node_2d.tscn"
+const MAIN_ARENA_SCENE_PATH: String = "res://scenes/campaign/sector_map_screen.tscn"
 const STAGE_3D_SCENE_PATH: String = "res://arenas/stage3d/stage2_tennis_3d.tscn"
 const STAGE_3_DEUS_EX_SCENE_PATH: String = "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn"
 const CYBERFORGE_ASSETS := preload("res://core/cyberforge_assets.gd")

@@ -1,8 +1,10 @@
 {
   "rules": {
     "matches": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      "$matchId": {
+        ".read": "auth != null && (!data.exists() || data.child('host_id').val() == auth.uid || data.child('guest_id').val() == auth.uid)",
+        ".write": "auth != null && ((!data.exists() && newData.child('host_id').val() == auth.uid) || (data.exists() && (data.child('host_id').val() == auth.uid || data.child('guest_id').val() == auth.uid)))"
+      }
     },
     "status": {
       "$uid": {

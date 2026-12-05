@@ -3,6 +3,23 @@ extends Node
 
 const SAVE_FILE_PATH: String = "user://deus_ex_code_save.json"
 
+static var _cache_loaded: bool = false
+static var _cached_data: Dictionary = {}
+static var _disk_reads_count: int = 0
+
+
+static func invalidate_cache() -> void:
+	_cache_loaded = false
+	_cached_data.clear()
+
+
+static func get_disk_reads_count() -> int:
+	return _disk_reads_count
+
+
+static func reset_disk_reads_count() -> void:
+	_disk_reads_count = 0
+
 
 ## هل شاهد اللاعب المقدمة من قبل؟ (يُحفظ داخل ملف الحفظ المحلي)
 static func was_intro_seen() -> bool:
@@ -42,20 +59,33 @@ static func save_game_data(data: Dictionary) -> bool:
 	var json_string: String = JSON.stringify(payload, "\t")
 	file.store_string(json_string)
 	file.close()
-	print("LocalSaveManager: Game data saved successfully to local storage.")
+	_cached_data = payload.duplicate(true)
+	_cache_loaded = true
+	if not DisplayServer.get_name().to_lower().contains("headless"):
+		print("LocalSaveManager: Game data saved successfully to local storage.")
 	return true
 
 
 ## استرجاع البيانات المحلية عند عدم توفر الاتصال بالإنترنت أو عند بدء التشغيل
 static func load_game_data() -> Dictionary:
+	if _cache_loaded:
+		return _cached_data.duplicate(true)
+
+	_disk_reads_count += 1
 	if not FileAccess.file_exists(SAVE_FILE_PATH):
 		print("LocalSaveManager: No save file found, generating default player profile.")
-		return _get_default_save_data()
+		var defaults_missing: Dictionary = _get_default_save_data()
+		_cached_data = defaults_missing.duplicate(true)
+		_cache_loaded = true
+		return defaults_missing
 
 	var file: FileAccess = FileAccess.open(SAVE_FILE_PATH, FileAccess.READ)
 	if file == null:
 		push_error("LocalSaveManager: Failed to open save file for reading.")
-		return _get_default_save_data()
+		var defaults_open_err: Dictionary = _get_default_save_data()
+		_cached_data = defaults_open_err.duplicate(true)
+		_cache_loaded = true
+		return defaults_open_err
 
 	var content: String = file.get_as_text()
 	file.close()
@@ -64,14 +94,22 @@ static func load_game_data() -> Dictionary:
 	var error: int = json.parse(content)
 	if error != OK:
 		push_error("LocalSaveManager: JSON Parse Error: %s at line %d" % [json.get_error_message(), json.get_error_line()])
-		return _get_default_save_data()
+		var defaults_parse_err: Dictionary = _get_default_save_data()
+		_cached_data = defaults_parse_err.duplicate(true)
+		_cache_loaded = true
+		return defaults_parse_err
 
 	var result_data: Variant = json.data
 	if result_data is Dictionary:
+		_cached_data = (result_data as Dictionary).duplicate(true)
+		_cache_loaded = true
 		print("LocalSaveManager: Game data loaded successfully from local storage.")
-		return (result_data as Dictionary).duplicate(true)
+		return _cached_data.duplicate(true)
 
-	return _get_default_save_data()
+	var defaults_fallback: Dictionary = _get_default_save_data()
+	_cached_data = defaults_fallback.duplicate(true)
+	_cache_loaded = true
+	return defaults_fallback
 
 
 ## هيكل البيانات الافتراضي في حال كانت هذه هي المرة الأولى لتشغيل اللعبة

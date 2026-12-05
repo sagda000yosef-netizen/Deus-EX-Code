@@ -15,7 +15,7 @@ C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-cod
 C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-code"
 ```
 
-المشهد الرئيسي: `res://scenes/campaign/sector_map_screen.tscn` (خريطة القطاعات — بوابة الحملة، وتفتح المقدمة السينمائية ثم المهام)
+المشهد الرئيسي: `res://scenes/main_menu/deus_main_menu.tscn` (القائمة الرئيسية ← المقدمة السينمائية ← خريطة القطاعات `res://scenes/campaign/sector_map_screen.tscn` والمهام 1–7)
 
 ### التحقق بدون واجهة (CI / فحص سريع)
 
@@ -33,7 +33,7 @@ C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script "res
 
 | المسار | المحتوى |
 |---|---|
-| `scenes/battlefield/` | مشاهد المراحل (Mission 01/02، Hub، Arena) |
+| `scenes/battlefield/` | مشاهد المراحل (Mission 01–05، GAIA، Hub، Conflict Scenarios) |
 | `scenes/intro/` | **المقدمة السينمائية** (7 لوحات + تخطي + ختم `intro_seen`) |
 | `scripts/quests/` | منطق المهام والحملة |
 | `scripts/managers/` | الخريطة، الكاميرا، التحديد، البناء، الضباب، الرادار |
@@ -83,9 +83,7 @@ C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script "res
 ## الاختبارات
 
 ```powershell
-Get-ChildItem tests -Filter *.gd | ForEach-Object {
-  & C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script ("res://tests/" + $_.Name)
-}
+.\tools\run_all_tests.ps1
 ```
 
 ### التقاط إطار حقيقي للنافذة (فحص بصري)

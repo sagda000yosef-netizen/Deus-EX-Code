@@ -150,7 +150,7 @@ func setup(cfg: Dictionary) -> void:
 	if ares_var is Array:
 		_ares_units.clear()
 		for item: Variant in (ares_var as Array):
-			if item is Node2D:
+			if typeof(item) == TYPE_OBJECT and is_instance_valid(item) and item is Node2D:
 				_ares_units.append(item as Node2D)
 
 	_build_menu_btn = cfg.get("build_menu_btn") as Control

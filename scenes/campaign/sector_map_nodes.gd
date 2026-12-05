@@ -20,17 +20,14 @@ const TEXT := Color("#F8FAFC")
 const NODE_RADIUS: float = 34.0
 const PULSE_SPEED: float = 2.2
 
-## مواقع العقد (نسب من 0..1 داخل مساحة التحكم) — مسار متعرج من يسار-أسفل إلى يمين-أعلى
-const NODE_POSITIONS: Array[Vector2] = [
-	Vector2(0.14, 0.72),
-	Vector2(0.38, 0.36),
-	Vector2(0.62, 0.66),
-	Vector2(0.86, 0.28),
-]
+## مواقع العقد تُوزّع تلقائيًا على مسار متعرج حسب عدد المراحل (STAGES.size())،
+## بدلاً من مصفوفة ثابتة كانت تتوقف عند 4 مراحل فقط.
+const NODE_POSITIONS: Array[Vector2] = []
 
 var _status: Dictionary = {} # stage_id -> "locked"|"unlocked"|"completed"
 var _hover_idx: int = -1
 var _phase: float = 0.0
+var _redraw_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -53,8 +50,18 @@ func refresh_status() -> void:
 
 
 func _process(delta: float) -> void:
+	var has_unlocked: bool = false
+	for st: Variant in _status.values():
+		if str(st) == "unlocked":
+			has_unlocked = true
+			break
+	if not has_unlocked:
+		return
 	_phase = fmod(_phase + delta * PULSE_SPEED, TAU)
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.033:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -81,8 +88,8 @@ func _get_node_norm(index: int) -> Vector2:
 	if index >= 0 and index < NODE_POSITIONS.size():
 		return NODE_POSITIONS[index]
 	var total: int = maxi(FLOW.STAGES.size(), 1)
-	var nx: float = lerpf(0.14, 0.86, float(index) / float(maxi(total - 1, 1)))
-	var ny: float = 0.65 if (index % 2 == 0) else 0.35
+	var nx: float = lerpf(0.08, 0.92, float(index) / float(maxi(total - 1, 1)))
+	var ny: float = 0.68 if (index % 2 == 0) else 0.32
 	return Vector2(nx, ny)
 
 
@@ -167,7 +174,7 @@ func _draw() -> void:
 			draw_string(fnt, p + Vector2(-14.0, 10.0), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 30.0, 16, Color(0.5, 0.55, 0.62, 0.8))
 
 		# العنوان أسفل/أعلى العقدة
-		var title: String = str(stage.get("title_ar", ""))
+		var title: String = FLOW.get_stage_title(stage)
 		var title_pos: Vector2 = p + Vector2(-110.0, NODE_RADIUS + 22.0 if _get_node_norm(i).y < 0.5 else NODE_RADIUS + 22.0)
 		var tcol: Color = TEXT if unlocked else Color(0.55, 0.6, 0.68, 0.8)
 		if fnt != null:

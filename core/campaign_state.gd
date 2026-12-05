@@ -236,12 +236,23 @@ func get_total_stars() -> int:
 
 ## تُطبّق الفتحات التلقائية بناءً على المرحلة المكتملة في مسار الـ RTS:
 ## - إكمال المرحلة 2 (LOST SIGNAL) => اتصال أولي وفتح ORACLE.
-## - إكمال المرحلة 3 (الاقتصاد والعلاقات الخارجية) => فتح ARES.
-## - إكمال المرحلة 4 (التوازن الحيوي — GAIA) => فتح GAIA و PROMETHEUS.
+## - إكمال المرحلة 3 (FIRST CONTACT) => ترسيخ قناة ORACLE وفتح ARES الثاني.
+## - إكمال المرحلة 4 (THE CORE FACTORY) => فتح ARES رسميًا في عهد الأنظمة.
+## - إكمال المرحلة 5 (UNKNOWN CODE) => فتح GAIA و PROMETHEUS لانطلاق الفصل الثاني.
+## - إكمال المرحلة 6 (الاقتصاد والعلاقات الخارجية) => ترسيخ ARES حليفًا اقتصاديًا.
+## - إكمال المرحلة 7 (التوازن الحيوي — GAIA) => فتح كامل للفصائل الخمسة.
 func _apply_unlocks_for(stage_id: String) -> void:
 	match stage_id:
 		"mission_02_lost_signal":
 			unlock_faction("oracle")
+		"mission_03_first_contact":
+			unlock_faction("oracle")
+		"mission_04_core_factory":
+			unlock_faction("ares")
+		"mission_05_unknown_code":
+			unlock_faction("oracle")
+			unlock_faction("gaia")
+			unlock_faction("prometheus")
 		"stage_03_economy_diplomacy":
 			unlock_faction("ares")
 		"mission_gaia_equilibrium":
