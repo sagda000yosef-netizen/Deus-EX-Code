@@ -7,6 +7,13 @@ extends Node
 signal state_changed(new_state: int)
 
 const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+const ALL_FACTION_GROUPS: Array[String] = [
+	"faction_deus",
+	"faction_ares",
+	"faction_gaia",
+	"faction_oracle",
+	"faction_prometheus",
+]
 
 enum AIState {
 	IDLE,
@@ -290,28 +297,41 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 		my_faction = str(kinetic_unit.get("unit_data").get("faction_id"))
 	if my_faction.is_empty():
 		my_faction = "deus"
-	var enemy_group: String = "faction_ares" if my_faction == "deus" else "faction_deus"
+	var my_group: String = "faction_" + my_faction
 	var best: Node2D = null
 	var atk_r: float = float(kinetic_unit.get("attack_range"))
 	var max_lim: float = max_range if max_range > 0.0 else maxf(vision_range, atk_r * 1.25)
 	var best_score: float = INF
-	for n: Node in tree.get_nodes_in_group(enemy_group):
-		if n is Node2D and is_instance_valid(n) and (n as Node2D) != kinetic_unit:
-			if bool(n.get("is_in_standby")):
+	var visited: Dictionary = {}
+	for enemy_group: String in ALL_FACTION_GROUPS:
+		if enemy_group == my_group:
+			continue
+		for n: Node in tree.get_nodes_in_group(enemy_group):
+			if not (n is Node2D) or not is_instance_valid(n):
 				continue
-			var d: float = kinetic_unit.global_position.distance_to((n as Node2D).global_position)
+			var u := n as Node2D
+			if u == kinetic_unit or visited.has(u.get_instance_id()):
+				continue
+			visited[u.get_instance_id()] = true
+			if str(u.get("faction_id")) == my_faction:
+				continue
+			if bool(u.get("is_in_standby")):
+				continue
+			if u.has_method("is_currently_cloaked") and bool(u.call("is_currently_cloaked")):
+				continue
+			var d: float = kinetic_unit.global_position.distance_to(u.global_position)
 			if d > max_lim:
 				continue
 			# أولوية تكتيكية للوحدات الضعيفة ضمن المدى لتركيز النيران
 			var score: float = d
-			var s_cur: Variant = n.get("sync_level")
-			var s_max: Variant = n.get("max_sync")
+			var s_cur: Variant = u.get("sync_level")
+			var s_max: Variant = u.get("max_sync")
 			if s_cur != null and s_max != null and float(s_max) > 1.0:
 				if (float(s_cur) / float(s_max)) < 0.40 and d <= atk_r * 1.15:
 					score -= 45.0
 			if score < best_score:
 				best_score = score
-				best = n as Node2D
+				best = u
 	if best != null and (not target_buildings or kinetic_unit.global_position.distance_to(best.global_position) <= atk_r * 0.95):
 		return best
 	if target_buildings:
@@ -380,6 +400,9 @@ func _physics_process(delta: float) -> void:
 	if current_state == AIState.STANDBY:
 		kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
 		return
+	if kinetic_unit.has_method("is_emp_disabled") and bool(kinetic_unit.call("is_emp_disabled")):
+		kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
+		return
 
 	_fire_timer = maxf(0.0, _fire_timer - delta)
 	_retreat_cooldown = maxf(0.0, _retreat_cooldown - delta)
@@ -438,7 +461,14 @@ func _physics_process(delta: float) -> void:
 	if current_state == AIState.HOLD:
 		_set_unit_run(false)
 		kinetic_unit.call("set_move_intent", Vector2.ZERO, Vector2.ZERO, false)
-		if _scan_timer <= 0.0 or target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby")):
+		var invalid_hold: bool = target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby"))
+		if not invalid_hold:
+			var tf_hold: Variant = target_enemy.get("faction_id")
+			if tf_hold != null and str(tf_hold) == str(kinetic_unit.get("faction_id")):
+				invalid_hold = true
+			elif target_enemy.has_method("is_currently_cloaked") and bool(target_enemy.call("is_currently_cloaked")):
+				invalid_hold = true
+		if _scan_timer <= 0.0 or invalid_hold:
 			_scan_timer = 0.20
 			target_enemy = _find_nearest_enemy(atk_range)
 		if target_enemy != null and is_instance_valid(target_enemy):
@@ -480,7 +510,14 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if current_state == AIState.ENGAGING:
-		if target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby")):
+		var invalid_target: bool = target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby"))
+		if not invalid_target:
+			var tf_eng: Variant = target_enemy.get("faction_id")
+			if tf_eng != null and str(tf_eng) == str(kinetic_unit.get("faction_id")):
+				invalid_target = true
+			elif target_enemy.has_method("is_currently_cloaked") and bool(target_enemy.call("is_currently_cloaked")):
+				invalid_target = true
+		if invalid_target:
 			target_enemy = _find_nearest_enemy()
 			if target_enemy == null:
 				if _has_attack_move_goal:

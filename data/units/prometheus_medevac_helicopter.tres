@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "prometheus_medevac_helicopter"
+display_name = "PROMETHEUS Medevac VTOL"
+display_name_ar = "مروحية إسعاف PROMETHEUS"
+faction_id = "prometheus"
+unit_class = "support"
+move_speed = 260.0
+acceleration = 1300.0
+collision_radius = 18.0
+selection_radius = 28.0
+max_sync = 135.0
+standby_duration = 5.0
+alloy_cost = 120
+energy_upkeep = 8
+primary_color = Color(0.984314, 0.74902, 0.141176, 1)
+trim_color = Color(0, 1, 0.639216, 1)

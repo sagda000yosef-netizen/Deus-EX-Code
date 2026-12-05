@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RTSBuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_building_data.gd" id="1_bdata"]
+
+[resource]
+script = ExtResource("1_bdata")
+building_id = "oracle_hq"
+display_name = "ORACLE Sanctum Nexus"
+display_name_ar = "نواة ORACLE السيبرانية"
+faction_id = "oracle"
+sprite_path = "res://assets/processed/oracle/buildings/oracle_hq.png"
+sprite_scale = 0.22
+footprint_cells = Vector2i(3, 3)
+alloy_cost = 0
+energy_output = 45
+energy_consume = 0
+alloy_income_per_sec = 7.0
+can_produce_units = false
+max_sync = 120.0

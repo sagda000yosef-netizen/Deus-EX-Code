@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "prometheus_champion"
+display_name = "PROMETHEUS Disruptor"
+display_name_ar = "مخترق PROMETHEUS"
+faction_id = "prometheus"
+unit_class = "recon"
+move_speed = 205.0
+acceleration = 1100.0
+collision_radius = 16.0
+selection_radius = 26.0
+max_sync = 135.0
+standby_duration = 5.0
+alloy_cost = 90
+energy_upkeep = 7
+primary_color = Color(0.984314, 0.74902, 0.141176, 1)
+trim_color = Color(1, 0.984314, 0.921569, 1)

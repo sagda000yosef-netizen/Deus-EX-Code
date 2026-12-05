@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "prometheus_vehicle"
+display_name = "PROMETHEUS Solar Tank"
+display_name_ar = "مركبة طاقة PROMETHEUS"
+faction_id = "prometheus"
+unit_class = "medium_tank"
+move_speed = 162.0
+acceleration = 860.0
+collision_radius = 20.0
+selection_radius = 30.0
+max_sync = 155.0
+standby_duration = 5.0
+alloy_cost = 130
+energy_upkeep = 9
+primary_color = Color(0.984314, 0.74902, 0.141176, 1)
+trim_color = Color(1, 0.984314, 0.921569, 1)

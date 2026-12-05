@@ -1,0 +1,112 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_hq.png" id="1_hq"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_power_plant.png" id="2_pp"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_unit_factory.png" id="3_uf"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_mining_cave.png" id="4_mc"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_research_center.png" id="5_rc"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_diplomatic_tower.png" id="6_dt"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_bank.png" id="7_bk"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/buildings/prometheus_financial_market.png" id="8_fm"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/units/prometheus_trooper.png" id="9_tr"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/units/prometheus_champion.png" id="10_ch"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/units/prometheus_recon_drone.png" id="11_rd"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/units/prometheus_maintenance_drone.png" id="12_md"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/vehicles/prometheus_vehicle.png" id="13_vh"]
+[ext_resource type="Texture2D" path="res://assets/processed/prometheus/vehicles/prometheus_medevac_helicopter.png" id="14_mv"]
+
+[node name="PrometheusFactionShowcase" type="Node2D"]
+
+[node name="DarkBackdrop" type="ColorRect" parent="."]
+offset_left = -1050.0
+offset_top = -780.0
+offset_right = 1050.0
+offset_bottom = 780.0
+color = Color(0.05, 0.10, 0.11, 1)
+
+[node name="PrometheusHQ" type="Sprite2D" parent="."]
+position = Vector2(-420, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("1_hq")
+
+[node name="PrometheusPowerPlant" type="Sprite2D" parent="."]
+position = Vector2(-140, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("2_pp")
+
+[node name="PrometheusUnitFactory" type="Sprite2D" parent="."]
+position = Vector2(140, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("3_uf")
+
+[node name="PrometheusMiningCave" type="Sprite2D" parent="."]
+position = Vector2(420, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("4_mc")
+
+[node name="PrometheusResearchCenter" type="Sprite2D" parent="."]
+position = Vector2(-420, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("5_rc")
+
+[node name="PrometheusDiplomaticTower" type="Sprite2D" parent="."]
+position = Vector2(-140, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("6_dt")
+
+[node name="PrometheusBank" type="Sprite2D" parent="."]
+position = Vector2(140, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("7_bk")
+
+[node name="PrometheusFinancialMarket" type="Sprite2D" parent="."]
+position = Vector2(420, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("8_fm")
+
+[node name="PrometheusTrooper" type="Sprite2D" parent="."]
+position = Vector2(-420, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("9_tr")
+
+[node name="PrometheusChampion" type="Sprite2D" parent="."]
+position = Vector2(-140, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("10_ch")
+
+[node name="PrometheusReconDrone" type="Sprite2D" parent="."]
+position = Vector2(140, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("11_rd")
+
+[node name="PrometheusMaintenanceDrone" type="Sprite2D" parent="."]
+position = Vector2(420, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("12_md")
+
+[node name="PrometheusVehicle" type="Sprite2D" parent="."]
+position = Vector2(-180, 340)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("13_vh")
+
+[node name="PrometheusMedevac" type="Sprite2D" parent="."]
+position = Vector2(180, 340)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("14_mv")
+
+[node name="PreviewCamera" type="Camera2D" parent="."]
+enabled = true

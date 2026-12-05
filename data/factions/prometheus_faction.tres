@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RTSFactionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_faction_data.gd" id="1_faction"]
+
+[resource]
+script = ExtResource("1_faction")
+faction_id = "prometheus"
+display_name = "PROMETHEUS"
+display_name_ar = "PROMETHEUS — حامل الشعلة"
+philosophy_ar = "التطور والتقنية والتحرر"
+primary_color = Color(0.984314, 0.74902, 0.141176, 1)
+secondary_color = Color(0.121569, 0.160784, 0.215686, 1)
+accent_color = Color(0.960784, 0.619608, 0.043137, 1)
+unlocked_by_default = false
+starting_energy = 160
+starting_alloys = 320

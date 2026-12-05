@@ -132,23 +132,23 @@ func _spawn_mission_entities() -> void:
 		units_layer.add_child(frag)
 		fragments.append(frag)
 
-	# حراس ORACLE + آلة حصار
+	# حراس ORACLE + مركبة الحصار (أصول ORACLE الأصلية)
 	var siege_specs: Array[Dictionary] = [
-		{"cell": factory_cell + Vector2i(2, 0), "sprite": SPRITE_ARES_MECH, "scale": 0.168, "off_y": - 24.0, "name": "ORACLE_Siege_Mech"},
-		{"cell": factory_cell + Vector2i(-2, 1), "sprite": SPRITE_ARES_BOT, "scale": 0.135, "off_y": - 22.0, "name": "ORACLE_Siege_01"},
-		{"cell": jammer_cell + Vector2i(1, -1), "sprite": SPRITE_ARES_TANK, "scale": 0.175, "off_y": - 12.0, "name": "ORACLE_Siege_Tank"},
-		{"cell": jammer_cell + Vector2i(-1, 2), "sprite": SPRITE_ARES_BOT, "scale": 0.135, "off_y": - 22.0, "name": "ORACLE_Siege_02"},
+		{"cell": factory_cell + Vector2i(2, 0), "res": UNIT_ORACLE_CHAMPION_RES, "sprite": SPRITE_ORACLE_CHAMPION, "scale": 0.145, "off_y": - 24.0, "name": "ORACLE_Siege_Seer"},
+		{"cell": factory_cell + Vector2i(-2, 1), "res": UNIT_ORACLE_TROOPER_RES, "sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Siege_01"},
+		{"cell": jammer_cell + Vector2i(1, -1), "res": UNIT_ORACLE_VEHICLE_RES, "sprite": SPRITE_ORACLE_VEHICLE, "scale": 0.17, "off_y": - 12.0, "name": "ORACLE_Siege_Carrier"},
+		{"cell": jammer_cell + Vector2i(-1, 2), "res": UNIT_ORACLE_TROOPER_RES, "sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Siege_02"},
 	]
 	for gs: Dictionary in siege_specs:
 		var g: CharacterBody2D = _spawn_combat_unit(
-			UNIT_ARES_RES,
+			gs["res"],
 			"oracle",
 			str(gs["sprite"]),
 			gs["cell"],
 			str(gs["name"]),
 			float(gs["scale"]),
 			float(gs["off_y"]),
-			false
+			true
 		)
 		g.set("visual_faction_id", "oracle")
 		g.set("permanent_neutralize_on_zero", true)

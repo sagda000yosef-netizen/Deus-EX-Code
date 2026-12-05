@@ -121,22 +121,23 @@ func _spawn_mission_entities() -> void:
 		units_layer.add_child(frag)
 		fragments.append(frag)
 
-	# حراس ORACLE الموزعون
+	# حراس ORACLE الموزعون (أصول ORACLE الأصلية)
 	var guard_cells: Array[Vector2i] = [
 		Vector2i(11, 5),
 		Vector2i(6, 11),
 		Vector2i(16, 16),
 	]
 	for i: int in range(guard_cells.size()):
+		var is_seer: bool = (i == 1)
 		var g: CharacterBody2D = _spawn_combat_unit(
-			UNIT_ARES_RES,
+			UNIT_ORACLE_CHAMPION_RES if is_seer else UNIT_ORACLE_TROOPER_RES,
 			"oracle",
-			SPRITE_ARES_BOT if i != 1 else SPRITE_ARES_MECH,
+			SPRITE_ORACLE_CHAMPION if is_seer else SPRITE_ORACLE_TROOPER,
 			guard_cells[i],
 			"ORACLE_Scout_%02d" % (i + 1),
-			0.135 if i != 1 else 0.165,
-			-22.0 if i != 1 else -24.0,
-			false
+			0.145 if is_seer else 0.125,
+			-24.0 if is_seer else -22.0,
+			true
 		)
 		g.set("visual_faction_id", "oracle")
 		g.set("permanent_neutralize_on_zero", true)
@@ -199,15 +200,16 @@ func _spawn_oracle_wave() -> void:
 		Vector2i(5, 16),
 	]
 	for i: int in range(wave_cells.size()):
+		var is_carrier: bool = (i == 1)
 		var g: CharacterBody2D = _spawn_combat_unit(
-			UNIT_ARES_RES,
+			UNIT_ORACLE_VEHICLE_RES if is_carrier else UNIT_ORACLE_TROOPER_RES,
 			"oracle",
-			SPRITE_ARES_TANK if i == 1 else SPRITE_ARES_BOT,
+			SPRITE_ORACLE_VEHICLE if is_carrier else SPRITE_ORACLE_TROOPER,
 			wave_cells[i],
 			"ORACLE_Wave_%02d" % (i + 1),
-			0.175 if i == 1 else 0.135,
-			-12.0 if i == 1 else -22.0,
-			false
+			0.17 if is_carrier else 0.125,
+			-12.0 if is_carrier else -22.0,
+			true
 		)
 		g.set("visual_faction_id", "oracle")
 		g.set("permanent_neutralize_on_zero", true)

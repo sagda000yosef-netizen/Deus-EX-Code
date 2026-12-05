@@ -56,6 +56,13 @@ var is_running: bool = false
 var current_gait: int = 0
 @export var run_speed_multiplier: float = 1.42
 
+## حالات الحرب الإلكترونية (Phase 3 Cyber Warfare)
+var emp_disabled_timer: float = 0.0
+var override_timer: float = 0.0
+var _original_faction_id: String = ""
+var is_cloaked: bool = false
+var scan_reveal_timer: float = 0.0
+
 var _standby_timer: float = 0.0
 var _desired_velocity: Vector2 = Vector2.ZERO
 var _facing: Vector2 = Vector2(1.0, 0.5).normalized()
@@ -549,6 +556,84 @@ func restore_sync(amount: float) -> void:
 	queue_redraw()
 
 
+func repair_sync(amount: float) -> void:
+	restore_sync(amount)
+
+
+func apply_emp_disable(duration: float) -> void:
+	if duration <= 0.0 or is_in_standby:
+		return
+	emp_disabled_timer = maxf(emp_disabled_timer, duration)
+	_desired_velocity = Vector2.ZERO
+	_burst_shots_left = 0
+	_burst_target = null
+	velocity = Vector2.ZERO
+	VFX.spawn_standby_ring_burst(get_parent(), global_position, Color("#38BDF8"))
+	queue_redraw()
+
+
+func is_emp_disabled() -> bool:
+	return emp_disabled_timer > 0.0
+
+
+func apply_neural_override(new_faction: String, duration: float) -> bool:
+	if is_in_standby or duration <= 0.0 or new_faction.is_empty():
+		return false
+	if new_faction == faction_id and override_timer <= 0.0:
+		return false
+	if _original_faction_id.is_empty():
+		_original_faction_id = faction_id
+	remove_from_group("faction_" + faction_id)
+	faction_id = new_faction
+	add_to_group("faction_" + faction_id)
+	override_timer = maxf(override_timer, duration)
+	var brain: Node = get_node_or_null("RTSAvatarBrain")
+	if brain != null:
+		brain.set("target_enemy", null)
+		brain.call("issue_stop_order")
+	VFX.spawn_standby_ring_burst(get_parent(), global_position, Color("#F472B6"))
+	queue_redraw()
+	return true
+
+
+func _restore_neural_override() -> void:
+	if _original_faction_id.is_empty():
+		return
+	remove_from_group("faction_" + faction_id)
+	faction_id = _original_faction_id
+	_original_faction_id = ""
+	add_to_group("faction_" + faction_id)
+	var brain: Node = get_node_or_null("RTSAvatarBrain")
+	if brain != null:
+		brain.set("target_enemy", null)
+		brain.call("issue_stop_order")
+	queue_redraw()
+
+
+func is_overridden() -> bool:
+	return override_timer > 0.0
+
+
+func reveal_from_cloak(duration: float) -> void:
+	if duration <= 0.0:
+		return
+	scan_reveal_timer = maxf(scan_reveal_timer, duration)
+	_sync_cloak_visual()
+	queue_redraw()
+
+
+func is_currently_cloaked() -> bool:
+	return is_cloaked and scan_reveal_timer <= 0.0
+
+
+func _sync_cloak_visual() -> void:
+	var a: float = 0.38 if is_currently_cloaked() else 1.0
+	if _sprite != null:
+		_sprite.modulate.a = a
+	if _anim_sprite != null:
+		_anim_sprite.modulate.a = a
+
+
 func _enter_standby() -> void:
 	is_in_standby = true
 	is_running = false
@@ -599,6 +684,17 @@ func _sync_shader_params() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if scan_reveal_timer > 0.0:
+		scan_reveal_timer = maxf(0.0, scan_reveal_timer - delta)
+		if scan_reveal_timer <= 0.0:
+			_sync_cloak_visual()
+	if override_timer > 0.0:
+		override_timer = maxf(0.0, override_timer - delta)
+		if override_timer <= 0.0:
+			_restore_neural_override()
+	if emp_disabled_timer > 0.0:
+		emp_disabled_timer = maxf(0.0, emp_disabled_timer - delta)
+
 	if _beam_timer > 0.0:
 		_beam_timer = maxf(0.0, _beam_timer - delta)
 		queue_redraw()
@@ -627,6 +723,13 @@ func _physics_process(delta: float) -> void:
 				_exit_standby()
 			else:
 				queue_redraw()
+		return
+
+	if emp_disabled_timer > 0.0:
+		_burst_shots_left = 0
+		_desired_velocity = Vector2.ZERO
+		velocity = Vector2.ZERO
+		queue_redraw()
 		return
 
 	if _burst_shots_left > 0:
@@ -774,6 +877,11 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, sel_r * 1.05, 0.0, TAU, 28, Color(0.94, 0.27, 0.27, 0.65), 2.0)
 	elif not visual_faction_id.is_empty():
 		draw_arc(Vector2.ZERO, sel_r * 1.05, 0.0, TAU, 28, Color(accent_col.r, accent_col.g, accent_col.b, 0.58), 1.8)
+	if emp_disabled_timer > 0.0:
+		draw_arc(Vector2.ZERO, sel_r * 1.32, 0.0, TAU, 24, Color(0.22, 0.74, 0.97, 0.85), 2.4)
+		draw_arc(Vector2.ZERO, sel_r * 0.85, 0.2, TAU * 0.75, 18, Color(0.70, 0.53, 1.0, 0.85), 2.0)
+	if override_timer > 0.0:
+		draw_arc(Vector2.ZERO, sel_r * 1.45, 0.0, TAU, 28, Color(0.96, 0.45, 0.71, 0.88), 2.6)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# رسم fallback إذا لم يتوفر Sprite2D أو AnimatedSprite2D

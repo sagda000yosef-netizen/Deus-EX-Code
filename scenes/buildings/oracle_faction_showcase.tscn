@@ -1,0 +1,112 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_hq.png" id="1_hq"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_power_plant.png" id="2_pp"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_unit_factory.png" id="3_uf"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_mining_cave.png" id="4_mc"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_research_center.png" id="5_rc"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_diplomatic_tower.png" id="6_dt"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_bank.png" id="7_bk"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/buildings/oracle_financial_market.png" id="8_fm"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/units/oracle_trooper.png" id="9_tr"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/units/oracle_champion.png" id="10_ch"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/units/oracle_recon_drone.png" id="11_rd"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/units/oracle_maintenance_drone.png" id="12_md"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/vehicles/oracle_vehicle.png" id="13_vh"]
+[ext_resource type="Texture2D" path="res://assets/processed/oracle/vehicles/oracle_medevac_helicopter.png" id="14_mv"]
+
+[node name="OracleFactionShowcase" type="Node2D"]
+
+[node name="DarkBackdrop" type="ColorRect" parent="."]
+offset_left = -1050.0
+offset_top = -780.0
+offset_right = 1050.0
+offset_bottom = 780.0
+color = Color(0.07, 0.05, 0.14, 1)
+
+[node name="OracleHQ" type="Sprite2D" parent="."]
+position = Vector2(-420, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("1_hq")
+
+[node name="OraclePowerPlant" type="Sprite2D" parent="."]
+position = Vector2(-140, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("2_pp")
+
+[node name="OracleUnitFactory" type="Sprite2D" parent="."]
+position = Vector2(140, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("3_uf")
+
+[node name="OracleMiningCave" type="Sprite2D" parent="."]
+position = Vector2(420, -320)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("4_mc")
+
+[node name="OracleResearchCenter" type="Sprite2D" parent="."]
+position = Vector2(-420, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("5_rc")
+
+[node name="OracleDiplomaticTower" type="Sprite2D" parent="."]
+position = Vector2(-140, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("6_dt")
+
+[node name="OracleBank" type="Sprite2D" parent="."]
+position = Vector2(140, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("7_bk")
+
+[node name="OracleFinancialMarket" type="Sprite2D" parent="."]
+position = Vector2(420, -100)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("8_fm")
+
+[node name="OracleTrooper" type="Sprite2D" parent="."]
+position = Vector2(-420, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("9_tr")
+
+[node name="OracleChampion" type="Sprite2D" parent="."]
+position = Vector2(-140, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("10_ch")
+
+[node name="OracleReconDrone" type="Sprite2D" parent="."]
+position = Vector2(140, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("11_rd")
+
+[node name="OracleMaintenanceDrone" type="Sprite2D" parent="."]
+position = Vector2(420, 125)
+scale = Vector2(0.36, 0.36)
+texture_filter = 4
+texture = ExtResource("12_md")
+
+[node name="OracleVehicle" type="Sprite2D" parent="."]
+position = Vector2(-180, 340)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("13_vh")
+
+[node name="OracleMedevac" type="Sprite2D" parent="."]
+position = Vector2(180, 340)
+scale = Vector2(0.38, 0.38)
+texture_filter = 4
+texture = ExtResource("14_mv")
+
+[node name="PreviewCamera" type="Camera2D" parent="."]
+enabled = true

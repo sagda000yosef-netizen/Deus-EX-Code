@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "oracle_vehicle"
+display_name = "ORACLE Prism Carrier"
+display_name_ar = "حاملة ليزر ORACLE"
+faction_id = "oracle"
+unit_class = "medium_tank"
+move_speed = 154.0
+acceleration = 840.0
+collision_radius = 20.0
+selection_radius = 30.0
+max_sync = 155.0
+standby_duration = 5.0
+alloy_cost = 135
+energy_upkeep = 9
+primary_color = Color(0.701961, 0.533333, 1, 1)
+trim_color = Color(0.219608, 0.741176, 0.972549, 1)

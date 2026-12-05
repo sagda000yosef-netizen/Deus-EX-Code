@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RTSBuildingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_building_data.gd" id="1_bdata"]
+
+[resource]
+script = ExtResource("1_bdata")
+building_id = "oracle_mining_cave"
+display_name = "ORACLE Crystal Mining Cave"
+display_name_ar = "كهف تعدين ORACLE"
+faction_id = "oracle"
+sprite_path = "res://assets/processed/oracle/buildings/oracle_mining_cave.png"
+sprite_scale = 0.22
+footprint_cells = Vector2i(2, 2)
+alloy_cost = 150
+energy_output = 0
+energy_consume = 25
+alloy_income_per_sec = 4.0
+can_produce_units = false
+max_sync = 100.0

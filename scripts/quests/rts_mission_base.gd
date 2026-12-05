@@ -23,6 +23,7 @@ const HERO_BRIDGE_SCRIPT := preload("res://scripts/managers/rts_hero_stage_bridg
 const REACTIVE_BG_SCRIPT := preload("res://scripts/managers/rts_reactive_backdrop.gd")
 const AUDIO_DECK_SCRIPT := preload("res://scripts/managers/rts_audio_deck.gd")
 const PROTOCOL_SCRIPT := preload("res://scripts/managers/rts_faction_protocol.gd")
+const CYBER_WARFARE_SCRIPT := preload("res://scripts/managers/rts_cyber_warfare.gd")
 const OFFSCREEN_SCRIPT := preload("res://scripts/managers/rts_offscreen_indicators.gd")
 const PAUSE_MENU_SCRIPT := preload("res://ui/hud/rts_pause_menu.gd")
 const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
@@ -39,6 +40,9 @@ const UNIT_RECON_RES := preload("res://data/units/deus_recon_drone.tres")
 const UNIT_BOT_RES := preload("res://data/units/deus_combat_bot.tres")
 const UNIT_TANK_RES := preload("res://data/units/deus_medium_tank.tres")
 const UNIT_ARES_RES := preload("res://data/units/ares_assault_bot.tres")
+const UNIT_ORACLE_TROOPER_RES := preload("res://data/units/oracle_trooper.tres")
+const UNIT_ORACLE_CHAMPION_RES := preload("res://data/units/oracle_champion.tres")
+const UNIT_ORACLE_VEHICLE_RES := preload("res://data/units/oracle_vehicle.tres")
 
 const SPRITE_RECON: String = "res://assets/processed/deus/units/deus_recon_drone.png"
 const SPRITE_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
@@ -46,6 +50,9 @@ const SPRITE_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_ta
 const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
 const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
 const SPRITE_ARES_TANK: String = "res://assets/processed/ares/vehicles/ares_assault_tank.png"
+const SPRITE_ORACLE_TROOPER: String = "res://assets/processed/oracle/units/oracle_trooper.png"
+const SPRITE_ORACLE_CHAMPION: String = "res://assets/processed/oracle/units/oracle_champion.png"
+const SPRITE_ORACLE_VEHICLE: String = "res://assets/processed/oracle/vehicles/oracle_vehicle.png"
 
 const VOICE_ONLINE_PATH: String = "res://assets/sounds/voices/voice_online.wav"
 const VOICE_SOLVED_PATH: String = "res://assets/sounds/voices/voice_challenge_solved.wav"
@@ -70,6 +77,7 @@ var signal_jammer: CharacterBody2D = null
 var hq_node: Node2D = null
 var economy_base: Node2D = null
 var protocol_node: Node2D = null
+var cyber_warfare: Node2D = null
 
 var is_mission_complete: bool = false
 var objectives: Array[Dictionary] = []
@@ -219,7 +227,9 @@ func _setup_world_systems() -> void:
 	add_child(economy)
 	var start_e: int = int(data.get("starting_energy")) if data != null else int(_mission_cfg.get("starting_energy", 0))
 	var start_a: int = int(data.get("starting_alloys")) if data != null else int(_mission_cfg.get("starting_alloys", 480))
-	economy.call("setup_initial", start_e, start_a)
+	var start_d: int = int(_mission_cfg.get("starting_data", 50))
+	economy.call("setup_initial", start_e, start_a, true, start_d)
+	economy.call("set_data_income", float(_mission_cfg.get("data_income_per_sec", 1.5)))
 	economy.connect("resources_changed", _on_resources_changed)
 
 	_setup_extra_world_layers()
@@ -337,6 +347,10 @@ func _update_fog_and_visibility() -> void:
 			sources.append({"cell": uc, "radius": 6 if is_recon else 4})
 
 	_append_extra_vision_sources(sources)
+	if cyber_warfare != null and cyber_warfare.has_method("get_active_scan_sources"):
+		for scan_src: Variant in (cyber_warfare.call("get_active_scan_sources") as Array):
+			if scan_src is Dictionary:
+				sources.append(scan_src as Dictionary)
 	fog_of_war.call("refresh_visibility", sources)
 
 	for e: Node2D in _get_fog_tracked_enemies():
@@ -392,6 +406,21 @@ func _mount_shared_hud_systems(
 	add_child(protocol_node)
 	protocol_node.call("configure", protocol_faction, units_layer, buildings_layer, fog_of_war, rts_camera)
 	protocol_node.call("mount_ui", top_hbox, hud_root)
+
+	cyber_warfare = CYBER_WARFARE_SCRIPT.new() as Node2D
+	cyber_warfare.name = "RTSCyberWarfare"
+	cyber_warfare.connect("status_message", _on_status_message)
+	add_child(cyber_warfare)
+	cyber_warfare.call("configure", {
+		"player_faction": "deus",
+		"economy": economy,
+		"iso_map": iso_map,
+		"units_layer": units_layer,
+		"buildings_layer": buildings_layer,
+		"fog_of_war": fog_of_war,
+		"camera": rts_camera,
+	})
+	cyber_warfare.call("mount_ui", hud_root, -116.0)
 
 	audio_deck = AUDIO_DECK_SCRIPT.new()
 	audio_deck.name = "RTSAudioDeck"

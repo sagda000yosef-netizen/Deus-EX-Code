@@ -14,20 +14,23 @@ var alloys: float = 400.0
 var data_res: int = 0
 var core_fragments: int = 0
 var alloy_income_per_sec: float = 0.0
+var data_income_per_sec: float = 0.0
 
 var _last_emitted_alloys: int = -1
+var _data_accum: float = 0.0
 
 
-func setup_initial(start_energy_cap: int, start_alloys: int, apply_perks: bool = true) -> void:
+func setup_initial(start_energy_cap: int, start_alloys: int, apply_perks: bool = true, start_data: int = 0) -> void:
 	energy_capacity = start_energy_cap
 	energy_used = 0
 	alloys = roundf(float(start_alloys) * DIFFICULTY.get_player_resource_mult()) if apply_perks else float(start_alloys)
 	if apply_perks and PROGRESSION.is_perk_unlocked("start_resources"):
 		energy_capacity += 200
 		alloys += 150.0
-	data_res = 0
+	data_res = maxi(0, start_data)
 	core_fragments = 0
 	alloy_income_per_sec = 0.0
+	_data_accum = 0.0
 	_emit_now()
 
 
@@ -83,13 +86,45 @@ func add_salvage_resources(add_alloys: int, add_data: int) -> void:
 	_emit_now()
 
 
+func can_afford_data(amount: int) -> bool:
+	return data_res >= maxi(0, amount)
+
+
+func spend_data(amount: int) -> bool:
+	var cost: int = maxi(0, amount)
+	if data_res < cost:
+		return false
+	data_res -= cost
+	_emit_now()
+	return true
+
+
+func add_data(amount: int) -> void:
+	if amount > 0:
+		data_res += amount
+		_emit_now()
+
+
+func set_data_income(rate: float) -> void:
+	data_income_per_sec = maxf(0.0, rate)
+
+
 func _process(delta: float) -> void:
+	var dirty: bool = false
 	if alloy_income_per_sec > 0.0:
 		var mult: float = 0.5 if is_low_power() else 1.0
 		alloys += alloy_income_per_sec * mult * delta
-		var cur_i: int = int(alloys)
-		if cur_i != _last_emitted_alloys:
-			_emit_now()
+		if int(alloys) != _last_emitted_alloys:
+			dirty = true
+	if data_income_per_sec > 0.0:
+		_data_accum += data_income_per_sec * delta
+		if _data_accum >= 1.0:
+			var whole: int = floori(_data_accum)
+			_data_accum -= float(whole)
+			data_res += whole
+			dirty = true
+	if dirty:
+		_emit_now()
 
 
 func _emit_now() -> void:

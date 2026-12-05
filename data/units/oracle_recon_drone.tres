@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RTSUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_unit_data.gd" id="1_unit"]
+
+[resource]
+script = ExtResource("1_unit")
+unit_id = "oracle_recon_drone"
+display_name = "ORACLE Quantum Recon Drone"
+display_name_ar = "درون استطلاع ORACLE"
+faction_id = "oracle"
+unit_class = "recon"
+move_speed = 240.0
+acceleration = 1220.0
+collision_radius = 14.0
+selection_radius = 22.0
+max_sync = 85.0
+standby_duration = 5.0
+alloy_cost = 65
+energy_upkeep = 4
+primary_color = Color(0.701961, 0.533333, 1, 1)
+trim_color = Color(0.219608, 0.741176, 0.972549, 1)

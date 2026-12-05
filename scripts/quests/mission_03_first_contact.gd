@@ -122,11 +122,11 @@ func _spawn_mission_entities() -> void:
 	relay_beta.connect("relay_activated", _on_relay_activated)
 	buildings_layer.add_child(relay_beta)
 
-	# حراس ORACLE (أصول ARES لإعادة الاستخدام مع لون ORACLE في المظهر)
+	# حراس ORACLE الأصليون من كتالوج ORACLE
 	var guard_specs: Array[Dictionary] = [
-		{"cell": alpha_cell + Vector2i(1, 1), "res": UNIT_ARES_RES, "sprite": SPRITE_ARES_BOT, "scale": 0.135, "off_y": - 22.0, "name": "ORACLE_Guard_01"},
-		{"cell": beta_cell + Vector2i(-1, 1), "res": UNIT_ARES_RES, "sprite": SPRITE_ARES_MECH, "scale": 0.165, "off_y": - 24.0, "name": "ORACLE_Mech_02"},
-		{"cell": jammer_cell + Vector2i(-1, 1), "res": UNIT_TANK_RES, "sprite": SPRITE_ARES_TANK, "scale": 0.175, "off_y": - 12.0, "name": "ORACLE_Tank_03"},
+		{"cell": alpha_cell + Vector2i(1, 1), "res": UNIT_ORACLE_TROOPER_RES, "sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Guard_01"},
+		{"cell": beta_cell + Vector2i(-1, 1), "res": UNIT_ORACLE_CHAMPION_RES, "sprite": SPRITE_ORACLE_CHAMPION, "scale": 0.145, "off_y": - 24.0, "name": "ORACLE_Seer_02"},
+		{"cell": jammer_cell + Vector2i(-1, 1), "res": UNIT_ORACLE_VEHICLE_RES, "sprite": SPRITE_ORACLE_VEHICLE, "scale": 0.17, "off_y": - 12.0, "name": "ORACLE_Carrier_03"},
 	]
 	for gs: Dictionary in guard_specs:
 		var g: CharacterBody2D = _spawn_combat_unit(
@@ -137,7 +137,7 @@ func _spawn_mission_entities() -> void:
 			str(gs["name"]),
 			float(gs["scale"]),
 			float(gs["off_y"]),
-			false
+			true
 		)
 		g.set("visual_faction_id", "oracle")
 		g.set("permanent_neutralize_on_zero", true)

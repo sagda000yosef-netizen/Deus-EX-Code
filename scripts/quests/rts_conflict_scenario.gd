@@ -32,6 +32,8 @@ const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
 const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
 const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
+const COMMANDER_AI_SCRIPT := preload("res://scripts/ai/rts_commander_ai.gd")
+const CYBER_WARFARE_SCRIPT := preload("res://scripts/managers/rts_cyber_warfare.gd")
 
 @export var default_scenario_id: String = "prophecy_vs_forest"
 @export var default_arena_index: int = 0
@@ -57,6 +59,8 @@ var pause_menu: CanvasLayer = null
 var squad_bar: PanelContainer = null
 var radar_widget: Control = null
 var mission_debrief: Node = null
+var commander_ai: Node = null
+var cyber_warfare: Node2D = null
 
 var _player_hq: Node2D = null
 var _rival_hq: Node2D = null
@@ -271,6 +275,16 @@ func _setup_core_systems() -> void:
 	faction_protocol = PROTOCOL_SCRIPT.new() as Node2D
 	faction_protocol.name = "RTSFactionProtocol"
 	add_child(faction_protocol)
+
+	commander_ai = COMMANDER_AI_SCRIPT.new()
+	commander_ai.name = "RTSCommanderAI"
+	commander_ai.connect("tactical_alert", _on_mechanic_alert)
+	add_child(commander_ai)
+
+	cyber_warfare = CYBER_WARFARE_SCRIPT.new() as Node2D
+	cyber_warfare.name = "RTSCyberWarfare"
+	cyber_warfare.connect("status_message", _on_mechanic_alert)
+	add_child(cyber_warfare)
 
 
 func _exit_tree() -> void:
@@ -549,6 +563,9 @@ func _build_victory_panel() -> void:
 	hub_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
 	h.add_child(hub_btn)
 
+	if cyber_warfare != null:
+		cyber_warfare.call("mount_ui", _hud_root, -118.0)
+
 
 func _populate_faction_options() -> void:
 	if _player_opt == null or _rival_opt == null:
@@ -660,10 +677,21 @@ func _rebuild_match() -> void:
 	if reactive_bg != null:
 		reactive_bg.apply_background_by_id(str(arena_dict.get("bg_id", "cyber_oracle_sanctum")))
 
-	economy.setup_initial(80, 320)
+	economy.setup_initial(80, 320, true, 50)
+	economy.call("set_data_income", 1.5)
 	arena_mechanics.setup(iso_map, units_layer, economy, arena_id, p_col, r_col)
 	if faction_protocol != null:
 		faction_protocol.call("configure", player_faction_id, units_layer, buildings_layer, null, rts_camera)
+	if cyber_warfare != null:
+		cyber_warfare.call("configure", {
+			"player_faction": "deus",
+			"economy": economy,
+			"iso_map": iso_map,
+			"units_layer": units_layer,
+			"buildings_layer": buildings_layer,
+			"fog_of_war": null,
+			"camera": rts_camera,
+		})
 
 	var bounds: Rect2 = iso_map.get_map_world_bounds()
 	var p_hq_cell: Vector2i = anchors["player_hq"] as Vector2i
@@ -734,6 +762,29 @@ func _rebuild_match() -> void:
 		radar_widget.set("rts_camera", rts_camera)
 	if mission_debrief != null:
 		mission_debrief.call("configure", "conflict_" + active_scenario_id, units_layer, 300.0)
+	if commander_ai != null:
+		var obj_pts: Array[Vector2] = []
+		for nd_obj: Dictionary in _objective_nodes:
+			var wp_obj: Variant = nd_obj.get("world")
+			if wp_obj is Vector2:
+				obj_pts.append(wp_obj as Vector2)
+		commander_ai.call("configure", {
+			"faction_id": "ares",
+			"doctrine_id": rival_faction_id,
+			"iso_map": iso_map,
+			"units_layer": units_layer,
+			"buildings_layer": buildings_layer,
+			"hq_node": _rival_hq,
+			"enemy_hq_node": _player_hq,
+			"spawn_cells": r_spawns,
+			"objective_positions": obj_pts,
+			"roster": r_roster,
+			"max_active_units": 6,
+			"starting_alloys": 120.0,
+			"alloy_income_per_sec": 9.0,
+			"spawn_callable": func(spec_d: Dictionary, scell: Vector2i, uname: String) -> CharacterBody2D:
+				return _spawn_faction_unit(rival_faction_id, "ares", spec_d, scell, uname),
+		})
 	_is_rebuilding = false
 
 
@@ -831,11 +882,12 @@ func _process(delta: float) -> void:
 		_alloy_tick_timer = 1.0
 		economy.add_salvage_resources(6, 0)
 
-	# موجات الخصم وبروتوكوله التكتيكي حسب عقيدة الفصيل المنافس والصعوبة
-	_rival_wave_timer -= delta
-	if _rival_wave_timer <= 0.0:
-		_rival_wave_timer = 20.0 * DIFFICULTY.get_ai_protocol_cooldown_mult()
-		_spawn_rival_wave()
+	# موجات الخصم يديرها RTSCommanderAI عند تفعيله؛ وإلا الموعد التنازلي الاحتياطي
+	if commander_ai == null:
+		_rival_wave_timer -= delta
+		if _rival_wave_timer <= 0.0:
+			_rival_wave_timer = 20.0 * DIFFICULTY.get_ai_protocol_cooldown_mult()
+			_spawn_rival_wave()
 
 	_rival_protocol_timer -= delta
 	if _rival_protocol_timer <= 0.0:
