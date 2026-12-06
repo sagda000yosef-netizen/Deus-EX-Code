@@ -29,7 +29,7 @@ func _fail(msg: String) -> void:
 func _run_all() -> void:
 	await process_frame
 
-	if not await _test_difficulty_tiers():
+	if not _test_difficulty_tiers():
 		return
 	if not await _test_attack_move_and_smart_ai():
 		return

@@ -27,3 +27,6 @@ health_bar.*
 # Python bytecode from asset/dev tools
 __pycache__/
 *.pyc
+
+# Release exports
+/build/

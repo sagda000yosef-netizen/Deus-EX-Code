@@ -1,5 +1,23 @@
 # سجل التغييرات — DEUS EX CODE
 
+## [1.0.0-rc1] — اكتمال المراحل 0 إلى 5 (الجاهزية للإطلاق)
+
+### المضاف والمحدّث
+- **المرحلة 5 — الأداء والتصدير والإطلاق**:
+  - إعداد [export_presets.cfg](export_presets.cfg) لتصدير نسخة Windows Desktop (`x86_64`) مع استبعاد `assets/originals/` (~111 MB) و`tests/` و`tools/` و`docs/` و`addons/` لتقليص الحزمة النهائية.
+  - إضافة [tools/build_release_windows.ps1](tools/build_release_windows.ps1) لأتمتة بناء نسخة الإطلاق.
+  - إضافة [tests/phase5_perf_and_e2e_test.gd](tests/phase5_perf_and_e2e_test.gd) لاختبار إجهاد معركة حية من **44 وحدة** (ORACLE ضد PROMETHEUS) ومسار اللاعب الكامل من حفظ نظيف.
+- **المرحلة 4 — Commander RPG، الدبلوماسية، النهايات الـ 5، وحملة الـ 14 مرحلة**:
+  - نظام تطوير القائد بـ 4 مسارات دائمة ([rts_commander_rpg.gd](scripts/core/rts_commander_rpg.gd) و[rts_commander_rpg_panel.gd](ui/hud/rts_commander_rpg_panel.gd)).
+  - القرارات السياسية/الأخلاقية وعلاقات الفصائل والنهايات الخمس ([rts_campaign_decisions.gd](scripts/core/rts_campaign_decisions.gd) و[rts_campaign_decision_dialog.gd](ui/hud/rts_campaign_decision_dialog.gd)).
+  - إكمال المهام 8–14 عبر [rts_campaign_mission.gd](scripts/quests/rts_campaign_mission.gd) وتطوير خيارات **Skirmish** في [conflict_scenarios_hub.gd](scripts/quests/conflict_scenarios_hub.gd).
+  - التزام الواجهة المفتوحة غير الحاجبة للساحة (`Collapsible HUD & Minimap`) في كل المراحل عبر [AGENTS.md](AGENTS.md).
+- **المرحلة 3 — استكمال الفصائل الخمسة والذكاء الاستراتيجي والحرب الإلكترونية**:
+  - اكتمال أصول **ORACLE (20/20)** و**PROMETHEUS (20/20)** بما يشمل المباني الـ 16 والوحدات/الدرونات/الإسعاف وصور `_back.png` وربطها بالمقدمة وساحات الصراع.
+  - قائد الذكاء الاصطناعي العقائدي [rts_commander_ai.gd](scripts/ai/rts_commander_ai.gd) وقدرات الحرب الإلكترونية [rts_cyber_warfare.gd](scripts/managers/rts_cyber_warfare.gd) (`EMP` / `Deep Scan` / `Neural Override`).
+
+---
+
 ## [غير مُصدَر] — المقدمة السينمائية
 
 ### أضيف

@@ -1,6 +1,7 @@
 class_name RTSEconomyManager
 extends Node
 
+# cspell:disable
 ## مدير اقتصاد الموارد للنسخة الأولى (ENERGY + ALLOYS) مع دعم التوسع لـ DATA و CORE FRAGMENTS.
 
 signal resources_changed(energy_used: int, energy_capacity: int, alloys: int, data_res: int, core_fragments: int)
@@ -78,11 +79,11 @@ func get_alloys_int() -> int:
 	return int(alloys)
 
 
-func add_salvage_resources(add_alloys: int, add_data: int) -> void:
-	if add_alloys > 0:
-		alloys += float(add_alloys)
-	if add_data > 0:
-		data_res += add_data
+func add_salvage_resources(alloy_amount: int, data_amount: int) -> void:
+	if alloy_amount > 0:
+		alloys += float(alloy_amount)
+	if data_amount > 0:
+		data_res += data_amount
 	_emit_now()
 
 
