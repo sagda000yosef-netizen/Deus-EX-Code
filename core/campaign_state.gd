@@ -14,9 +14,14 @@ extends Node
 signal mission_completed_global(stage_id: String, stage_index: int)
 signal progress_changed()
 signal save_failed(reason: String)
+signal commander_rpg_changed()
+signal diplomacy_changed()
+signal ending_unlocked(ending_id: String)
 
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const LOCAL_SAVE_SCRIPT := preload("res://core/local_save_manager.gd")
+const COMMANDER_RPG := preload("res://scripts/core/rts_commander_rpg.gd")
+const CAMPAIGN_DECISIONS := preload("res://scripts/core/rts_campaign_decisions.gd")
 const SAVE_KEY: String = "campaign_state"
 
 ## مراحل مكتملة: {"mission_01_system_reboot": true, ...}
@@ -33,6 +38,17 @@ var unlocked_factions: Dictionary = {
 }
 ## آخر مرحلة تم لعبها (لاستئناف اللعب).
 var last_played_stage_id: String = ""
+
+## تطوير القائد RPG (Phase 4)
+var commander_xp: int = 0
+var commander_points: int = 0
+var commander_tracks: Dictionary = COMMANDER_RPG.default_tracks()
+
+## الدبلوماسية والقرارات الأخلاقية والنهايات (Phase 4)
+var faction_standing: Dictionary = {"ares": 0, "gaia": 0, "oracle": 0, "prometheus": 0}
+var moral_choices: Dictionary = {}
+var unlocked_endings: Dictionary = {}
+var skirmish_wins: int = 0
 
 var _loaded: bool = false
 
@@ -68,6 +84,21 @@ func load_progress() -> void:
 			unlocked_factions[str(k)] = bool((c_fac as Dictionary)[k])
 	unlocked_factions["deus"] = true
 	last_played_stage_id = str(saved.get("last_played_stage_id", ""))
+	commander_xp = maxi(0, int(saved.get("commander_xp", 0)))
+	commander_points = maxi(0, int(saved.get("commander_points", 0)))
+	commander_tracks = COMMANDER_RPG.sanitize_tracks(saved.get("commander_tracks", {}))
+
+	var s_stand: Variant = saved.get("faction_standing", {})
+	faction_standing = {"ares": 0, "gaia": 0, "oracle": 0, "prometheus": 0}
+	if s_stand is Dictionary:
+		for f_k: String in CAMPAIGN_DECISIONS.RIVAL_FACTIONS:
+			faction_standing[f_k] = clampi(int((s_stand as Dictionary).get(f_k, 0)), -100, 100)
+
+	var s_choices: Variant = saved.get("moral_choices", {})
+	moral_choices = (s_choices as Dictionary).duplicate(true) if s_choices is Dictionary else {}
+	var s_ends: Variant = saved.get("unlocked_endings", {})
+	unlocked_endings = (s_ends as Dictionary).duplicate(true) if s_ends is Dictionary else {}
+	skirmish_wins = maxi(0, int(saved.get("skirmish_wins", 0)))
 
 
 func save_progress() -> bool:
@@ -79,6 +110,13 @@ func save_progress() -> bool:
 		"stage_best_times": stage_best_times.duplicate(true),
 		"unlocked_factions": unlocked_factions.duplicate(true),
 		"last_played_stage_id": last_played_stage_id,
+		"commander_xp": commander_xp,
+		"commander_points": commander_points,
+		"commander_tracks": commander_tracks.duplicate(true),
+		"faction_standing": faction_standing.duplicate(true),
+		"moral_choices": moral_choices.duplicate(true),
+		"unlocked_endings": unlocked_endings.duplicate(true),
+		"skirmish_wins": skirmish_wins,
 	}
 	var ok: bool = bool(LOCAL_SAVE_SCRIPT.save_game_data(data))
 	if not ok:
@@ -160,12 +198,15 @@ func complete_stage(stage_id: String) -> bool:
 	completed_stages[stage_id] = true
 	last_played_stage_id = stage_id
 	_apply_unlocks_for(stage_id)
+	commander_points += 1
+	award_commander_xp(100, false)
 	# تتبّع الإنجازات (إن كان Autoload Achievements متاحًا)
 	var ach: Node = get_node_or_null("/root/Achievements")
 	if ach != null and ach.has_method("track_stage_completed"):
 		ach.call("track_stage_completed", stage_id)
 	save_progress()
 	mission_completed_global.emit(stage_id, _index_of(stage_id))
+	commander_rpg_changed.emit()
 	progress_changed.emit()
 	return true
 
@@ -199,7 +240,16 @@ func reset_progress() -> void:
 		"prometheus": false,
 	}
 	last_played_stage_id = ""
+	commander_xp = 0
+	commander_points = 0
+	commander_tracks = COMMANDER_RPG.default_tracks()
+	faction_standing = {"ares": 0, "gaia": 0, "oracle": 0, "prometheus": 0}
+	moral_choices.clear()
+	unlocked_endings.clear()
+	skirmish_wins = 0
 	save_progress()
+	commander_rpg_changed.emit()
+	diplomacy_changed.emit()
 	progress_changed.emit()
 
 
@@ -267,3 +317,112 @@ func _index_of(stage_id: String) -> int:
 		if str((s as Dictionary).get("id", "")) == stage_id:
 			return i
 	return -1
+
+
+# === تطوير القائد RPG (Phase 4) ===
+
+func get_commander_level() -> int:
+	load_progress()
+	return 1 + int(commander_xp / COMMANDER_RPG.XP_PER_LEVEL)
+
+
+func award_commander_xp(amount: int, do_save: bool = true) -> int:
+	load_progress()
+	if amount <= 0:
+		return commander_xp
+	var mods: Dictionary = get_commander_modifiers()
+	var gained: int = maxi(1, int(round(float(amount) * float(mods.get("xp_mult", 1.0)))))
+	var old_lvl: int = 1 + int(commander_xp / COMMANDER_RPG.XP_PER_LEVEL)
+	commander_xp += gained
+	var new_lvl: int = 1 + int(commander_xp / COMMANDER_RPG.XP_PER_LEVEL)
+	if new_lvl > old_lvl:
+		commander_points += (new_lvl - old_lvl)
+	if do_save:
+		save_progress()
+		commander_rpg_changed.emit()
+		progress_changed.emit()
+	return gained
+
+
+func upgrade_commander_track(track_id: String) -> bool:
+	load_progress()
+	if not commander_tracks.has(track_id) or commander_points <= 0:
+		return false
+	var cur_lvl: int = int(commander_tracks.get(track_id, 0))
+	if cur_lvl >= COMMANDER_RPG.MAX_LEVEL:
+		return false
+	commander_points -= 1
+	commander_tracks[track_id] = cur_lvl + 1
+	save_progress()
+	commander_rpg_changed.emit()
+	progress_changed.emit()
+	return true
+
+
+func get_commander_modifiers() -> Dictionary:
+	load_progress()
+	return COMMANDER_RPG.compute_modifiers(commander_tracks)
+
+
+# === الدبلوماسية والقرارات الأخلاقية والنهايات الـ 5 (Phase 4) ===
+
+func get_faction_standing(faction_id: String) -> int:
+	load_progress()
+	return clampi(int(faction_standing.get(faction_id.to_lower(), 0)), -100, 100)
+
+
+func shift_faction_standing(faction_id: String, delta: int, do_save: bool = true) -> int:
+	load_progress()
+	var key: String = faction_id.to_lower()
+	if not faction_standing.has(key):
+		return 0
+	var next_val: int = clampi(int(faction_standing.get(key, 0)) + delta, -100, 100)
+	faction_standing[key] = next_val
+	if do_save:
+		save_progress()
+		diplomacy_changed.emit()
+		progress_changed.emit()
+	return next_val
+
+
+func record_moral_choice(decision_id: String, option_id: String) -> Dictionary:
+	load_progress()
+	var opt: Dictionary = CAMPAIGN_DECISIONS.find_option(decision_id, option_id)
+	if opt.is_empty():
+		return {}
+	moral_choices[decision_id] = option_id
+	var mods: Dictionary = get_commander_modifiers()
+	var dip_bonus: int = int(mods.get("diplomacy_bonus", 0))
+	var deltas: Dictionary = opt.get("standing_deltas", {}) as Dictionary
+	for fk: Variant in deltas.keys():
+		var d: int = int(deltas[fk])
+		if d > 0 and dip_bonus > 0:
+			d += dip_bonus
+		shift_faction_standing(str(fk), d, false)
+	award_commander_xp(50, false)
+	save_progress()
+	diplomacy_changed.emit()
+	commander_rpg_changed.emit()
+	progress_changed.emit()
+	return opt
+
+
+func evaluate_campaign_ending(record_unlock: bool = false) -> Dictionary:
+	load_progress()
+	var ending: Dictionary = CAMPAIGN_DECISIONS.evaluate_ending(faction_standing, moral_choices)
+	var eid: String = str(ending.get("id", "the_perfect_order"))
+	if record_unlock and not bool(unlocked_endings.get(eid, false)):
+		unlocked_endings[eid] = true
+		save_progress()
+		ending_unlocked.emit(eid)
+		progress_changed.emit()
+	return ending
+
+
+func record_skirmish_win(_player_faction: String, _rival_faction: String) -> void:
+	load_progress()
+	skirmish_wins += 1
+	award_commander_xp(50, false)
+	save_progress()
+	commander_rpg_changed.emit()
+	progress_changed.emit()

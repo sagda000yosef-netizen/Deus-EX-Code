@@ -173,7 +173,16 @@ func _test_mission01_hud_pause_radar_debrief() -> bool:
 		_fail("close_pause() did not resume SceneTree")
 		return false
 
-	# 2. اختبار شريط الفرقة المحددة + زر Attack-Move [A]
+	# 2. اختبار شريط الفرقة المحددة (يبدأ مطويًا + يفتح بالزر + زر Attack-Move [A])
+	var sq_toggle: Button = m1.find_child("SquadToggleButton", true, false) as Button
+	var sq_details: Control = m1.find_child("SquadDetailsBox", true, false) as Control
+	if sq_toggle == null or sq_details == null or sq_details.visible:
+		_fail("SquadDetailsBox must start collapsed behind SquadToggleButton")
+		return false
+	sq_toggle.emit_signal("pressed")
+	if not sq_details.visible:
+		_fail("SquadToggleButton did not expand SquadDetailsBox")
+		return false
 	var atk_btn: Button = m1.find_child("AttackMoveButton", true, false) as Button
 	if atk_btn == null:
 		_fail("AttackMoveButton missing in SquadCommandBar")
@@ -185,15 +194,19 @@ func _test_mission01_hud_pause_radar_debrief() -> bool:
 		return false
 	sel_mgr.call("set_attack_move_mode", false)
 
-	# 3. اختبار إخفاء/إظهار الرادار عبر الزر
+	# 3. اختبار الخريطة المصغرة (تبدأ مطوية ثم تفتح وتغلق بالزر)
 	var radar_panel: Control = m1.find_child("TacticalMinimapPanel", true, false) as Control
 	var radar_toggle: Button = m1.find_child("ToggleRadarButton", true, false) as Button
-	if radar_panel == null or radar_toggle == null or not radar_panel.visible:
-		_fail("TacticalMinimapPanel or ToggleRadarButton missing/hidden")
+	if radar_panel == null or radar_toggle == null or radar_panel.visible:
+		_fail("TacticalMinimapPanel must start collapsed behind ToggleRadarButton")
+		return false
+	radar_toggle.emit_signal("pressed")
+	if not radar_panel.visible:
+		_fail("ToggleRadarButton did not expand TacticalMinimapPanel")
 		return false
 	radar_toggle.emit_signal("pressed")
 	if radar_panel.visible:
-		_fail("ToggleRadarButton did not collapse TacticalMinimapPanel")
+		_fail("ToggleRadarButton did not collapse TacticalMinimapPanel again")
 		return false
 
 	# 4. اختبار مقوّم الأداء بعد المهمة (3 نجوم للسرعة والصمود)
@@ -229,6 +242,15 @@ func _test_cross_stage_systems() -> bool:
 		for required_name: String in ["RTSPauseMenu", "RTSRadarSystem", "RTSSquadCommandBar", "RTSMissionDebrief"]:
 			if inst.find_child(required_name, true, false) == null:
 				_fail("%s missing in stage %s" % [required_name, sp])
+				return false
+		var mm: Control = inst.find_child("TacticalMinimapPanel", true, false) as Control
+		if mm != null and mm.visible:
+			_fail("TacticalMinimapPanel must start collapsed in %s" % sp)
+			return false
+		for coll_name: String in ["ObjectivesPanel", "CyberWarfareBar", "MissionCommandDrawer", "GaiaProductionDock", "ArenaInfoBar", "BottomCommandBar", "ScenarioControlsDrawer", "SquadDetailsBox"]:
+			var cn: Control = inst.find_child(coll_name, true, false) as Control
+			if cn != null and cn.visible:
+				_fail("%s must start collapsed in %s" % [coll_name, sp])
 				return false
 		if sp.ends_with("scenario_01_prophecy_forest.tscn"):
 			var buffed: int = int(inst.call("_trigger_rival_faction_protocol"))

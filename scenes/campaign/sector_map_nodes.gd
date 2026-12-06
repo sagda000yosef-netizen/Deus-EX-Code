@@ -84,13 +84,29 @@ func _gui_input(event: InputEvent) -> void:
 					accept_event()
 
 
+func _node_radius() -> float:
+	return 24.0 if FLOW.STAGES.size() > 8 else NODE_RADIUS
+
+
 func _get_node_norm(index: int) -> Vector2:
 	if index >= 0 and index < NODE_POSITIONS.size():
 		return NODE_POSITIONS[index]
 	var total: int = maxi(FLOW.STAGES.size(), 1)
-	var nx: float = lerpf(0.08, 0.92, float(index) / float(maxi(total - 1, 1)))
-	var ny: float = 0.68 if (index % 2 == 0) else 0.32
-	return Vector2(nx, ny)
+	if total <= 8:
+		var nx: float = lerpf(0.08, 0.92, float(index) / float(maxi(total - 1, 1)))
+		var ny: float = 0.68 if (index % 2 == 0) else 0.32
+		return Vector2(nx, ny)
+	var per_row: int = ceili(float(total) * 0.5)
+	var row: int = int(index / per_row)
+	var col_in_row: int = index % per_row
+	var denom: int = maxi(per_row - 1, 1)
+	var t_x: float = float(col_in_row) / float(denom)
+	if row % 2 == 1:
+		t_x = 1.0 - t_x
+	var nx2: float = lerpf(0.08, 0.92, t_x)
+	var base_y: float = 0.25 if row == 0 else 0.72
+	var jitter: float = -0.05 if (col_in_row % 2 == 0) else 0.05
+	return Vector2(nx2, base_y + jitter)
 
 
 func _get_node_pos(index: int, bounds: Rect2) -> Vector2:
@@ -100,9 +116,10 @@ func _get_node_pos(index: int, bounds: Rect2) -> Vector2:
 
 func _node_at(pos: Vector2) -> int:
 	var bounds: Rect2 = Rect2(Vector2.ZERO, size)
+	var r: float = _node_radius()
 	for i: int in range(FLOW.STAGES.size()):
 		var p: Vector2 = _get_node_pos(i, bounds)
-		if pos.distance_to(p) <= NODE_RADIUS + 10.0:
+		if pos.distance_to(p) <= r + 10.0:
 			return i
 	return -1
 
@@ -129,6 +146,8 @@ func _draw() -> void:
 			draw_line(a.lerp(b, t0), a.lerp(b, t1), line_col, thickness, true)
 
 	# العقد
+	var nr: float = _node_radius()
+	var is_compact: bool = FLOW.STAGES.size() > 8
 	for i: int in range(FLOW.STAGES.size()):
 		var stage: Dictionary = FLOW.STAGES[i] as Dictionary
 		var sid: String = str(stage.get("id", ""))
@@ -142,10 +161,10 @@ func _draw() -> void:
 		# هالة النبض للمفتوحة غير المكتملة
 		if st_str == "unlocked":
 			var pulse: float = 0.5 + 0.5 * sin(_phase * 2.0 + float(i) * 1.1)
-			var halo_r: float = NODE_RADIUS + 8.0 + pulse * 7.0
+			var halo_r: float = nr + 7.0 + pulse * 6.0
 			draw_circle(p, halo_r, Color(accent.r, accent.g, accent.b, 0.18 + pulse * 0.14))
 		elif completed:
-			draw_circle(p, NODE_RADIUS + 5.0, Color(ACCENT_OK.r, ACCENT_OK.g, ACCENT_OK.b, 0.14))
+			draw_circle(p, nr + 4.0, Color(ACCENT_OK.r, ACCENT_OK.g, ACCENT_OK.b, 0.14))
 
 		# جسم العقدة
 		var fill: Color
@@ -155,28 +174,31 @@ func _draw() -> void:
 			fill = Color(0.04, 0.10, 0.18, 0.95)
 		else:
 			fill = Color(0.05, 0.07, 0.11, 0.85)
-		draw_circle(p, NODE_RADIUS, fill)
-		draw_arc(p, NODE_RADIUS, 0.0, TAU, 40,
+		draw_circle(p, nr, fill)
+		draw_arc(p, nr, 0.0, TAU, 40,
 			ACCENT_OK if completed else (accent if unlocked else Color(0.35, 0.4, 0.48, 0.7)),
 			3.0 if (unlocked or completed) else 1.6, true)
 		if hovered and unlocked:
-			draw_arc(p, NODE_RADIUS + 3.5, 0.0, TAU, 40, Color.WHITE, 1.6, true)
+			draw_arc(p, nr + 3.5, 0.0, TAU, 40, Color.WHITE, 1.6, true)
 
 		# الرقم داخل العقدة أو علامة الإكمال
 		var fnt: Font = DeusUiKit.arabic_font()
 		if fnt == null:
 			fnt = ThemeDB.fallback_font
+		var num_sz: int = 18 if is_compact else 22
 		if completed:
-			draw_string(fnt, p + Vector2(-16.0, 8.0), "✔", HORIZONTAL_ALIGNMENT_CENTER, 34.0, 22, ACCENT_OK)
+			draw_string(fnt, p + Vector2(-14.0, 7.0), "✔", HORIZONTAL_ALIGNMENT_CENTER, 30.0, num_sz, ACCENT_OK)
 		elif unlocked:
-			draw_string(fnt, p + Vector2(-14.0, 10.0), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 30.0, 22, TEXT)
+			draw_string(fnt, p + Vector2(-14.0, 8.0), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 30.0, num_sz, TEXT)
 		else:
-			draw_string(fnt, p + Vector2(-14.0, 10.0), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 30.0, 16, Color(0.5, 0.55, 0.62, 0.8))
+			draw_string(fnt, p + Vector2(-14.0, 8.0), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 30.0, 14 if is_compact else 16, Color(0.5, 0.55, 0.62, 0.8))
 
-		# العنوان أسفل/أعلى العقدة
+		# العنوان أسفل العقدة
 		var title: String = FLOW.get_stage_title(stage)
-		var title_pos: Vector2 = p + Vector2(-110.0, NODE_RADIUS + 22.0 if _get_node_norm(i).y < 0.5 else NODE_RADIUS + 22.0)
+		var lbl_w: float = 160.0 if is_compact else 220.0
+		var lbl_sz: int = 11 if is_compact else 13
+		var title_pos: Vector2 = p + Vector2(-lbl_w * 0.5, nr + 18.0)
 		var tcol: Color = TEXT if unlocked else Color(0.55, 0.6, 0.68, 0.8)
 		if fnt != null:
-			draw_string_outline(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, 220.0, 13, 3, Color(0.0, 0.0, 0.0, 0.6))
-			draw_string(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, 220.0, 13, tcol)
+			draw_string_outline(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, lbl_w, lbl_sz, 3, Color(0.0, 0.0, 0.0, 0.6))
+			draw_string(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, lbl_w, lbl_sz, tcol)

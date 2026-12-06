@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_11_lost_origin"
+chapter_title_ar = "الفصل الثالث: THE FINAL EQUATION"
+mission_title_ar = "المهمة 11: الأصل المفقود"
+briefing_ar = "تتبّع أطلال التأسيس لما قبل 2189، حيّد الحرس المشترك، واجمع أجزاء الأصل الثلاثة."
+deus_hq_cell = Vector2i(3, 4)
+relay_alpha_cell = Vector2i(11, 8)
+relay_beta_cell = Vector2i(15, 11)
+jammer_cell = Vector2i(16, 13)
+stranded_squad_cell = Vector2i(17, 15)
+starting_energy = 160
+starting_alloys = 680

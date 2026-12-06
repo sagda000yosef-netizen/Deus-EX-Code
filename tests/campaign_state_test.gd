@@ -17,8 +17,8 @@ func _run_test() -> void:
 
 	cs.call("reset_progress")
 
-	if int(cs.call("get_stage_count")) != 7:
-		_fail("Campaign flow must expose 7 logical RTS stages (Chapter 1: 5 missions + Chapter 2: 2)")
+	if int(cs.call("get_stage_count")) != 14:
+		_fail("Campaign flow must expose 14 logical RTS stages (Ch1: 5 + Ch2: 5 + Ch3: 4)")
 		return
 
 	var disabled_ids: Array[String] = ["level_01_calibration", "level_02_neural_grid", "stage_04_deus_ex_arena"]
@@ -129,19 +129,37 @@ func _run_test() -> void:
 		_fail("Completing stage_03_economy_diplomacy must unlock mission_gaia_equilibrium")
 		return
 
-	# المرحلة 7 (التوازن الحيوي — GAIA) تكتمل
+	# المرحلة 7 (التوازن الحيوي — GAIA) تكتمل وتفتح الفصل الثاني (المهمة 8)
 	cs.call("complete_stage", "mission_gaia_equilibrium")
 	if not bool(cs.call("is_faction_unlocked", "gaia")) or not bool(cs.call("is_faction_unlocked", "prometheus")):
 		_fail("Completing mission_gaia_equilibrium must keep GAIA and PROMETHEUS unlocked")
 		return
+	if str(cs.call("get_stage_status", "mission_08_oracles_vision")) != "unlocked":
+		_fail("Completing mission_gaia_equilibrium must unlock mission_08_oracles_vision")
+		return
+
+	# إكمال المراحل 8..14 حتى النهاية
+	for mid_id: String in [
+		"mission_08_oracles_vision",
+		"mission_09_golden_city",
+		"mission_10_broken_alliance",
+		"mission_11_lost_origin",
+		"mission_12_prime_code",
+		"mission_13_gods_at_war",
+		"mission_14_last_decision",
+	]:
+		cs.call("complete_stage", mid_id)
 
 	# بعد اكتمال الكل: لا مرحلة مفتوحة غير مكتملة
 	var next_stage: Dictionary = cs.call("get_first_unlocked_incomplete_stage") as Dictionary
 	if not next_stage.is_empty():
 		_fail("All stages completed — no next stage should be returned")
 		return
-	if int(cs.call("get_completed_count")) != 7:
-		_fail("All 7 stages must be recorded as completed")
+	if int(cs.call("get_completed_count")) != 14:
+		_fail("All 14 stages must be recorded as completed")
+		return
+	if int(cs.get("commander_points")) < 14:
+		_fail("Completing 14 stages must grant at least 14 commander points")
 		return
 
 	# الحفظ/التحميل: نتحقق أن البيانات أصبحت على القرص

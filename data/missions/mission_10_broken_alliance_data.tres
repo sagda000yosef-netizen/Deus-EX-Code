@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_10_broken_alliance"
+chapter_title_ar = "الفصل الثاني: THE FIVE THRONES"
+mission_title_ar = "المهمة 10: تحالف مكسور"
+briefing_ar = "احتوِ التصعيد الحدودي بين ARES وORACLE، أسكت التشويش، واحكم في أزمة العروش الخمسة."
+deus_hq_cell = Vector2i(3, 4)
+relay_alpha_cell = Vector2i(10, 7)
+relay_beta_cell = Vector2i(15, 11)
+jammer_cell = Vector2i(16, 14)
+stranded_squad_cell = Vector2i(16, 16)
+starting_energy = 150
+starting_alloys = 640

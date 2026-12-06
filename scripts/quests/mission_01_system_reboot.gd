@@ -232,8 +232,10 @@ func _build_mission_hud() -> void:
 		false
 	)
 
-	# لوحة أهداف المهمة المدمجة القابلة للطي (أعلى اليسار)
+	# لوحة أهداف المهمة المدمجة القابلة للطي (أعلى اليسار — تبدأ مطوية لفتح الساحة)
 	_obj_panel = PanelContainer.new()
+	_obj_panel.name = "ObjectivesPanel"
+	_obj_panel.visible = false
 	_obj_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_obj_panel.offset_left = 8.0
 	_obj_panel.offset_top = 48.0
@@ -363,7 +365,7 @@ func _build_mission_hud() -> void:
 		"protocol_btn": top_hbox.get_node_or_null("FactionProtocolButton"),
 	})
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 48.0, true)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 48.0, false)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)

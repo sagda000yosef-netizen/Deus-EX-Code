@@ -211,6 +211,7 @@ func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, style: Styl
 	# لوحة الرادار المصغّر التفاعلية (أعلى اليمين — كليك يسار: تحريك الكاميرا | كليك يمين: تحريك الوحدات)
 	var radar_panel := PanelContainer.new()
 	radar_panel.name = "TacticalMinimapPanel"
+	radar_panel.visible = false
 	radar_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	radar_panel.offset_left = -180.0
 	radar_panel.offset_top = 48.0

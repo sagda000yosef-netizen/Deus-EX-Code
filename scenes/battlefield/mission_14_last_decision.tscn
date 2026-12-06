@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/rts_campaign_mission.gd" id="1_cm"]
+[ext_resource type="Resource" path="res://data/missions/mission_14_last_decision_data.tres" id="2_md"]
+
+[node name="Mission14LastDecision" type="Node2D"]
+script = ExtResource("1_cm")
+mission_id = "mission_14_last_decision"
+mission_data = ExtResource("2_md")

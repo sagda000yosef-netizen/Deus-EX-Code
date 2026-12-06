@@ -668,7 +668,7 @@ func _build_hud() -> void:
 	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
 	offscreen_indicators.call("set_auto_track_enemies", "ares", "موجة ARES", Color("#EF4444"), "⚔")
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, th, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "bottom_right", 48.0, true)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, th, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "bottom_right", 48.0, false)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)

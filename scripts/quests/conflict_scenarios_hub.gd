@@ -6,9 +6,16 @@ extends Node2D
 
 const REGISTRY := preload("res://scripts/core/rts_conflict_registry.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
+const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+const LANG := preload("res://scripts/core/rts_language.gd")
 
 var _player_opt: OptionButton = null
 var _rival_opt: OptionButton = null
+var _player_preview: TextureRect = null
+var _rival_preview: TextureRect = null
+var _diff_opt: OptionButton = null
+var _res_opt: OptionButton = null
+var _ai_opt: OptionButton = null
 var _pair_summary_lbl: Label = null
 var _phase: float = 0.0
 
@@ -69,13 +76,13 @@ func _build_ui() -> void:
 	panel_style.content_margin_top = 12.0
 	panel_style.content_margin_bottom = 12.0
 
-	# الشريط العلوي: العنوان + أداة تبديل الفصيلين من بين الـ 5
+	# الشريط العلوي: العنوان + أداة تبديل الفصيلين من بين الـ 5 + خيارات Skirmish
 	var header := PanelContainer.new()
 	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	header.offset_left = 20.0
 	header.offset_top = 14.0
 	header.offset_right = -20.0
-	header.offset_bottom = 134.0
+	header.offset_bottom = 172.0
 	header.add_theme_stylebox_override("panel", panel_style)
 	root.add_child(header)
 
@@ -111,6 +118,13 @@ func _build_ui() -> void:
 	DeusUiKit.style_label(lbl_p, 13, DeusUiKit.C_OK)
 	selector_row.add_child(lbl_p)
 
+	_player_preview = TextureRect.new()
+	_player_preview.name = "HubPlayerHQPreview"
+	_player_preview.custom_minimum_size = Vector2(36.0, 36.0)
+	_player_preview.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	_player_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	selector_row.add_child(_player_preview)
+
 	_player_opt = OptionButton.new()
 	_player_opt.name = "HubPlayerOption"
 	_player_opt.focus_mode = Control.FOCUS_NONE
@@ -129,6 +143,13 @@ func _build_ui() -> void:
 	lbl_r.text = "المنافس:"
 	DeusUiKit.style_label(lbl_r, 13, DeusUiKit.C_DANGER)
 	selector_row.add_child(lbl_r)
+
+	_rival_preview = TextureRect.new()
+	_rival_preview.name = "HubRivalHQPreview"
+	_rival_preview.custom_minimum_size = Vector2(36.0, 36.0)
+	_rival_preview.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	_rival_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	selector_row.add_child(_rival_preview)
 
 	_rival_opt = OptionButton.new()
 	_rival_opt.name = "HubRivalOption"
@@ -157,12 +178,67 @@ func _build_ui() -> void:
 	_player_opt.item_selected.connect(_on_player_selected)
 	_rival_opt.item_selected.connect(_on_rival_selected)
 
+	# صف خيارات Skirmish (الصعوبة + الموارد + نمط AI)
+	var skirm_row := HBoxContainer.new()
+	skirm_row.name = "SkirmishOptionsRow"
+	skirm_row.add_theme_constant_override("separation", 10)
+	hv.add_child(skirm_row)
+
+	var d_lbl := Label.new()
+	d_lbl.text = LANG.pick("Difficulty:", "الصعوبة:")
+	DeusUiKit.style_label(d_lbl, 12, DeusUiKit.C_ACCENT)
+	skirm_row.add_child(d_lbl)
+
+	_diff_opt = OptionButton.new()
+	_diff_opt.name = "SkirmishDifficultyOption"
+	_diff_opt.focus_mode = Control.FOCUS_NONE
+	_diff_opt.custom_minimum_size = Vector2(150.0, 28.0)
+	for ti: int in range(DIFFICULTY.TIERS.size()):
+		_diff_opt.add_item(DIFFICULTY.get_label(ti), ti)
+	_diff_opt.selected = REGISTRY.selected_difficulty
+	_diff_opt.item_selected.connect(_on_skirmish_option_changed)
+	skirm_row.add_child(_diff_opt)
+
+	var r_lbl := Label.new()
+	r_lbl.text = LANG.pick("Resources:", "الموارد:")
+	DeusUiKit.style_label(r_lbl, 12, DeusUiKit.C_ACCENT)
+	skirm_row.add_child(r_lbl)
+
+	_res_opt = OptionButton.new()
+	_res_opt.name = "SkirmishResourcesOption"
+	_res_opt.focus_mode = Control.FOCUS_NONE
+	_res_opt.custom_minimum_size = Vector2(150.0, 28.0)
+	for ri: int in range(REGISTRY.RESOURCE_PRESET_ORDER.size()):
+		var rk: String = REGISTRY.RESOURCE_PRESET_ORDER[ri]
+		var rp: Dictionary = REGISTRY.RESOURCE_PRESETS[rk] as Dictionary
+		_res_opt.add_item(LANG.pick(str(rp["label_en"]), str(rp["label_ar"])), ri)
+	_res_opt.selected = maxi(0, REGISTRY.RESOURCE_PRESET_ORDER.find(REGISTRY.selected_resource_preset))
+	_res_opt.item_selected.connect(_on_skirmish_option_changed)
+	skirm_row.add_child(_res_opt)
+
+	var a_lbl := Label.new()
+	a_lbl.text = LANG.pick("AI Profile:", "نمط الخصم:")
+	DeusUiKit.style_label(a_lbl, 12, DeusUiKit.C_ACCENT)
+	skirm_row.add_child(a_lbl)
+
+	_ai_opt = OptionButton.new()
+	_ai_opt.name = "SkirmishAIProfileOption"
+	_ai_opt.focus_mode = Control.FOCUS_NONE
+	_ai_opt.custom_minimum_size = Vector2(150.0, 28.0)
+	for ai_i: int in range(REGISTRY.AI_PROFILE_ORDER.size()):
+		var ak: String = REGISTRY.AI_PROFILE_ORDER[ai_i]
+		var ap: Dictionary = REGISTRY.AI_PROFILES[ak] as Dictionary
+		_ai_opt.add_item(LANG.pick(str(ap["label_en"]), str(ap["label_ar"])), ai_i)
+	_ai_opt.selected = maxi(0, REGISTRY.AI_PROFILE_ORDER.find(REGISTRY.selected_ai_profile))
+	_ai_opt.item_selected.connect(_on_skirmish_option_changed)
+	skirm_row.add_child(_ai_opt)
+
 	# بطاقات السيناريوهات الثلاثة
 	var cards_row := HBoxContainer.new()
 	cards_row.name = "ScenariosRow"
 	cards_row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cards_row.offset_left = 20.0
-	cards_row.offset_top = 148.0
+	cards_row.offset_top = 184.0
 	cards_row.offset_right = -20.0
 	cards_row.offset_bottom = -20.0
 	cards_row.add_theme_constant_override("separation", 16)
@@ -278,6 +354,14 @@ func _refresh_pair_ui() -> void:
 		_player_opt.selected = p_idx
 	if _rival_opt != null:
 		_rival_opt.selected = r_idx
+	if _player_preview != null:
+		var pf: Dictionary = REGISTRY.get_faction(REGISTRY.selected_player_faction)
+		var ps: String = str(pf.get("hq_sprite", ""))
+		_player_preview.texture = load(ps) as Texture2D if ResourceLoader.exists(ps) else null
+	if _rival_preview != null:
+		var rf: Dictionary = REGISTRY.get_faction(REGISTRY.selected_rival_faction)
+		var rs: String = str(rf.get("hq_sprite", ""))
+		_rival_preview.texture = load(rs) as Texture2D if ResourceLoader.exists(rs) else null
 	if _pair_summary_lbl != null:
 		_pair_summary_lbl.text = "المواجهة النشطة: %s ⚔️ %s" % [
 			REGISTRY.selected_player_faction.to_upper(),
@@ -309,6 +393,15 @@ func _on_swap_pressed() -> void:
 func _on_rotate_pressed() -> void:
 	REGISTRY.rotate_next_pair(REGISTRY.selected_player_faction, REGISTRY.selected_rival_faction)
 	_refresh_pair_ui()
+
+
+func _on_skirmish_option_changed(_idx: int) -> void:
+	var d_idx: int = _diff_opt.selected if _diff_opt != null else 1
+	var r_idx: int = _res_opt.selected if _res_opt != null else 0
+	var a_idx: int = _ai_opt.selected if _ai_opt != null else 0
+	var r_id: String = REGISTRY.RESOURCE_PRESET_ORDER[clampi(r_idx, 0, REGISTRY.RESOURCE_PRESET_ORDER.size() - 1)]
+	var a_id: String = REGISTRY.AI_PROFILE_ORDER[clampi(a_idx, 0, REGISTRY.AI_PROFILE_ORDER.size() - 1)]
+	REGISTRY.configure_skirmish_options(d_idx, r_id, a_id)
 
 
 func _launch_scenario(scenario_id: String, arena_idx: int, scene_path: String, use_defaults: bool) -> void:

@@ -15,6 +15,7 @@ const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const MAP_NODES_SCRIPT := preload("res://scenes/campaign/sector_map_nodes.gd")
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 const LANG := preload("res://scripts/core/rts_language.gd")
+const COMMANDER_RPG_PANEL_SCRIPT := preload("res://ui/hud/rts_commander_rpg_panel.gd")
 
 const ACCENT := Color("#00D4FF")
 const ACCENT_OK := Color("#00FFA3")
@@ -34,6 +35,8 @@ var _root_ctrl: Control = null
 var _hint_lbl: Label = null
 var _conflict_btn: Button = null
 var _gaia_btn: Button = null
+var _commander_btn: Button = null
+var _commander_panel: PanelContainer = null
 var _intro_btn: Button = null
 var _reset_btn: Button = null
 var _lang_btn: Button = null
@@ -241,6 +244,19 @@ func _build_ui() -> void:
 	_gaia_btn.pressed.connect(func() -> void: FLOW.open_gaia_mission(get_tree()))
 	footer_h.add_child(_gaia_btn)
 
+	_commander_btn = Button.new()
+	_commander_btn.name = "CommanderRPGButton"
+	_commander_btn.text = LANG.pick("🧬 Commander & Diplomacy", "🧬 القائد والدبلوماسية")
+	_commander_btn.focus_mode = Control.FOCUS_NONE
+	_commander_btn.custom_minimum_size = Vector2(195.0, 36.0)
+	DeusUiKit.style_button(_commander_btn, 12)
+	_commander_btn.pressed.connect(_on_commander_rpg_pressed)
+	footer_h.add_child(_commander_btn)
+
+	_commander_panel = COMMANDER_RPG_PANEL_SCRIPT.new() as PanelContainer
+	_commander_panel.name = "CommanderRPGPanel"
+	root.add_child(_commander_panel)
+
 	_intro_btn = Button.new()
 	_intro_btn.name = "ReplayIntroButton"
 	_intro_btn.text = LANG.pick("🎬 Intro", "🎬 المقدمة")
@@ -345,6 +361,8 @@ func _refresh() -> void:
 		_conflict_btn.text = LANG.pick("⚔️ Conflict Arenas (5 Factions)", "⚔️ ساحات الصراع (5 فصائل)")
 	if _gaia_btn != null:
 		_gaia_btn.text = LANG.pick("🌿 GAIA Mission", "🌿 مهمة GAIA")
+	if _commander_btn != null:
+		_commander_btn.text = LANG.pick("🧬 Commander & Diplomacy", "🧬 القائد والدبلوماسية")
 	if _intro_btn != null:
 		_intro_btn.text = LANG.pick("🎬 Intro", "🎬 المقدمة")
 	if _lang_btn != null:
@@ -447,6 +465,12 @@ func _launch_stage(stage_id: String) -> void:
 
 func _on_replay_intro_pressed() -> void:
 	FLOW.show_intro(get_tree())
+
+
+func _on_commander_rpg_pressed() -> void:
+	UI_AUDIO.play_ui(self, "ui_confirm", -4.0)
+	if _commander_panel != null and _commander_panel.has_method("open_panel"):
+		_commander_panel.call("open_panel")
 
 
 func _on_reset_pressed() -> void:

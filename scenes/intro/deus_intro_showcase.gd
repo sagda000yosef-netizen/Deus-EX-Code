@@ -43,17 +43,17 @@ static func rebuild_showcase(
 		"thrones_1":
 			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_EMBLEM, LANG.pick("DEUS • Order", "DEUS • هندسة الوجود"), Color("#00D4FF"), 40.0, tex_loader))
 			showcase_box.add_child(make_holo_card(DATA.ASSET_ARES_EMBLEM, LANG.pick("ARES • Force", "ARES • قوة الحركة"), Color("#FB923C"), 40.0, tex_loader))
-			showcase_box.add_child(make_holo_card("", LANG.pick("◈ ORACLE • Foresight", "◈ ORACLE • الاستبصار"), Color("#B388FF"), 0.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_ORACLE_CHAMP, LANG.pick("◈ ORACLE • Foresight", "◈ ORACLE • الاستبصار"), Color("#B388FF"), 52.0, tex_loader))
 		"thrones_2":
 			showcase_box.add_child(make_holo_card(DATA.ASSET_GAIA_EMBLEM, LANG.pick("GAIA • Nature", "GAIA • حكم الطبيعة"), Color("#00FFA3"), 40.0, tex_loader))
 			showcase_box.add_child(make_holo_card(DATA.ASSET_GAIA_CHAMP, LANG.pick("Bio-Guardians", "حراس التوازن"), Color("#FBBF24"), 52.0, tex_loader))
-			showcase_box.add_child(make_holo_card("", LANG.pick("🔥 PROMETHEUS • Light", "🔥 PROMETHEUS • نور الحدود"), Color("#FFD740"), 0.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_PROM_CHAMP, LANG.pick("🔥 PROMETHEUS • Light", "🔥 PROMETHEUS • نور الحدود"), Color("#FFD740"), 52.0, tex_loader))
 		"all_factions":
-			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_EMBLEM, "DEUS", Color("#00D4FF"), 30.0, tex_loader))
-			showcase_box.add_child(make_holo_card(DATA.ASSET_ARES_EMBLEM, "ARES", Color("#FB923C"), 30.0, tex_loader))
-			showcase_box.add_child(make_holo_card("", "◈ ORACLE", Color("#B388FF"), 0.0, tex_loader))
-			showcase_box.add_child(make_holo_card(DATA.ASSET_GAIA_EMBLEM, "GAIA", Color("#00FFA3"), 30.0, tex_loader))
-			showcase_box.add_child(make_holo_card("", "🔥 PROMETHEUS", Color("#FFD740"), 0.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_EMBLEM, "DEUS", Color("#00D4FF"), 36.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_ARES_EMBLEM, "ARES", Color("#FB923C"), 36.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_ORACLE_HQ, "◈ ORACLE", Color("#B388FF"), 42.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_GAIA_EMBLEM, "GAIA", Color("#00FFA3"), 36.0, tex_loader))
+			showcase_box.add_child(make_holo_card(DATA.ASSET_PROM_HQ, "🔥 PROMETHEUS", Color("#FFD740"), 42.0, tex_loader))
 		_:
 			showcase_box.add_child(make_holo_card("", "DEUS EX CODE", accent, 0.0, tex_loader))
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RTSMissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/rts_mission_data.gd" id="1_mdata"]
+
+[resource]
+script = ExtResource("1_mdata")
+mission_id = "mission_14_last_decision"
+chapter_title_ar = "الفصل الثالث: THE FINAL EQUATION"
+mission_title_ar = "المهمة 14: القرار الأخير"
+briefing_ar = "بلوغ نواة PRIME CODE، تأمين نُذُر الختام، تحييد حراس أوميغا، واختيار إحدى النهايات الخمس."
+deus_hq_cell = Vector2i(3, 4)
+relay_alpha_cell = Vector2i(10, 7)
+relay_beta_cell = Vector2i(15, 11)
+jammer_cell = Vector2i(17, 13)
+stranded_squad_cell = Vector2i(18, 17)
+starting_energy = 200
+starting_alloys = 840

@@ -9,6 +9,11 @@
       "accent_color": "#00D4FF",
       "hq_sprite": "res://assets/processed/deus/buildings/deus_command_center.png",
       "hq_tint": "#FFFFFF",
+      "base_buildings": [
+        "res://assets/processed/deus/buildings/deus_power_plant.png",
+        "res://assets/processed/deus/buildings/deus_unit_factory.png",
+        "res://assets/processed/deus/buildings/deus_research_center.png"
+      ],
       "aggression": 0.80,
       "guard_bias": 0.80,
       "roster": [
@@ -53,6 +58,20 @@
           "move_speed": 148.0,
           "sprite_scale": 0.145,
           "offset_y": -12.0
+        },
+        {
+          "slot": "medevac_helicopter",
+          "label_ar": "مروحية إسعاف DEUS",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png",
+          "cost_alloys": 100,
+          "max_sync": 130.0,
+          "attack_range": 250.0,
+          "attack_disruption": 16.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 225.0,
+          "sprite_scale": 0.135,
+          "offset_y": -26.0
         }
       ]
     },
@@ -119,6 +138,11 @@
       "accent_color": "#FBBF24",
       "hq_sprite": "res://assets/processed/gaia/buildings/gaia_hq.png",
       "hq_tint": "#FFFFFF",
+      "base_buildings": [
+        "res://assets/processed/gaia/buildings/gaia_power_plant.png",
+        "res://assets/processed/gaia/buildings/gaia_unit_factory.png",
+        "res://assets/processed/gaia/buildings/gaia_research_center.png"
+      ],
       "aggression": 0.62,
       "guard_bias": 0.78,
       "roster": [
@@ -163,6 +187,34 @@
           "move_speed": 150.0,
           "sprite_scale": 0.17,
           "offset_y": -12.0
+        },
+        {
+          "slot": "recon_drone",
+          "label_ar": "درون استطلاع GAIA",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/gaia/units/gaia_recon_drone.png",
+          "cost_alloys": 75,
+          "max_sync": 95.0,
+          "attack_range": 265.0,
+          "attack_disruption": 18.0,
+          "attack_cooldown": 0.68,
+          "move_speed": 225.0,
+          "sprite_scale": 0.115,
+          "offset_y": -24.0
+        },
+        {
+          "slot": "medevac_helicopter",
+          "label_ar": "مروحية إسعاف GAIA",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png",
+          "cost_alloys": 105,
+          "max_sync": 135.0,
+          "attack_range": 255.0,
+          "attack_disruption": 17.0,
+          "attack_cooldown": 0.82,
+          "move_speed": 220.0,
+          "sprite_scale": 0.135,
+          "offset_y": -26.0
         }
       ]
     },
@@ -174,6 +226,11 @@
       "accent_color": "#38BDF8",
       "hq_sprite": "res://assets/processed/oracle/buildings/oracle_hq.png",
       "hq_tint": "#FFFFFF",
+      "base_buildings": [
+        "res://assets/processed/oracle/buildings/oracle_power_plant.png",
+        "res://assets/processed/oracle/buildings/oracle_unit_factory.png",
+        "res://assets/processed/oracle/buildings/oracle_research_center.png"
+      ],
       "aggression": 0.72,
       "guard_bias": 0.55,
       "roster": [
@@ -218,6 +275,34 @@
           "move_speed": 154.0,
           "sprite_scale": 0.17,
           "offset_y": -12.0
+        },
+        {
+          "slot": "recon_drone",
+          "label_ar": "درون استطلاع ORACLE",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/oracle/units/oracle_recon_drone.png",
+          "cost_alloys": 75,
+          "max_sync": 95.0,
+          "attack_range": 285.0,
+          "attack_disruption": 18.0,
+          "attack_cooldown": 0.65,
+          "move_speed": 230.0,
+          "sprite_scale": 0.115,
+          "offset_y": -24.0
+        },
+        {
+          "slot": "medevac_helicopter",
+          "label_ar": "مروحية إسعاف ORACLE",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/oracle/vehicles/oracle_medevac_helicopter.png",
+          "cost_alloys": 110,
+          "max_sync": 135.0,
+          "attack_range": 265.0,
+          "attack_disruption": 18.0,
+          "attack_cooldown": 0.80,
+          "move_speed": 225.0,
+          "sprite_scale": 0.135,
+          "offset_y": -26.0
         }
       ]
     },
@@ -229,6 +314,11 @@
       "accent_color": "#00FFA3",
       "hq_sprite": "res://assets/processed/prometheus/buildings/prometheus_hq.png",
       "hq_tint": "#FFFFFF",
+      "base_buildings": [
+        "res://assets/processed/prometheus/buildings/prometheus_power_plant.png",
+        "res://assets/processed/prometheus/buildings/prometheus_unit_factory.png",
+        "res://assets/processed/prometheus/buildings/prometheus_research_center.png"
+      ],
       "aggression": 0.78,
       "guard_bias": 0.42,
       "roster": [
@@ -273,6 +363,34 @@
           "move_speed": 162.0,
           "sprite_scale": 0.17,
           "offset_y": -12.0
+        },
+        {
+          "slot": "recon_drone",
+          "label_ar": "درون استطلاع PROMETHEUS",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/prometheus/units/prometheus_recon_drone.png",
+          "cost_alloys": 75,
+          "max_sync": 100.0,
+          "attack_range": 280.0,
+          "attack_disruption": 20.0,
+          "attack_cooldown": 0.65,
+          "move_speed": 235.0,
+          "sprite_scale": 0.115,
+          "offset_y": -24.0
+        },
+        {
+          "slot": "medevac_helicopter",
+          "label_ar": "مروحية إسعاف PROMETHEUS",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/prometheus/vehicles/prometheus_medevac_helicopter.png",
+          "cost_alloys": 110,
+          "max_sync": 140.0,
+          "attack_range": 265.0,
+          "attack_disruption": 19.0,
+          "attack_cooldown": 0.78,
+          "move_speed": 228.0,
+          "sprite_scale": 0.135,
+          "offset_y": -26.0
         }
       ]
     }

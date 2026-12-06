@@ -8,3 +8,5 @@
   4. Universal Depth & Hero Motion Standard (Mandatory for ALL stages and ALL moving entities):
      - Every moving entity (Hero, units, vehicles, drones, enemies, shuttles) in every stage/screen MUST apply continuous inward/outward perspective depth scaling (`RTSDepthPerspective` / `DepthScaler`: smaller when moving inward/upward, larger when moving outward/downward) with Y-sorted rendering.
      - The DEUS Hero Commander (`hero_sprite_frames.tres` via `RTSHeroCommander`) MUST support full movement, inward/outward depth, 360° mouse aiming, 3-weapon switching (`1/2/3` & Right-Click), Left-Click firing, Jump (`Space`), Crouch (`Shift`), and Crawl (`Ctrl`) across all stages.
+  5. Universal Collapsible HUD & Unobstructed Battlefield Standard (Mandatory for ALL stages):
+     - Every HUD overlay, panel, dock, bar, and **minimap/radar** (`TacticalMinimapPanel`, `ObjectivesPanel`, `CyberWarfareBar`, `RTSSquadCommandBar` details, build/production docks, scenario controls) MUST start **collapsed (`visible = false`)** behind compact dropdown/toggle icon buttons so the battlefield remains completely unobstructed by default and opens only when clicked (or via hotkey).

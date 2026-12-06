@@ -11,12 +11,15 @@ const LANG := preload("res://scripts/core/rts_language.gd")
 var _selection_mgr: Node2D = null
 var _selected_units: Array[Node2D] = []
 
+var _toggle_btn: Button = null
+var _details_box: HBoxContainer = null
 var _count_lbl: Label = null
 var _unit_pills_box: HBoxContainer = null
 var _atk_move_btn: Button = null
 var _stop_btn: Button = null
 var _run_btn: Button = null
 var _group_btns: Array[Button] = []
+var _bottom_offset: float = -8.0
 var _refresh_timer: float = 0.0
 var _lang_cb: Callable = Callable()
 
@@ -50,19 +53,35 @@ func _build_ui() -> void:
 	hbox.add_theme_constant_override("separation", 6)
 	add_child(hbox)
 
+	_toggle_btn = Button.new()
+	_toggle_btn.name = "SquadToggleButton"
+	_toggle_btn.text = LANG.pick("🎖 Squad (0) ▴", "🎖 الفرقة (0) ▴")
+	_toggle_btn.focus_mode = Control.FOCUS_NONE
+	_toggle_btn.custom_minimum_size = Vector2(116.0, 24.0)
+	_toggle_btn.add_theme_font_size_override("font_size", 11)
+	_toggle_btn.pressed.connect(_on_toggle_pressed)
+	hbox.add_child(_toggle_btn)
+
+	_details_box = HBoxContainer.new()
+	_details_box.name = "SquadDetailsBox"
+	_details_box.visible = false
+	_details_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details_box.add_theme_constant_override("separation", 6)
+	hbox.add_child(_details_box)
+
 	_count_lbl = Label.new()
 	_count_lbl.name = "SquadCountLabel"
 	_count_lbl.text = LANG.pick("Squad (0)", "الفرقة (0)")
 	_count_lbl.custom_minimum_size = Vector2(68.0, 0.0)
 	_count_lbl.add_theme_font_size_override("font_size", 11)
 	_count_lbl.add_theme_color_override("font_color", Color("#00D4FF"))
-	hbox.add_child(_count_lbl)
+	_details_box.add_child(_count_lbl)
 
 	_unit_pills_box = HBoxContainer.new()
 	_unit_pills_box.name = "SquadUnitPills"
 	_unit_pills_box.add_theme_constant_override("separation", 4)
 	_unit_pills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hbox.add_child(_unit_pills_box)
+	_details_box.add_child(_unit_pills_box)
 
 	_atk_move_btn = Button.new()
 	_atk_move_btn.name = "AttackMoveButton"
@@ -76,7 +95,7 @@ func _build_ui() -> void:
 			_selection_mgr.call("set_attack_move_mode", not cur)
 			UI_AUDIO.play_ui(self, "ui_click", -4.0)
 	)
-	hbox.add_child(_atk_move_btn)
+	_details_box.add_child(_atk_move_btn)
 
 	_stop_btn = Button.new()
 	_stop_btn.name = "HoldPositionButton"
@@ -88,7 +107,7 @@ func _build_ui() -> void:
 		if _selection_mgr != null and _selection_mgr.has_method("issue_stop"):
 			_selection_mgr.call("issue_stop")
 	)
-	hbox.add_child(_stop_btn)
+	_details_box.add_child(_stop_btn)
 
 	_run_btn = Button.new()
 	_run_btn.name = "SprintToggleButton"
@@ -101,7 +120,7 @@ func _build_ui() -> void:
 			_selection_mgr.call("toggle_run_mode")
 			UI_AUDIO.play_ui(self, "ui_click", -5.0)
 	)
-	hbox.add_child(_run_btn)
+	_details_box.add_child(_run_btn)
 
 	_group_btns.clear()
 	for gid: int in range(1, 6):
@@ -116,17 +135,15 @@ func _build_ui() -> void:
 			if _selection_mgr != null and _selection_mgr.has_method("select_control_group"):
 				_selection_mgr.call("select_control_group", cap_id)
 		)
-		hbox.add_child(gb)
+		_details_box.add_child(gb)
 		_group_btns.append(gb)
 
 
 func bind_selection_manager(sel_mgr: Node2D, bottom_offset: float = -8.0) -> void:
 	_selection_mgr = sel_mgr
+	_bottom_offset = bottom_offset
 	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	offset_left = -315.0
-	offset_right = 315.0
-	offset_top = bottom_offset - 42.0
-	offset_bottom = bottom_offset
+	_apply_collapsed_geometry()
 
 	if sel_mgr != null:
 		if sel_mgr.has_signal("selection_updated") and not sel_mgr.is_connected("selection_updated", _on_selection_updated):
@@ -159,8 +176,40 @@ func _on_groups_updated(summary: Dictionary) -> void:
 		b.modulate = Color("#00FFA3") if cnt > 0 else Color(0.65, 0.72, 0.82, 0.55)
 
 
+func _on_toggle_pressed() -> void:
+	if _details_box != null:
+		_details_box.visible = not _details_box.visible
+		_apply_collapsed_geometry()
+		_update_toggle_text()
+
+
+func _apply_collapsed_geometry() -> void:
+	var is_open: bool = _details_box != null and _details_box.visible
+	if is_open:
+		offset_left = -335.0
+		offset_right = 335.0
+		offset_top = _bottom_offset - 42.0
+		offset_bottom = _bottom_offset
+	else:
+		offset_left = -74.0
+		offset_right = 74.0
+		offset_top = _bottom_offset - 34.0
+		offset_bottom = _bottom_offset
+
+
+func _update_toggle_text() -> void:
+	if _toggle_btn == null:
+		return
+	var is_open: bool = _details_box != null and _details_box.visible
+	_toggle_btn.text = LANG.pick(
+		"🎖 Squad (%d) ▾" if is_open else "🎖 Squad (%d) ▴",
+		"🎖 الفرقة (%d) ▾" if is_open else "🎖 الفرقة (%d) ▴"
+	) % _selected_units.size()
+
+
 func _apply_language_texts() -> void:
 	LANG.apply_direction(self)
+	_update_toggle_text()
 	if _atk_move_btn != null:
 		_atk_move_btn.tooltip_text = LANG.pick("Attack-Move Order (Auto-engage on path)", "أمر التقدم والاشتباك التلقائي (Attack-Move)")
 		var active: bool = _selection_mgr != null and bool(_selection_mgr.get("attack_move_mode"))
@@ -179,6 +228,7 @@ func _on_attack_move_mode_changed(active: bool) -> void:
 
 
 func _rebuild_pills() -> void:
+	_update_toggle_text()
 	if _count_lbl != null:
 		_count_lbl.text = LANG.pick("Squad (%d)", "الفرقة (%d)") % _selected_units.size()
 	if _unit_pills_box == null:

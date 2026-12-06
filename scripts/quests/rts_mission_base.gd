@@ -140,7 +140,7 @@ func _setup_extra_world_systems() -> void:
 
 
 func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, _style: StyleBoxFlat) -> void:
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(hud_root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, fog_of_war, "top_right", 48.0, true)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(hud_root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, fog_of_war, "top_right", 48.0, false)
 
 
 # === دورة الحياة المشتركة ===
@@ -209,8 +209,31 @@ func _play_voice(res_path: String) -> void:
 
 # === العالم والوحدات والضباب ===
 
+func _get_commander_rpg_modifiers() -> Dictionary:
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		var cs: Node = get_tree().root.get_node_or_null("CampaignState")
+		if cs != null and cs.has_method("get_commander_modifiers"):
+			return cs.call("get_commander_modifiers") as Dictionary
+	return {
+		"unit_sync_mult": 1.0,
+		"unit_disruption_mult": 1.0,
+		"start_resource_mult": 1.0,
+		"repair_efficiency_mult": 1.0,
+		"data_income_mult": 1.0,
+		"cyber_cooldown_mult": 1.0,
+		"cyber_cost_mult": 1.0,
+		"hero_sync_mult": 1.0,
+		"hero_speed_mult": 1.0,
+		"xp_mult": 1.0,
+		"diplomacy_bonus": 0,
+	}
+
+
 func _setup_world_systems() -> void:
 	var data: Resource = _get_mission_data()
+	var rpg_mods: Dictionary = _get_commander_rpg_modifiers()
+	var res_mult: float = float(rpg_mods.get("start_resource_mult", 1.0))
+	var data_mult: float = float(rpg_mods.get("data_income_mult", 1.0))
 	iso_map = ISO_MAP_SCRIPT.new() as Node2D
 	iso_map.name = "RTSIsoMap"
 	var plate_path: String = str(_mission_cfg.get("arena_plate_path", ""))
@@ -226,10 +249,11 @@ func _setup_world_systems() -> void:
 	economy.name = "RTSEconomyManager"
 	add_child(economy)
 	var start_e: int = int(data.get("starting_energy")) if data != null else int(_mission_cfg.get("starting_energy", 0))
-	var start_a: int = int(data.get("starting_alloys")) if data != null else int(_mission_cfg.get("starting_alloys", 480))
-	var start_d: int = int(_mission_cfg.get("starting_data", 50))
+	var start_a_raw: int = int(data.get("starting_alloys")) if data != null else int(_mission_cfg.get("starting_alloys", 480))
+	var start_a: int = int(round(float(start_a_raw) * res_mult))
+	var start_d: int = int(round(float(int(_mission_cfg.get("starting_data", 50))) * res_mult))
 	economy.call("setup_initial", start_e, start_a, true, start_d)
-	economy.call("set_data_income", float(_mission_cfg.get("data_income_per_sec", 1.5)))
+	economy.call("set_data_income", float(_mission_cfg.get("data_income_per_sec", 1.5)) * data_mult)
 	economy.connect("resources_changed", _on_resources_changed)
 
 	_setup_extra_world_layers()
@@ -316,6 +340,13 @@ func _spawn_combat_unit(
 	brain.name = "RTSAvatarBrain"
 	u.add_child(brain)
 	units_layer.add_child(u)
+	if f_id == "deus":
+		var rpg_mods: Dictionary = _get_commander_rpg_modifiers()
+		var sync_mult: float = float(rpg_mods.get("unit_sync_mult", 1.0))
+		if sync_mult > 1.001:
+			var cur_max: float = float(u.get("max_sync"))
+			u.set("max_sync", cur_max * sync_mult)
+			u.set("sync_level", cur_max * sync_mult)
 	return u
 
 
@@ -420,7 +451,9 @@ func _mount_shared_hud_systems(
 		"fog_of_war": fog_of_war,
 		"camera": rts_camera,
 	})
-	cyber_warfare.call("mount_ui", hud_root, -116.0)
+	var rpg_mods: Dictionary = _get_commander_rpg_modifiers()
+	cyber_warfare.call("set_rpg_modifiers", float(rpg_mods.get("cyber_cooldown_mult", 1.0)), float(rpg_mods.get("cyber_cost_mult", 1.0)))
+	cyber_warfare.call("mount_ui", hud_root, -82.0)
 
 	audio_deck = AUDIO_DECK_SCRIPT.new()
 	audio_deck.name = "RTSAudioDeck"
@@ -543,6 +576,7 @@ func _build_mission_hud() -> void:
 	var obj_size: Vector2 = _mission_cfg.get("obj_panel_size", Vector2(290.0, 170.0)) as Vector2
 	_obj_panel = PanelContainer.new()
 	_obj_panel.name = "ObjectivesPanel"
+	_obj_panel.visible = false
 	_obj_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_obj_panel.offset_left = 10.0
 	_obj_panel.offset_top = 48.0
@@ -573,7 +607,7 @@ func _build_mission_hud() -> void:
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)
-	squad_bar.call("bind_selection_manager", selection_manager, -76.0)
+	squad_bar.call("bind_selection_manager", selection_manager, -8.0)
 
 	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
 	add_child(pause_menu)
@@ -585,13 +619,31 @@ func _build_mission_hud() -> void:
 	mission_debrief.call("configure", str(_mission_cfg.get("stage_id", "")), units_layer, float(_mission_cfg.get("debrief_par_time", 320.0)))
 
 	var bottom := PanelContainer.new()
+	bottom.name = "MissionCommandDrawer"
+	bottom.visible = false
 	bottom.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.offset_left = -320.0
-	bottom.offset_top = -70.0
+	bottom.offset_top = -114.0
 	bottom.offset_right = 320.0
-	bottom.offset_bottom = -8.0
+	bottom.offset_bottom = -50.0
 	bottom.add_theme_stylebox_override("panel", style)
 	root.add_child(bottom)
+
+	var toggle_cmd_btn := Button.new()
+	toggle_cmd_btn.name = "ToggleCommandDrawerButton"
+	toggle_cmd_btn.text = LANG.pick("🏗️ Build & Orders ▴", "🏗️ أوامر وبناء ▴")
+	toggle_cmd_btn.focus_mode = Control.FOCUS_NONE
+	toggle_cmd_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	toggle_cmd_btn.offset_left = -245.0
+	toggle_cmd_btn.offset_right = -88.0
+	toggle_cmd_btn.offset_top = -38.0
+	toggle_cmd_btn.offset_bottom = -8.0
+	toggle_cmd_btn.add_theme_font_size_override("font_size", 11)
+	toggle_cmd_btn.pressed.connect(func() -> void:
+		bottom.visible = not bottom.visible
+		toggle_cmd_btn.text = LANG.pick("🏗️ Build & Orders ▾" if bottom.visible else "🏗️ Build & Orders ▴", "🏗️ أوامر وبناء ▾" if bottom.visible else "🏗️ أوامر وبناء ▴")
+	)
+	root.add_child(toggle_cmd_btn)
 
 	var b_vbox := VBoxContainer.new()
 	b_vbox.add_theme_constant_override("separation", 5)

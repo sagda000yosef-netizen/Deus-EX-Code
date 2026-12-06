@@ -64,6 +64,8 @@ var units_layer: Node2D = null
 var buildings_layer: Node2D = null
 var fog_of_war: Node2D = null
 var camera_ref: Camera2D = null
+var cooldown_mult: float = 1.0
+var cost_mult: float = 1.0
 
 var _cooldowns: Dictionary = {
 	"emp_disrupt": 0.0,
@@ -76,6 +78,7 @@ var _active_scans: Array[Dictionary] = [] # {world_pos, cell, radius_cells, rema
 var _pulse_fx: Array[Dictionary] = [] # {world_pos, radius, color, age, max_age}
 var _buttons: Dictionary = {} # ability_id -> Button
 var _bar_panel: PanelContainer = null
+var _toggle_btn: Button = null
 var _lang_cb: Callable = Callable()
 
 
@@ -102,6 +105,20 @@ func configure(cfg: Dictionary) -> void:
 		_cooldowns[k] = 0.0
 	_active_scans.clear()
 	_refresh_buttons()
+
+
+func set_rpg_modifiers(cd_mult: float, c_mult: float) -> void:
+	cooldown_mult = clampf(cd_mult, 0.5, 1.5)
+	cost_mult = clampf(c_mult, 0.5, 1.5)
+	_refresh_buttons()
+
+
+func _effective_cost(spec: Dictionary) -> int:
+	return maxi(1, int(round(float(spec.get("cost_data", 0)) * cost_mult)))
+
+
+func _effective_cooldown(spec: Dictionary) -> float:
+	return maxf(2.0, float(spec.get("cooldown", 15.0)) * cooldown_mult)
 
 
 func get_pending_ability() -> String:
@@ -137,7 +154,7 @@ func can_cast(ability_id: String) -> Dictionary:
 	if cd > 0.0:
 		return {"ok": false, "reason": "cooldown", "cooldown": cd}
 	var spec: Dictionary = ABILITIES[ability_id] as Dictionary
-	var cost: int = int(spec.get("cost_data", 0))
+	var cost: int = _effective_cost(spec)
 	if economy != null and economy.has_method("can_afford_data") and not bool(economy.call("can_afford_data", cost)):
 		return {"ok": false, "reason": "insufficient_data", "cost": cost}
 	return {"ok": true, "reason": ""}
@@ -162,12 +179,12 @@ func cast_ability(ability_id: String, world_pos: Vector2) -> Dictionary:
 		return {"ok": false, "reason": str(chk.get("reason", "")), "affected_count": 0}
 
 	var spec: Dictionary = ABILITIES[ability_id] as Dictionary
-	var cost: int = int(spec.get("cost_data", 0))
+	var cost: int = _effective_cost(spec)
 	if economy != null and economy.has_method("spend_data"):
 		if not bool(economy.call("spend_data", cost)):
 			return {"ok": false, "reason": "insufficient_data", "affected_count": 0}
 
-	var cd_val: float = float(spec.get("cooldown", 15.0))
+	var cd_val: float = _effective_cooldown(spec)
 	var radius: float = float(spec.get("radius", 180.0))
 	var duration: float = float(spec.get("duration", 5.0))
 	var col: Color = spec.get("color", Color("#38BDF8")) as Color
@@ -283,22 +300,24 @@ func _iter_hostile_nodes(layer: Node2D) -> Array[Node2D]:
 	return out
 
 
-func mount_ui(hud_root: Control, bottom_offset: float = -114.0) -> PanelContainer:
+func mount_ui(hud_root: Control, bottom_offset: float = -82.0) -> PanelContainer:
 	if hud_root == null:
 		return null
 	if _bar_panel != null and is_instance_valid(_bar_panel):
 		return _bar_panel
 
+	var resolved_bottom: float = maxf(bottom_offset, -82.0)
 	_bar_panel = PanelContainer.new()
 	_bar_panel.name = "CyberWarfareBar"
+	_bar_panel.visible = false
 	_bar_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_bar_panel.offset_left = 10.0
-	_bar_panel.offset_top = bottom_offset
-	_bar_panel.offset_right = 415.0
-	_bar_panel.offset_bottom = bottom_offset + 34.0
+	_bar_panel.offset_left = 242.0
+	_bar_panel.offset_top = resolved_bottom - 34.0
+	_bar_panel.offset_right = 647.0
+	_bar_panel.offset_bottom = resolved_bottom
 
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.07, 0.16, 0.84)
+	sb.bg_color = Color(0.03, 0.07, 0.16, 0.88)
 	sb.border_color = Color(0.22, 0.74, 0.97, 0.65)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(8)
@@ -324,15 +343,43 @@ func mount_ui(hud_root: Control, bottom_offset: float = -114.0) -> PanelContaine
 		hbox.add_child(btn)
 		_buttons[ab_id] = btn
 
+	_toggle_btn = Button.new()
+	_toggle_btn.name = "CyberWarfareToggleButton"
+	_toggle_btn.focus_mode = Control.FOCUS_NONE
+	_toggle_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_toggle_btn.offset_left = 242.0
+	_toggle_btn.offset_right = 352.0
+	_toggle_btn.offset_top = -38.0
+	_toggle_btn.offset_bottom = -10.0
+	_toggle_btn.add_theme_font_size_override("font_size", 11)
+	_toggle_btn.pressed.connect(func() -> void:
+		if _bar_panel != null and is_instance_valid(_bar_panel):
+			_bar_panel.visible = not _bar_panel.visible
+			_refresh_toggle_text()
+	)
+	hud_root.add_child(_toggle_btn)
+
 	if not _lang_cb.is_valid():
 		_lang_cb = func(_l: String) -> void:
 			_refresh_buttons()
+			_refresh_toggle_text()
 			if _bar_panel != null and is_instance_valid(_bar_panel):
 				LANG.apply_direction(_bar_panel)
 		LANG.subscribe(_lang_cb)
 	LANG.apply_direction(_bar_panel)
 	_refresh_buttons()
+	_refresh_toggle_text()
 	return _bar_panel
+
+
+func _refresh_toggle_text() -> void:
+	if _toggle_btn == null or not is_instance_valid(_toggle_btn):
+		return
+	var open: bool = _bar_panel != null and _bar_panel.visible
+	_toggle_btn.text = LANG.pick(
+		"⚡ Cyber ▾" if open else "⚡ Cyber ▴",
+		"⚡ سيبر ▾" if open else "⚡ سيبر ▴"
+	)
 
 
 func _process(delta: float) -> void:
@@ -429,7 +476,7 @@ func _refresh_buttons() -> void:
 		if btn == null or not is_instance_valid(btn):
 			continue
 		var spec: Dictionary = ABILITIES[ab_id] as Dictionary
-		var cost: int = int(spec.get("cost_data", 0))
+		var cost: int = _effective_cost(spec)
 		var cd: float = float(_cooldowns.get(ab_id, 0.0))
 		var hk: String = str(spec.get("hotkey", ""))
 		var icon: String = str(spec.get("icon", ""))
@@ -455,9 +502,10 @@ func _emit_cannot_cast(ability_id: String, reason: String) -> void:
 			"⏳ %s قيد إعادة الشحن (%.0fث)" % [ab_name, ceilf(float(_cooldowns.get(ability_id, 0.0)))]
 		))
 	elif reason == "insufficient_data":
+		var need_cost: int = _effective_cost(spec)
 		status_message.emit(LANG.pick(
-			"💾 Need %d DATA for %s" % [int(spec.get("cost_data", 0)), ab_name],
-			"💾 يلزم %d DATA لتفعيل %s" % [int(spec.get("cost_data", 0)), ab_name]
+			"💾 Need %d DATA for %s" % [need_cost, ab_name],
+			"💾 يلزم %d DATA لتفعيل %s" % [need_cost, ab_name]
 		))
 	_play_sfx("ui_error", Vector2.ZERO)
 

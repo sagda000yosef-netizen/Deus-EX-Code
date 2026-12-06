@@ -414,11 +414,11 @@ func _build_mission_hud() -> void:
 		true
 	)
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 50.0, true)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 50.0, false)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)
-	squad_bar.call("bind_selection_manager", selection_manager, -132.0)
+	squad_bar.call("bind_selection_manager", selection_manager, -8.0)
 
 	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
 	add_child(pause_menu)
@@ -445,6 +445,7 @@ func _build_mission_hud() -> void:
 
 	_obj_panel = PanelContainer.new()
 	_obj_panel.name = "ObjectivesPanel"
+	_obj_panel.visible = false
 	_obj_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_obj_panel.offset_left = 10.0
 	_obj_panel.offset_top = 50.0
@@ -494,16 +495,33 @@ func _build_mission_hud() -> void:
 	_notif_vbox.add_theme_constant_override("separation", 4)
 	n_scroll.add_child(_notif_vbox)
 
-	# الشريط السفلي الكامل لإنتاج منشآت ووحدات GAIA بالصور المصغّرة
+	# الشريط السفلي لإنتاج منشآت ووحدات GAIA — يبدأ مطويًا ويفتح عبر زر منسدل لعدم حجب الساحة
 	var dock := PanelContainer.new()
 	dock.name = "GaiaProductionDock"
+	dock.visible = false
 	dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	dock.offset_left = 10.0
 	dock.offset_right = -10.0
-	dock.offset_top = -124.0
-	dock.offset_bottom = -8.0
+	dock.offset_top = -168.0
+	dock.offset_bottom = -50.0
 	dock.add_theme_stylebox_override("panel", style)
 	root.add_child(dock)
+
+	var toggle_gaia_dock_btn := Button.new()
+	toggle_gaia_dock_btn.name = "ToggleGaiaDockButton"
+	toggle_gaia_dock_btn.text = "🌿 منشآت ووحدات GAIA ▴"
+	toggle_gaia_dock_btn.focus_mode = Control.FOCUS_NONE
+	toggle_gaia_dock_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	toggle_gaia_dock_btn.offset_left = 10.0
+	toggle_gaia_dock_btn.offset_right = 210.0
+	toggle_gaia_dock_btn.offset_top = -42.0
+	toggle_gaia_dock_btn.offset_bottom = -8.0
+	toggle_gaia_dock_btn.add_theme_font_size_override("font_size", 11)
+	toggle_gaia_dock_btn.pressed.connect(func() -> void:
+		dock.visible = not dock.visible
+		toggle_gaia_dock_btn.text = "🌿 منشآت ووحدات GAIA ▾" if dock.visible else "🌿 منشآت ووحدات GAIA ▴"
+	)
+	root.add_child(toggle_gaia_dock_btn)
 
 	var dock_vbox := VBoxContainer.new()
 	dock_vbox.add_theme_constant_override("separation", 6)

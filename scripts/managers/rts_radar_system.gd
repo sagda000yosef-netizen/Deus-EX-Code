@@ -53,7 +53,7 @@ static func mount_collapsible_radar(
 	fog: Node2D = null,
 	corner: String = "top_right",
 	top_offset: float = 48.0,
-	default_visible: bool = true
+	default_visible: bool = false
 ) -> Control:
 	if hud_root == null:
 		return null
@@ -120,11 +120,15 @@ static func mount_collapsible_radar(
 	if top_hbox != null:
 		var btn := Button.new()
 		btn.name = "ToggleRadarButton"
-		btn.text = "📡 [M]"
+		btn.text = "📡 [M] ▴" if default_visible else "📡 [M] ▾"
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.pressed.connect(func() -> void:
 			panel.visible = not panel.visible
+		)
+		panel.visibility_changed.connect(func() -> void:
+			if is_instance_valid(btn):
+				btn.text = "📡 [M] ▴" if panel.visible else "📡 [M] ▾"
 		)
 		top_hbox.add_child(btn)
 

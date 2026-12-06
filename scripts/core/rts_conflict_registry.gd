@@ -6,6 +6,20 @@ extends RefCounted
 
 const DATA_PATH: String = "res://data/conflict_scenarios.json"
 const FACTION_ORDER: Array[String] = ["deus", "ares", "gaia", "oracle", "prometheus"]
+const RESOURCE_PRESET_ORDER: Array[String] = ["standard", "rich", "blitz"]
+const AI_PROFILE_ORDER: Array[String] = ["balanced", "aggressive", "defensive"]
+
+const RESOURCE_PRESETS: Dictionary = {
+	"standard": {"energy": 80, "alloys": 320, "data": 50, "label_en": "Standard", "label_ar": "قياسي"},
+	"rich": {"energy": 160, "alloys": 650, "data": 100, "label_en": "Rich", "label_ar": "وفير"},
+	"blitz": {"energy": 240, "alloys": 1000, "data": 160, "label_en": "Blitz", "label_ar": "سريع (Blitz)"},
+}
+
+const AI_PROFILES: Dictionary = {
+	"balanced": {"label_en": "Balanced", "label_ar": "متوازن"},
+	"aggressive": {"label_en": "Aggressive", "label_ar": "هجومي"},
+	"defensive": {"label_en": "Defensive", "label_ar": "دفاعي"},
+}
 
 static var _cache: Dictionary = {}
 static var selected_scenario_id: String = "prophecy_vs_forest"
@@ -13,6 +27,9 @@ static var selected_arena_index: int = 0
 static var selected_player_faction: String = "gaia"
 static var selected_rival_faction: String = "oracle"
 static var has_pending_launch: bool = false
+static var selected_difficulty: int = 1
+static var selected_resource_preset: String = "standard"
+static var selected_ai_profile: String = "balanced"
 
 
 static func load_data() -> Dictionary:
@@ -144,4 +161,25 @@ static func rotate_next_pair(current_p: String, current_r: String) -> Dictionary
 	return {
 		"player_faction": selected_player_faction,
 		"rival_faction": selected_rival_faction,
+	}
+
+
+static func configure_skirmish_options(difficulty_tier: int, resource_preset: String, ai_profile: String) -> Dictionary:
+	selected_difficulty = clampi(difficulty_tier, 0, 2)
+	selected_resource_preset = resource_preset if RESOURCE_PRESETS.has(resource_preset) else "standard"
+	selected_ai_profile = ai_profile if AI_PROFILES.has(ai_profile) else "balanced"
+	RTSDifficulty.set_tier(selected_difficulty, false)
+	return {
+		"difficulty": selected_difficulty,
+		"resource_preset": selected_resource_preset,
+		"ai_profile": selected_ai_profile,
+	}
+
+
+static func get_starting_resources() -> Dictionary:
+	var p: Dictionary = RESOURCE_PRESETS.get(selected_resource_preset, RESOURCE_PRESETS["standard"]) as Dictionary
+	return {
+		"energy": int(p.get("energy", 80)),
+		"alloys": int(p.get("alloys", 320)),
+		"data": int(p.get("data", 50)),
 	}

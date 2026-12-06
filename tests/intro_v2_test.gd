@@ -140,13 +140,39 @@ func _run() -> void:
 		_fail("Panel 2 showcase expected multiple DEUS holo cards, got %d" % showcase.get_child_count())
 		return
 
-	# لوحة 4 (العروش) تستعرض شعارات الفصائل الثلاثة
+	# لوحة 4 و 5 و 6 (العروش الخمسة وكل الفصائل): تحقق من أن كل البطاقات تحتوي TextureRect حقيقيًا (بما في ذلك ORACLE و PROMETHEUS)
 	var dot4: Button = dots_box.get_node("ChapterDot_4") as Button
 	dot4.emit_signal("pressed")
 	await process_frame
 	if showcase.get_child_count() != 3:
 		_fail("Panel 4 expected 3 throne cards, got %d" % showcase.get_child_count())
 		return
+	for ch4: Node in showcase.get_children():
+		if ch4.find_child("*", true, false) == null or _count_textures_in(ch4) < 1:
+			_fail("Panel 4 card missing TextureRect (ORACLE must have real asset)")
+			return
+
+	var dot5: Button = dots_box.get_node("ChapterDot_5") as Button
+	dot5.emit_signal("pressed")
+	await process_frame
+	if showcase.get_child_count() != 3:
+		_fail("Panel 5 expected 3 cards, got %d" % showcase.get_child_count())
+		return
+	for ch5: Node in showcase.get_children():
+		if _count_textures_in(ch5) < 1:
+			_fail("Panel 5 card missing TextureRect (PROMETHEUS must have real asset)")
+			return
+
+	var dot6: Button = dots_box.get_node("ChapterDot_6") as Button
+	dot6.emit_signal("pressed")
+	await process_frame
+	if showcase.get_child_count() != 5:
+		_fail("Panel 6 expected 5 faction cards, got %d" % showcase.get_child_count())
+		return
+	for ch6: Node in showcase.get_children():
+		if _count_textures_in(ch6) < 1:
+			_fail("Panel 6 all_factions card missing TextureRect")
+			return
 
 	# الدخول للوحة الختامية والنقر على زر بدء التزامن (يستغرق headless انتقالاً فورياً؛ نراقب الإشارة قبل تحريره)
 	live.connect("intro_finished", func(skipped: bool) -> void:
@@ -169,3 +195,10 @@ func _run() -> void:
 
 	print("ALL_INTRO_V2_TESTS_PASSED")
 	quit(0)
+
+
+func _count_textures_in(n: Node) -> int:
+	var count: int = 1 if (n is TextureRect and (n as TextureRect).texture != null) else 0
+	for c: Node in n.get_children():
+		count += _count_textures_in(c)
+	return count

@@ -91,6 +91,7 @@ const DOCTRINES: Dictionary = {
 var enabled: bool = false
 var faction_id: String = "ares"
 var doctrine_id: String = "ares"
+var ai_profile: String = "balanced"
 var current_state: int = CommanderState.ECONOMY_BUILDUP
 
 var iso_map: Node2D = null
@@ -144,7 +145,10 @@ func configure(cfg: Dictionary) -> void:
 	_spawn_callable = sc as Callable if sc is Callable else Callable()
 
 	var doc: Dictionary = get_doctrine()
-	var cd_mult: float = DIFFICULTY.get_ai_protocol_cooldown_mult()
+	ai_profile = str(cfg.get("ai_profile", "balanced")).to_lower()
+	if not (ai_profile in ["balanced", "aggressive", "defensive"]):
+		ai_profile = "balanced"
+	var cd_mult: float = DIFFICULTY.get_ai_protocol_cooldown_mult() * _get_profile_wave_mult()
 	_wave_timer = float(doc.get("wave_interval", 18.0)) * cd_mult
 	_protocol_timer = 18.0 * cd_mult
 	_recal_timer = 1.2
@@ -155,6 +159,22 @@ func configure(cfg: Dictionary) -> void:
 
 func get_doctrine() -> Dictionary:
 	return DOCTRINES.get(doctrine_id, DOCTRINES["ares"]) as Dictionary
+
+
+func _get_profile_wave_mult() -> float:
+	if ai_profile == "aggressive":
+		return 0.78
+	if ai_profile == "defensive":
+		return 1.25
+	return 1.0
+
+
+func _get_profile_income_mult() -> float:
+	return 1.15 if ai_profile == "aggressive" else 1.0
+
+
+func _get_profile_defense_mult() -> float:
+	return 1.25 if ai_profile == "defensive" else 1.0
 
 
 func get_state_name() -> String:
@@ -191,7 +211,7 @@ func step_ai(delta: float) -> void:
 		return
 
 	var doc: Dictionary = get_doctrine()
-	var income_mult: float = float(doc.get("econ_income_mult", 1.0)) * _get_difficulty_econ_mult()
+	var income_mult: float = float(doc.get("econ_income_mult", 1.0)) * _get_difficulty_econ_mult() * _get_profile_income_mult()
 	ai_alloys += alloy_income_per_sec * income_mult * delta
 
 	_wave_timer = maxf(0.0, _wave_timer - delta)
@@ -250,7 +270,7 @@ func _collect_faction_units(active_only: bool) -> Array[Node2D]:
 func _try_base_defense(active_units: Array[Node2D], doc: Dictionary) -> bool:
 	if hq_node == null or not is_instance_valid(hq_node) or active_units.is_empty():
 		return false
-	var def_radius: float = float(doc.get("defense_radius", 290.0))
+	var def_radius: float = float(doc.get("defense_radius", 290.0)) * _get_profile_defense_mult()
 	var hq_pos: Vector2 = hq_node.global_position
 	var nearest_threat: Node2D = null
 	var best_d: float = def_radius
@@ -368,7 +388,7 @@ func _try_launch_wave(active_units: Array[Node2D], doc: Dictionary) -> bool:
 			else:
 				brain.call("issue_move_order", target_pos, true)
 
-	_wave_timer = float(doc.get("wave_interval", 18.0)) * DIFFICULTY.get_ai_protocol_cooldown_mult()
+	_wave_timer = float(doc.get("wave_interval", 18.0)) * DIFFICULTY.get_ai_protocol_cooldown_mult() * _get_profile_wave_mult()
 	wave_launched.emit(ready.size(), target_pos)
 	tactical_alert.emit(LANG.pick(
 		"⚔️ %s Commander launched %d-unit wave (%s)" % [doctrine_id.to_upper(), ready.size(), str(doc.get("title_en", ""))],

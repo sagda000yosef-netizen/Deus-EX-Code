@@ -106,6 +106,7 @@ class FactionHQNode:
 	var sprite_tint: Color = Color.WHITE
 	var max_sync: float = 420.0
 	var sync_level: float = 420.0
+	var sprite_scale_base: float = 0.22
 	var is_in_standby: bool = false
 	var _sprite: Sprite2D = null
 	var _hit_flash: float = 0.0
@@ -120,7 +121,7 @@ class FactionHQNode:
 				_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				_sprite.position = Vector2(0.0, -30.0)
 				_sprite.modulate = sprite_tint
-				DEPTH_PERSP.apply_to_visual(_sprite, 0.22, global_position.y)
+				DEPTH_PERSP.apply_to_visual(_sprite, sprite_scale_base, global_position.y)
 				add_child(_sprite)
 		queue_redraw()
 
@@ -334,6 +335,26 @@ func _build_hud() -> void:
 	DeusUiKit.style_label(_title_lbl, 12, DeusUiKit.C_ACCENT)
 	_top_hbox.add_child(_title_lbl)
 
+	_res_lbl = Label.new()
+	DeusUiKit.style_label(_res_lbl, 12, DeusUiKit.C_TEXT, false)
+	_top_hbox.add_child(_res_lbl)
+
+	# لوحة تبديل الساحة والفصائل المنسدلة (تبدأ مطوية لتجنب حجب ساحة اللعب)
+	var controls_drawer := PanelContainer.new()
+	controls_drawer.name = "ScenarioControlsDrawer"
+	controls_drawer.visible = false
+	controls_drawer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	controls_drawer.offset_left = 10.0
+	controls_drawer.offset_top = 56.0
+	controls_drawer.offset_right = 760.0
+	controls_drawer.offset_bottom = 102.0
+	controls_drawer.add_theme_stylebox_override("panel", bar_style)
+	_hud_root.add_child(controls_drawer)
+
+	var ctrl_h := HBoxContainer.new()
+	ctrl_h.add_theme_constant_override("separation", 6)
+	controls_drawer.add_child(ctrl_h)
+
 	# أزرار الساحة 1 / الساحة 2
 	for idx: int in range(2):
 		var a_btn := Button.new()
@@ -342,7 +363,7 @@ func _build_hud() -> void:
 		a_btn.focus_mode = Control.FOCUS_NONE
 		DeusUiKit.style_button(a_btn, 11)
 		a_btn.pressed.connect(func() -> void: switch_arena(idx))
-		_top_hbox.add_child(a_btn)
+		ctrl_h.add_child(a_btn)
 		_arena_btns.append(a_btn)
 
 	# تبديل الفصيلين (من الـ 5)
@@ -350,7 +371,7 @@ func _build_hud() -> void:
 	_player_opt.name = "PlayerFactionOption"
 	_player_opt.focus_mode = Control.FOCUS_NONE
 	_player_opt.custom_minimum_size = Vector2(118.0, 28.0)
-	_top_hbox.add_child(_player_opt)
+	ctrl_h.add_child(_player_opt)
 
 	var swap_btn := Button.new()
 	swap_btn.name = "SwapFactionsButton"
@@ -359,13 +380,13 @@ func _build_hud() -> void:
 	swap_btn.focus_mode = Control.FOCUS_NONE
 	DeusUiKit.style_button(swap_btn, 12)
 	swap_btn.pressed.connect(swap_factions)
-	_top_hbox.add_child(swap_btn)
+	ctrl_h.add_child(swap_btn)
 
 	_rival_opt = OptionButton.new()
 	_rival_opt.name = "RivalFactionOption"
 	_rival_opt.focus_mode = Control.FOCUS_NONE
 	_rival_opt.custom_minimum_size = Vector2(118.0, 28.0)
-	_top_hbox.add_child(_rival_opt)
+	ctrl_h.add_child(_rival_opt)
 
 	_populate_faction_options()
 	_player_opt.item_selected.connect(_on_player_faction_selected)
@@ -377,13 +398,7 @@ func _build_hud() -> void:
 	rotate_btn.focus_mode = Control.FOCUS_NONE
 	DeusUiKit.style_button(rotate_btn, 11)
 	rotate_btn.pressed.connect(rotate_factions)
-	_top_hbox.add_child(rotate_btn)
-
-	_res_lbl = Label.new()
-	DeusUiKit.style_label(_res_lbl, 12, DeusUiKit.C_TEXT, false)
-	_top_hbox.add_child(_res_lbl)
-
-	hero_bridge.build_toggle_button(_top_hbox)
+	ctrl_h.add_child(rotate_btn)
 
 	var hub_btn := Button.new()
 	hub_btn.name = "ConflictHubButton"
@@ -391,8 +406,23 @@ func _build_hud() -> void:
 	hub_btn.focus_mode = Control.FOCUS_NONE
 	DeusUiKit.style_button(hub_btn, 11)
 	hub_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
-	_top_hbox.add_child(hub_btn)
+	ctrl_h.add_child(hub_btn)
 
+	var ctrl_toggle_btn := Button.new()
+	ctrl_toggle_btn.name = "ToggleScenarioControlsButton"
+	ctrl_toggle_btn.text = "⚙️ الفصائل والساحة ▾"
+	ctrl_toggle_btn.focus_mode = Control.FOCUS_NONE
+	DeusUiKit.style_button(ctrl_toggle_btn, 11)
+	_top_hbox.add_child(ctrl_toggle_btn)
+
+	var info_toggle_btn := Button.new()
+	info_toggle_btn.name = "ToggleArenaInfoButton"
+	info_toggle_btn.text = "ℹ️ الساحة ▾"
+	info_toggle_btn.focus_mode = Control.FOCUS_NONE
+	DeusUiKit.style_button(info_toggle_btn, 11)
+	_top_hbox.add_child(info_toggle_btn)
+
+	hero_bridge.build_toggle_button(_top_hbox)
 	FLOW.make_map_button(_top_hbox)
 	if faction_protocol != null:
 		faction_protocol.call("mount_ui", _top_hbox, _hud_root)
@@ -402,11 +432,11 @@ func _build_hud() -> void:
 	offscreen_indicators.name = "RTSOffscreenIndicators"
 	_hud_root.add_child(offscreen_indicators)
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(_hud_root, _top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 100.0, true)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(_hud_root, _top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 58.0, false)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	_hud_root.add_child(squad_bar)
-	squad_bar.call("bind_selection_manager", selection_manager, -102.0)
+	squad_bar.call("bind_selection_manager", selection_manager, -8.0)
 
 	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
 	add_child(pause_menu)
@@ -416,16 +446,34 @@ func _build_hud() -> void:
 	mission_debrief.name = "RTSMissionDebrief"
 	add_child(mission_debrief)
 
-	# شريط معلومات الساحة والميكانيكية والأهداف
+	# شريط معلومات الساحة والميكانيكية والأهداف (يبدأ مطويًا ويفتح عبر زر ℹ️ الساحة)
 	var info_bar := PanelContainer.new()
 	info_bar.name = "ArenaInfoBar"
+	info_bar.visible = false
 	info_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	info_bar.offset_left = 10.0
-	info_bar.offset_top = 60.0
+	info_bar.offset_top = 56.0
 	info_bar.offset_right = -10.0
-	info_bar.offset_bottom = 94.0
+	info_bar.offset_bottom = 92.0
 	info_bar.add_theme_stylebox_override("panel", bar_style)
 	_hud_root.add_child(info_bar)
+
+	ctrl_toggle_btn.pressed.connect(func() -> void:
+		var next_v: bool = not controls_drawer.visible
+		controls_drawer.visible = next_v
+		if next_v:
+			info_bar.visible = false
+			info_toggle_btn.text = "ℹ️ الساحة ▾"
+		ctrl_toggle_btn.text = "⚙️ الفصائل والساحة ▴" if next_v else "⚙️ الفصائل والساحة ▾"
+	)
+	info_toggle_btn.pressed.connect(func() -> void:
+		var next_v: bool = not info_bar.visible
+		info_bar.visible = next_v
+		if next_v:
+			controls_drawer.visible = false
+			ctrl_toggle_btn.text = "⚙️ الفصائل والساحة ▾"
+		info_toggle_btn.text = "ℹ️ الساحة ▴" if next_v else "ℹ️ الساحة ▾"
+	)
 
 	var info_h := HBoxContainer.new()
 	info_h.add_theme_constant_override("separation", 14)
@@ -444,16 +492,33 @@ func _build_hud() -> void:
 	DeusUiKit.style_label(_rival_hq_lbl, 12, DeusUiKit.C_DANGER)
 	info_h.add_child(_rival_hq_lbl)
 
-	# الشريط السفلي: الإنتاج + التحديد + الإشعارات
+	# الشريط السفلي: الإنتاج + التحديد + الإشعارات (يبدأ مطويًا ويفتح عبر زر منسدل)
 	var bot_bar := PanelContainer.new()
 	bot_bar.name = "BottomCommandBar"
-	bot_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bot_bar.offset_left = 10.0
-	bot_bar.offset_top = -94.0
-	bot_bar.offset_right = -10.0
-	bot_bar.offset_bottom = -10.0
+	bot_bar.visible = false
+	bot_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	bot_bar.offset_left = -360.0
+	bot_bar.offset_top = -124.0
+	bot_bar.offset_right = 360.0
+	bot_bar.offset_bottom = -52.0
 	bot_bar.add_theme_stylebox_override("panel", bar_style)
 	_hud_root.add_child(bot_bar)
+
+	var prod_toggle_btn := Button.new()
+	prod_toggle_btn.name = "ToggleProductionBarButton"
+	prod_toggle_btn.text = "🏭 إنتاج الوحدات ▴"
+	prod_toggle_btn.focus_mode = Control.FOCUS_NONE
+	prod_toggle_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prod_toggle_btn.offset_left = -245.0
+	prod_toggle_btn.offset_right = -88.0
+	prod_toggle_btn.offset_top = -38.0
+	prod_toggle_btn.offset_bottom = -8.0
+	DeusUiKit.style_button(prod_toggle_btn, 11)
+	prod_toggle_btn.pressed.connect(func() -> void:
+		bot_bar.visible = not bot_bar.visible
+		prod_toggle_btn.text = "🏭 إنتاج الوحدات ▾" if bot_bar.visible else "🏭 إنتاج الوحدات ▴"
+	)
+	_hud_root.add_child(prod_toggle_btn)
 
 	var bot_v := VBoxContainer.new()
 	bot_v.add_theme_constant_override("separation", 4)
@@ -463,12 +528,12 @@ func _build_hud() -> void:
 	row1.add_theme_constant_override("separation", 8)
 	bot_v.add_child(row1)
 
-	for slot_idx: int in range(3):
+	for slot_idx: int in range(5):
 		var p_btn := Button.new()
 		p_btn.name = "ProduceBtn_%d" % slot_idx
 		p_btn.focus_mode = Control.FOCUS_NONE
-		p_btn.custom_minimum_size = Vector2(150.0, 28.0)
-		DeusUiKit.style_button(p_btn, 11)
+		p_btn.custom_minimum_size = Vector2(126.0, 28.0)
+		DeusUiKit.style_button(p_btn, 10)
 		p_btn.pressed.connect(func() -> void: _produce_unit(slot_idx))
 		row1.add_child(p_btn)
 		_produce_btns.append(p_btn)
@@ -677,7 +742,8 @@ func _rebuild_match() -> void:
 	if reactive_bg != null:
 		reactive_bg.apply_background_by_id(str(arena_dict.get("bg_id", "cyber_oracle_sanctum")))
 
-	economy.setup_initial(80, 320, true, 50)
+	var s_res: Dictionary = REGISTRY.get_starting_resources()
+	economy.setup_initial(int(s_res.get("energy", 80)), int(s_res.get("alloys", 320)), true, int(s_res.get("data", 50)))
 	economy.call("set_data_income", 1.5)
 	arena_mechanics.setup(iso_map, units_layer, economy, arena_id, p_col, r_col)
 	if faction_protocol != null:
@@ -697,11 +763,13 @@ func _rebuild_match() -> void:
 	var p_hq_cell: Vector2i = anchors["player_hq"] as Vector2i
 	rts_camera.configure_bounds(bounds, iso_map.cell_to_world(p_hq_cell))
 
-	# مقرا الفصيلين
+	# مقرا الفصيلين + منشآت القاعدة المرافقة لكل فصيل
 	_player_hq = _spawn_hq(p_fac, "deus", p_col, p_hq_cell, "PlayerHQ")
 	var r_hq_cell: Vector2i = anchors["rival_hq"] as Vector2i
 	_rival_hq = _spawn_hq(r_fac, "ares", r_col, r_hq_cell, "RivalHQ")
 	_rival_hq.connect("hq_standby_reached", _on_rival_hq_standby)
+	_spawn_base_buildings(p_fac, "deus", p_col, p_hq_cell, "PlayerBase")
+	_spawn_base_buildings(r_fac, "ares", r_col, r_hq_cell, "RivalBase")
 
 	# العقد التكتيكية الثلاث
 	_objective_nodes.clear()
@@ -771,6 +839,7 @@ func _rebuild_match() -> void:
 		commander_ai.call("configure", {
 			"faction_id": "ares",
 			"doctrine_id": rival_faction_id,
+			"ai_profile": REGISTRY.selected_ai_profile,
 			"iso_map": iso_map,
 			"units_layer": units_layer,
 			"buildings_layer": buildings_layer,
@@ -802,6 +871,44 @@ func _spawn_hq(fac: Dictionary, logic_faction: String, accent: Color, cell: Vect
 	return hq
 
 
+func _spawn_base_buildings(fac: Dictionary, logic_faction: String, accent: Color, hq_cell: Vector2i, prefix: String) -> void:
+	var b_list: Array = fac.get("base_buildings", []) as Array
+	if b_list.is_empty():
+		return
+	var tint: Color = Color.from_string(str(fac.get("hq_tint", "#FFFFFF")), Color.WHITE)
+	var candidate_offsets: Array[Vector2i] = [
+		Vector2i(-2, 0), Vector2i(0, -2), Vector2i(-2, -2),
+		Vector2i(2, -1), Vector2i(-1, 2), Vector2i(2, 2),
+	]
+	var used_idx: int = 0
+	for b_path_v: Variant in b_list:
+		var b_path: String = str(b_path_v)
+		if b_path.is_empty() or not ResourceLoader.exists(b_path):
+			continue
+		var target_cell: Vector2i = hq_cell
+		while used_idx < candidate_offsets.size():
+			var cand: Vector2i = hq_cell + candidate_offsets[used_idx]
+			used_idx += 1
+			if cand != hq_cell and iso_map.is_cell_walkable(cand):
+				target_cell = cand
+				break
+		if target_cell == hq_cell:
+			continue
+		var b_node := FactionHQNode.new()
+		b_node.name = "%s_%d" % [prefix, used_idx]
+		b_node.faction_id = logic_faction
+		b_node.visual_faction_id = str(fac.get("id", logic_faction))
+		b_node.display_name_ar = str(fac.get("code", logic_faction.to_upper()))
+		b_node.accent_color = accent
+		b_node.sprite_path = b_path
+		b_node.sprite_tint = tint
+		b_node.sprite_scale_base = 0.17
+		b_node.max_sync = 260.0
+		b_node.sync_level = 260.0
+		b_node.position = iso_map.cell_to_world(target_cell)
+		buildings_layer.add_child(b_node)
+
+
 func _spawn_faction_unit(visual_fid: String, logic_fid: String, spec: Dictionary, cell: Vector2i, node_name: String) -> CharacterBody2D:
 	var udata := RTSUnitData.new()
 	udata.unit_id = "%s_%s" % [visual_fid, str(spec.get("slot", "trooper"))]
@@ -816,6 +923,7 @@ func _spawn_faction_unit(visual_fid: String, logic_fid: String, spec: Dictionary
 	unit.unit_data = udata
 	unit.faction_id = logic_fid
 	unit.visual_faction_id = visual_fid
+	unit.native_faces_right = true
 	unit.sprite_path = str(spec.get("sprite", ""))
 	unit.custom_sprite_scale = float(spec.get("sprite_scale", 0.125))
 	unit.sprite_offset_y = float(spec.get("offset_y", -20.0))
@@ -1017,6 +1125,10 @@ func _trigger_victory(reason_ar: String) -> void:
 		_next_arena_btn.text = "▶ الانتقال إلى الساحة %d" % (2 if active_arena_index == 0 else 1)
 	if _victory_panel != null:
 		_victory_panel.visible = true
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		var cs: Node = get_tree().root.get_node_or_null("CampaignState")
+		if cs != null and cs.has_method("record_skirmish_win"):
+			cs.call("record_skirmish_win", player_faction_id, rival_faction_id)
 	scenario_won.emit(active_scenario_id, arena_id, player_faction_id, rival_faction_id)
 
 
@@ -1034,12 +1146,17 @@ func _refresh_hud_headers(sc: Dictionary, arena_dict: Dictionary, p_fac: Diction
 		var active: bool = idx == active_arena_index
 		btn.modulate = Color("#00FFA3") if active else Color.WHITE
 	var roster: Array = p_fac.get("roster", []) as Array
-	for slot_idx: int in range(mini(_produce_btns.size(), roster.size())):
-		var spec: Dictionary = roster[slot_idx] as Dictionary
-		_produce_btns[slot_idx].text = "+ %s (%d 🔩)" % [
-			str(spec.get("label_ar", "وحدة")),
-			int(spec.get("cost_alloys", 60)),
-		]
+	for slot_idx: int in range(_produce_btns.size()):
+		var pbtn: Button = _produce_btns[slot_idx]
+		if slot_idx < roster.size():
+			var spec: Dictionary = roster[slot_idx] as Dictionary
+			pbtn.visible = true
+			pbtn.text = "+ %s (%d 🔩)" % [
+				str(spec.get("label_ar", "وحدة")),
+				int(spec.get("cost_alloys", 60)),
+			]
+		else:
+			pbtn.visible = false
 	_on_mechanic_alert(str(arena_dict.get("mechanic_summary_ar", "")))
 
 

@@ -27,12 +27,28 @@ func _run_test() -> void:
 			return
 		var roster: Array = fac.get("roster", []) as Array
 		if roster.size() < 3:
-			_fail("Faction %s must define 3 roster units" % str(fac.get("id", "")))
+			_fail("Faction %s must define 3+ roster units" % str(fac.get("id", "")))
+			return
+		var fid_chk: String = str(fac.get("id", ""))
+		if fid_chk in ["oracle", "prometheus", "gaia"] and roster.size() < 5:
+			_fail("Faction %s must include expanded drones/medevac roster (>=5), got %d" % [fid_chk, roster.size()])
 			return
 		for item: Variant in roster:
 			var sp: String = str((item as Dictionary).get("sprite", ""))
 			if not ResourceLoader.exists(sp):
 				_fail("Missing unit sprite: %s" % sp)
+				return
+			var b_sp: String = sp.replace(".png", "_back.png")
+			if fid_chk in ["oracle", "prometheus", "gaia"] and not ResourceLoader.exists(b_sp):
+				_fail("Missing back sprite for %s unit: %s" % [fid_chk, b_sp])
+				return
+		var base_blds: Array = fac.get("base_buildings", []) as Array
+		if fid_chk in ["deus", "gaia", "oracle", "prometheus"] and base_blds.is_empty():
+			_fail("Faction %s must define base_buildings in conflict_scenarios.json" % fid_chk)
+			return
+		for bb: Variant in base_blds:
+			if not ResourceLoader.exists(str(bb)):
+				_fail("Missing base_building sprite: %s" % str(bb))
 				return
 
 	# 2. التحقق من السيناريوهات الثلاثة والساحات الست الفريدة

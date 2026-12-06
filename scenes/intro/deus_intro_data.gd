@@ -11,6 +11,10 @@ const ASSET_DEUS_CC: String = "res://assets/processed/deus/buildings/deus_comman
 const ASSET_DEUS_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
 const ASSET_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
 const ASSET_GAIA_CHAMP: String = "res://assets/processed/gaia/units/gaia_champion.png"
+const ASSET_ORACLE_HQ: String = "res://assets/processed/oracle/buildings/oracle_hq.png"
+const ASSET_ORACLE_CHAMP: String = "res://assets/processed/oracle/units/oracle_champion.png"
+const ASSET_PROM_HQ: String = "res://assets/processed/prometheus/buildings/prometheus_hq.png"
+const ASSET_PROM_CHAMP: String = "res://assets/processed/prometheus/units/prometheus_champion.png"
 
 const PANELS: Array[Dictionary] = [
 	{
