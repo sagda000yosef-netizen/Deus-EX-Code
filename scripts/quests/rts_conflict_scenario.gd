@@ -34,6 +34,7 @@ const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
 const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
 const COMMANDER_AI_SCRIPT := preload("res://scripts/ai/rts_commander_ai.gd")
 const CYBER_WARFARE_SCRIPT := preload("res://scripts/managers/rts_cyber_warfare.gd")
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 @export var default_scenario_id: String = "prophecy_vs_forest"
 @export var default_arena_index: int = 0
@@ -304,16 +305,9 @@ func _build_hud() -> void:
 	_hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(_hud_root)
+	CLASSIC_FRAME.mount_outer_frame(_hud_root, Color("#C8A45D"))
 
-	var bar_style := StyleBoxFlat.new()
-	bar_style.bg_color = DeusUiKit.C_PANEL_BG
-	bar_style.border_color = DeusUiKit.C_ACCENT
-	bar_style.set_border_width_all(1)
-	bar_style.set_corner_radius_all(8)
-	bar_style.content_margin_left = 10.0
-	bar_style.content_margin_right = 10.0
-	bar_style.content_margin_top = 6.0
-	bar_style.content_margin_bottom = 6.0
+	var bar_style := CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.92, false)
 
 	# الشريط العلوي
 	var top_bar := PanelContainer.new()
@@ -630,6 +624,8 @@ func _build_victory_panel() -> void:
 
 	if cyber_warfare != null:
 		cyber_warfare.call("mount_ui", _hud_root, -118.0)
+
+	CLASSIC_FRAME.style_hud_buttons(_hud_root, Color("#C8A45D"))
 
 
 func _populate_faction_options() -> void:

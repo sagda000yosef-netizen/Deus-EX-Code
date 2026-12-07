@@ -26,6 +26,7 @@ const SQUAD_BAR_SCRIPT := preload("res://ui/hud/rts_squad_command_bar.gd")
 const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
 const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
 const BLD_PP_RES := preload("res://data/buildings/deus_power_plant.tres")
@@ -582,16 +583,9 @@ func _build_hud() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(root)
+	CLASSIC_FRAME.mount_outer_frame(root, Color("#C8A45D"))
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.08, 0.16, 0.78)
-	style.border_color = Color(0.0, 0.83, 1.0, 0.7)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 6.0
-	style.content_margin_bottom = 6.0
+	var style := CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.92, false)
 
 	# الشريط العلوي
 	var top := PanelContainer.new()
@@ -936,6 +930,7 @@ func _build_hud() -> void:
 	)
 	vic_btns.add_child(vic_map)
 
+	CLASSIC_FRAME.style_hud_buttons(root, Color("#C8A45D"))
 	_refresh_defense_hud()
 
 

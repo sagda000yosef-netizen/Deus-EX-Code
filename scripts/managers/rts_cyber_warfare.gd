@@ -14,6 +14,7 @@ signal status_message(msg: String)
 
 const LANG := preload("res://scripts/core/rts_language.gd")
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 const ABILITIES: Dictionary = {
 	"emp_disrupt": {
@@ -316,16 +317,7 @@ func mount_ui(hud_root: Control, bottom_offset: float = -82.0) -> PanelContainer
 	_bar_panel.offset_right = 647.0
 	_bar_panel.offset_bottom = resolved_bottom
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.07, 0.16, 0.88)
-	sb.border_color = Color(0.22, 0.74, 0.97, 0.65)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	_bar_panel.add_theme_stylebox_override("panel", sb)
+	_bar_panel.add_theme_stylebox_override("panel", CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.92, false))
 	hud_root.add_child(_bar_panel)
 
 	var hbox := HBoxContainer.new()
@@ -339,6 +331,7 @@ func mount_ui(hud_root: Control, bottom_offset: float = -82.0) -> PanelContainer
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.add_theme_font_size_override("font_size", 11)
+		CLASSIC_FRAME.style_dropdown_button(btn, Color("#C8A45D"))
 		btn.pressed.connect(func() -> void: set_pending_ability(ab_id))
 		hbox.add_child(btn)
 		_buttons[ab_id] = btn
@@ -352,6 +345,7 @@ func mount_ui(hud_root: Control, bottom_offset: float = -82.0) -> PanelContainer
 	_toggle_btn.offset_top = -38.0
 	_toggle_btn.offset_bottom = -10.0
 	_toggle_btn.add_theme_font_size_override("font_size", 11)
+	CLASSIC_FRAME.style_dropdown_button(_toggle_btn, Color("#C8A45D"))
 	_toggle_btn.pressed.connect(func() -> void:
 		if _bar_panel != null and is_instance_valid(_bar_panel):
 			_bar_panel.visible = not _bar_panel.visible

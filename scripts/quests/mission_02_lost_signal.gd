@@ -10,6 +10,7 @@ extends "res://scripts/quests/rts_mission_base.gd"
 const RELAY_SCRIPT := preload("res://scripts/buildings/rts_comm_relay.gd")
 const JAMMER_SCRIPT := preload("res://scripts/buildings/rts_signal_interference.gd")
 const MISSION_DATA_RES := preload("res://data/missions/mission_02_lost_signal_data.tres")
+const HUD_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 const SPRITE_ENG12: String = "res://assets/cyberforge/characters/ENG-12_character.png"
 const SPRITE_SHIELD_DRN: String = "res://assets/processed/deus/units/deus_maintenance_drone.png"
@@ -217,7 +218,7 @@ func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, style: Styl
 	radar_panel.offset_top = 48.0
 	radar_panel.offset_right = -10.0
 	radar_panel.offset_bottom = 228.0
-	radar_panel.add_theme_stylebox_override("panel", style)
+	radar_panel.add_theme_stylebox_override("panel", HUD_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.95, true))
 	hud_root.add_child(radar_panel)
 
 	var r_vbox := VBoxContainer.new()
@@ -228,7 +229,7 @@ func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, style: Styl
 	r_lbl.text = "📡 RADAR (يسار:كاميرا | يمين:أمر)"
 	r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r_lbl.add_theme_font_size_override("font_size", 9)
-	r_lbl.add_theme_color_override("font_color", Color("#00F0FF"))
+	r_lbl.add_theme_color_override("font_color", Color("#EAD096"))
 	r_vbox.add_child(r_lbl)
 
 	radar_widget = RADAR_SCRIPT.new() as Control
@@ -242,11 +243,16 @@ func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, style: Styl
 
 	var toggle_radar_btn := Button.new()
 	toggle_radar_btn.name = "ToggleRadarButton"
-	toggle_radar_btn.text = "📡 [M]"
+	toggle_radar_btn.text = "📡 [M] ▾"
 	toggle_radar_btn.focus_mode = Control.FOCUS_NONE
 	toggle_radar_btn.add_theme_font_size_override("font_size", 11)
+	HUD_FRAME.style_dropdown_button(toggle_radar_btn, Color("#C8A45D"))
 	toggle_radar_btn.pressed.connect(func() -> void:
 		radar_panel.visible = not radar_panel.visible
+	)
+	radar_panel.visibility_changed.connect(func() -> void:
+		if is_instance_valid(toggle_radar_btn):
+			toggle_radar_btn.text = "📡 [M] ▴" if radar_panel.visible else "📡 [M] ▾"
 	)
 	top_hbox.add_child(toggle_radar_btn)
 

@@ -9,6 +9,7 @@ signal objective_updated(obj_index: int, completed: bool)
 
 const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd")
 const ONBOARDING_SCRIPT := preload("res://scripts/managers/rts_mission1_onboarding.gd")
+const HUD_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 const MISSION_02_SCENE_PATH: String = "res://scenes/battlefield/mission_02_lost_signal.tscn"
 
 var onboarding: Node2D = null
@@ -437,6 +438,8 @@ func _build_mission_hud() -> void:
 	next_m2_btn.custom_minimum_size = Vector2(280.0, 38.0)
 	next_m2_btn.pressed.connect(_go_to_mission_02)
 	v_box.add_child(next_m2_btn)
+
+	HUD_FRAME.style_hud_buttons(root, Color("#00D4FF"))
 
 
 func _go_to_mission_02() -> void:

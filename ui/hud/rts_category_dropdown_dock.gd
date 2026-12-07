@@ -12,6 +12,8 @@ signal produce_unit_requested(unit_id: String)
 signal skill_research_requested(skill_id: String)
 signal building_upgrade_requested(building_id: String)
 
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
+
 var progression_tree: Node = null
 
 var _dock_bar: PanelContainer = null
@@ -30,16 +32,7 @@ func _ready() -> void:
 
 
 func _make_style(alpha: float = 0.86) -> StyleBoxFlat:
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.04, 0.08, 0.16, alpha)
-	st.border_color = Color(0.0, 0.83, 1.0, 0.72)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(6)
-	st.content_margin_left = 6.0
-	st.content_margin_right = 6.0
-	st.content_margin_top = 4.0
-	st.content_margin_bottom = 4.0
-	return st
+	return CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), maxf(alpha, 0.88), false)
 
 
 func _build_ui() -> void:
@@ -72,6 +65,7 @@ func _build_ui() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.custom_minimum_size = Vector2(96.0, 24.0)
 		btn.add_theme_font_size_override("font_size", 11)
+		CLASSIC_FRAME.style_dropdown_button(btn, Color("#C8A45D"))
 		btn.pressed.connect(_toggle_menu.bind(k))
 		hbox.add_child(btn)
 		if k == "notifications":

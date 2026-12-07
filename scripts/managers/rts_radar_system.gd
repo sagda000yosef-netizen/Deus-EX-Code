@@ -8,6 +8,7 @@ signal radar_focus_requested(world_pos: Vector2)
 signal radar_move_order_requested(world_pos: Vector2)
 
 const FOG_SCRIPT := preload("res://scripts/managers/rts_fog_of_war.gd")
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 var iso_map: Node2D = null
 var fog_of_war: Node2D = null
@@ -61,16 +62,7 @@ static func mount_collapsible_radar(
 	var panel := PanelContainer.new()
 	panel.name = "TacticalMinimapPanel"
 	panel.visible = default_visible
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.04, 0.08, 0.16, 0.84)
-	st.border_color = Color(0.0, 0.83, 1.0, 0.72)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(8)
-	st.content_margin_left = 6.0
-	st.content_margin_right = 6.0
-	st.content_margin_top = 4.0
-	st.content_margin_bottom = 6.0
-	panel.add_theme_stylebox_override("panel", st)
+	panel.add_theme_stylebox_override("panel", CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.95, true))
 
 	if corner == "bottom_right":
 		panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -94,7 +86,7 @@ static func mount_collapsible_radar(
 	hdr.text = "📡 رادار [M]"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_font_size_override("font_size", 10)
-	hdr.add_theme_color_override("font_color", Color("#00F0FF"))
+	hdr.add_theme_color_override("font_color", Color("#EAD096"))
 	vb.add_child(hdr)
 
 	var radar_script: GDScript = load("res://scripts/managers/rts_radar_system.gd") as GDScript
@@ -123,6 +115,7 @@ static func mount_collapsible_radar(
 		btn.text = "📡 [M] ▴" if default_visible else "📡 [M] ▾"
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_font_size_override("font_size", 11)
+		CLASSIC_FRAME.style_dropdown_button(btn, Color("#C8A45D"))
 		btn.pressed.connect(func() -> void:
 			panel.visible = not panel.visible
 		)
@@ -209,8 +202,19 @@ func _cell_to_radar(cell: Vector2i, map_size: Vector2i) -> Vector2:
 
 func _draw() -> void:
 	var bg_rect := Rect2(Vector2.ZERO, size)
-	draw_rect(bg_rect, Color(0.03, 0.07, 0.14, 0.94), true)
-	draw_rect(bg_rect, Color("#00D4FF"), false, 1.8)
+	draw_rect(bg_rect, Color(0.04, 0.07, 0.11, 0.96), true)
+	draw_rect(bg_rect, Color("#C8A45D"), false, 2.0)
+	draw_rect(Rect2(Vector2(2.0, 2.0), size - Vector2(4.0, 4.0)), Color("#0A0D12"), false, 1.2)
+	var tick: float = 6.0
+	var brass_hi := Color("#EAD096")
+	draw_line(Vector2(0.0, 0.0), Vector2(tick, 0.0), brass_hi, 2.0)
+	draw_line(Vector2(0.0, 0.0), Vector2(0.0, tick), brass_hi, 2.0)
+	draw_line(Vector2(size.x - tick, 0.0), Vector2(size.x, 0.0), brass_hi, 2.0)
+	draw_line(Vector2(size.x, 0.0), Vector2(size.x, tick), brass_hi, 2.0)
+	draw_line(Vector2(0.0, size.y), Vector2(tick, size.y), brass_hi, 2.0)
+	draw_line(Vector2(0.0, size.y - tick), Vector2(0.0, size.y), brass_hi, 2.0)
+	draw_line(Vector2(size.x - tick, size.y), Vector2(size.x, size.y), brass_hi, 2.0)
+	draw_line(Vector2(size.x, size.y - tick), Vector2(size.x, size.y), brass_hi, 2.0)
 
 	if iso_map == null:
 		return

@@ -11,6 +11,7 @@ const MAINT_DRONE_SCRIPT := preload("res://scripts/units/rts_maintenance_drone.g
 const MEDEVAC_HELI_SCRIPT := preload("res://scripts/units/rts_medevac_helicopter.gd")
 const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd")
 const MINING_SCRIPT := preload("res://scripts/economy/rts_mining_system.gd")
+const HUD_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 const BLD_HQ_RES := preload("res://data/buildings/gaia_hq.tres")
 const GAIA_BLD_PP_RES := preload("res://data/buildings/gaia_power_plant.tres")
@@ -609,6 +610,7 @@ func _build_mission_hud() -> void:
 	back_map_btn.pressed.connect(func() -> void: FLOW.return_to_sector_map(get_tree()))
 	v_box.add_child(back_map_btn)
 
+	HUD_FRAME.style_hud_buttons(root, Color("#00FFA3"))
 	_on_status_message("🌿 قطاع GAIA جاهز: ابنِ محطة الطاقة ومصنع الوحدات وأي منشأة توسّع، ثم درّب وحدات GAIA وحيّد دورية ARES.")
 
 

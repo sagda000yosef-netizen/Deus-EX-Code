@@ -67,6 +67,10 @@ func _on_hero_control_changed(active: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
-		if k.pressed and not k.echo and k.keycode == KEY_E:
-			toggle_hero_control()
-			get_viewport().set_input_as_handled()
+		if k.pressed and not k.echo:
+			if k.keycode == KEY_E:
+				toggle_hero_control()
+				get_viewport().set_input_as_handled()
+			elif k.keycode == KEY_F and hero_node != null and is_instance_valid(hero_node) and rts_camera != null:
+				rts_camera.call("focus_on", hero_node.global_position)
+				get_viewport().set_input_as_handled()

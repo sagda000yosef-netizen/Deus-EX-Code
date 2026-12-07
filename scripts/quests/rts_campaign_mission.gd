@@ -73,6 +73,7 @@ const MISSIONS: Dictionary = {
 		"plate": "res://assets/environment/terrain/arena_gaia_bio_domain.png",
 		"rim": Color("#34F5B5"),
 		"bg_id": "gaia_bio_domain",
+		"biome_id": "dune_desert",
 		"protocol": "prometheus",
 		"ai_doctrine": "prometheus",
 		"use_commander_ai": true,
@@ -180,6 +181,7 @@ const MISSIONS: Dictionary = {
 		"plate": "res://assets/environment/terrain/arena_ares_iron_front.png",
 		"rim": Color("#EF4444"),
 		"bg_id": "ares_iron_front",
+		"biome_id": "volcanic_wastes",
 		"protocol": "ares",
 		"ai_doctrine": "ares",
 		"use_commander_ai": true,
@@ -255,7 +257,7 @@ func _get_mission_config() -> Dictionary:
 	var data: Resource = _get_mission_data()
 	var alloys_val: int = int(data.get("starting_alloys")) if data != null else 560
 	var energy_val: int = int(data.get("starting_energy")) if data != null else 120
-	return {
+	var cfg_dict: Dictionary = {
 		"stage_id": mission_id,
 		"hud_name": "CampaignMissionHUD",
 		"arena_plate_path": str(sp.get("plate", "res://assets/environment/terrain/arena_deus_reboot_citadel.png")),
@@ -291,6 +293,9 @@ func _get_mission_config() -> Dictionary:
 		"victory_next_btn_text": LANG.pick("▶ Continue Campaign", "▶ متابعة الحملة"),
 		"victory_btn_width": 340.0,
 	}
+	if sp.has("biome_id"):
+		cfg_dict["biome_id"] = str(sp["biome_id"])
+	return cfg_dict
 
 
 func _build_objective_specs() -> Array[Dictionary]:

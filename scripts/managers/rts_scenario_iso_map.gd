@@ -17,6 +17,22 @@ func _ready() -> void:
 	super._ready()
 
 
+func _resolve_biome_id() -> String:
+	if not biome_id.is_empty():
+		return biome_id
+	match arena_id:
+		"bio_dome_sanctuary", "cyber_root_citadel":
+			return "aoe_grassland"
+		"maglev_sky_viaducts":
+			return "dune_desert"
+		"geothermal_rift_foundry":
+			return "volcanic_wastes"
+		"orbital_prism_observatory", "silent_vault_catacombs":
+			return "tundra_highlands"
+		_:
+			return "aoe_grassland"
+
+
 func configure_arena(new_arena_id: String, p_color: Color, r_color: Color) -> void:
 	arena_id = new_arena_id
 	player_accent = p_color
@@ -249,6 +265,7 @@ func set_dynamic_cells_open(cells: Array[Vector2i], open: bool) -> void:
 		if tile_layer != null:
 			tile_layer.set_cell(cell, 0, Vector2i(new_type, 0))
 		if open:
+			remove_cell_prop(cell)
 			if _dynamic_colliders.has(cell):
 				var existing: StaticBody2D = _dynamic_colliders[cell] as StaticBody2D
 				if existing != null and is_instance_valid(existing):

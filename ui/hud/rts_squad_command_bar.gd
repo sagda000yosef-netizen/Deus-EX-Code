@@ -7,6 +7,7 @@ extends PanelContainer
 
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 const LANG := preload("res://scripts/core/rts_language.gd")
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 var _selection_mgr: Node2D = null
 var _selected_units: Array[Node2D] = []
@@ -38,16 +39,7 @@ func _exit_tree() -> void:
 
 
 func _build_ui() -> void:
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.04, 0.08, 0.16, 0.86)
-	st.border_color = Color(0.0, 0.83, 1.0, 0.65)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(8)
-	st.content_margin_left = 8.0
-	st.content_margin_right = 8.0
-	st.content_margin_top = 4.0
-	st.content_margin_bottom = 4.0
-	add_theme_stylebox_override("panel", st)
+	add_theme_stylebox_override("panel", CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.92, false))
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 6)
@@ -137,6 +129,8 @@ func _build_ui() -> void:
 		)
 		_details_box.add_child(gb)
 		_group_btns.append(gb)
+
+	CLASSIC_FRAME.style_hud_buttons(self, Color("#C8A45D"))
 
 
 func bind_selection_manager(sel_mgr: Node2D, bottom_offset: float = -8.0) -> void:

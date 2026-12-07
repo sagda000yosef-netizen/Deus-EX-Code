@@ -31,6 +31,7 @@ const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const ECONOMY_BASE_SCRIPT := preload("res://scripts/managers/rts_economy_base.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const LANG := preload("res://scripts/core/rts_language.gd")
+const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 
 const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
 const BLD_PP_RES := preload("res://data/buildings/deus_power_plant.tres")
@@ -243,6 +244,8 @@ func _setup_world_systems() -> void:
 		iso_map.set("arena_plate_is_diamond", bool(_mission_cfg["arena_plate_is_diamond"]))
 	if _mission_cfg.has("arena_rim_color"):
 		iso_map.set("arena_rim_color", _mission_cfg["arena_rim_color"])
+	if _mission_cfg.has("biome_id"):
+		iso_map.set("biome_id", str(_mission_cfg["biome_id"]))
 	add_child(iso_map)
 
 	economy = ECONOMY_SCRIPT.new()
@@ -397,16 +400,7 @@ func _update_fog_and_visibility() -> void:
 # === واجهة المرحلة والأنظمة الملحقة ===
 
 func _create_hud_style(bg_col: Color, border_col: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg_col
-	style.border_color = border_col
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 5.0
-	style.content_margin_bottom = 5.0
-	return style
+	return CLASSIC_FRAME.make_classic_panel_style(border_col, clampf(bg_col.a, 0.86, 0.96), false)
 
 
 func _mount_shared_hud_systems(
@@ -419,6 +413,7 @@ func _mount_shared_hud_systems(
 	build_hero_toggle_btn: bool = true,
 	mount_hero_in_top_hbox: bool = false
 ) -> Node2D:
+	CLASSIC_FRAME.mount_outer_frame(hud_root, _mission_cfg.get("panel_border_color", Color("#C8A45D")) as Color)
 	var hero_bridge: Node = HERO_BRIDGE_SCRIPT.new()
 	hero_bridge.name = "RTSHeroStageBridge"
 	add_child(hero_bridge)
@@ -729,6 +724,8 @@ func _build_mission_hud() -> void:
 		next_vic_btn.custom_minimum_size = Vector2(float(_mission_cfg.get("victory_btn_width", 360.0)), 38.0)
 		next_vic_btn.pressed.connect(func() -> void: _go_scene(next_scene))
 		v_box.add_child(next_vic_btn)
+
+	CLASSIC_FRAME.style_hud_buttons(root, _mission_cfg.get("panel_border_color", Color("#C8A45D")) as Color)
 
 
 # === الأهداف وإكمال المرحلة ===
