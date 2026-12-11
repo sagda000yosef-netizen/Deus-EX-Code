@@ -1,4 +1,46 @@
 {
     "godotTools.editorPath.godot4": "c:\\godot\\Godot_v4.7.2-stable_win64.exe",
-    "CodeGPT.apiKey": "CodeGPT Plus Beta"
+    "godotTools.lsp.serverHost": "127.0.0.1",
+    "godotTools.lsp.serverPort": 6005,
+    "godotTools.lsp.autoReconnect.enabled": true,
+    "godotTools.inlayHints.gdscript": true,
+    "godotTools.scenePreview.previewRelatedScenes": "sameFolder",
+    "plantuml.render": "PlantUMLServer",
+    "plantuml.server": "https://www.plantuml.com/plantuml",
+    "CodeGPT.apiKey": "CodeGPT Plus Beta",
+    "[gdscript]": {
+        "editor.insertSpaces": false,
+        "editor.tabSize": 4,
+        "editor.detectIndentation": false
+    },
+    "[gdshader]": {
+        "editor.insertSpaces": false,
+        "editor.tabSize": 4
+    },
+    "[python]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4
+    },
+    "files.exclude": {
+        "**/.godot": true,
+        "**/__pycache__": true
+    },
+    "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true,
+        "**/.godot/**": true,
+        "**/Unity/**": true,
+        "**/Unreal Engine/**": true,
+        "**/build/**": true,
+        "**/__pycache__/**": true
+    },
+    "search.exclude": {
+        "**/.godot": true,
+        "**/Unity": true,
+        "**/Unreal Engine": true,
+        "**/build": true,
+        "**/__pycache__": true,
+        "**/*.uid": true,
+        "**/*.import": true
+    }
 }

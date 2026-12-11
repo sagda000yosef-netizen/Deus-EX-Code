@@ -1,0 +1,48 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GDScript: Launch Project",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "scene": "main",
+            "address": "127.0.0.1",
+            "port": 6007,
+            "debug_collisions": false,
+            "debug_paths": false,
+            "debug_navigation": false,
+            "additional_options": ""
+        },
+        {
+            "name": "GDScript: Launch Current Scene",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "scene": "current",
+            "address": "127.0.0.1",
+            "port": 6007,
+            "additional_options": ""
+        },
+        {
+            "name": "GDScript: Launch Project (Debug Collisions & Nav)",
+            "type": "godot",
+            "request": "launch",
+            "project": "${workspaceFolder}",
+            "scene": "main",
+            "address": "127.0.0.1",
+            "port": 6007,
+            "debug_collisions": true,
+            "debug_paths": true,
+            "debug_navigation": true,
+            "additional_options": ""
+        },
+        {
+            "name": "GDScript: Attach to Godot Editor",
+            "type": "godot",
+            "request": "attach",
+            "address": "127.0.0.1",
+            "port": 6007
+        }
+    ]
+}
