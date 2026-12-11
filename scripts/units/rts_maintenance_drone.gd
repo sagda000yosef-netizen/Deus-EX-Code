@@ -19,7 +19,9 @@ const DRONE_BACK_TEXTURE_PATH: String = "res://assets/processed/deus/units/deus_
 @export var back_texture_path: String = DRONE_BACK_TEXTURE_PATH
 @export var enable_ore_hauling: bool = false
 @export var ore_shipment_size: int = 12
+@export var faction_id: String = "deus"
 
+var is_in_standby: bool = false
 var home_pos: Vector2 = Vector2.ZERO
 var target_building: Node2D = null
 var is_repairing: bool = false
@@ -30,12 +32,19 @@ var is_hauling_ore: bool = false
 
 var _front_tex: Texture2D = null
 var _back_tex: Texture2D = null
+var _back_tex_path_resolved: String = ""
+var _back_tex_attempted: bool = false
+var _front_norm_scale: float = 0.095
+var _back_norm_scale: float = 0.095
+var _active_norm_scale: float = 0.095
 var _sprite: Sprite2D = null
 var _orbit_angle: float = 0.0
 var _beam_phase: float = 0.0
 var _scan_timer: float = 0.0
 var _target_cave: Node2D = null
 var _haul_to_hq: bool = false
+var _cached_y_bounds: Vector2 = Vector2.ZERO
+var _has_cached_y_bounds: bool = false
 
 
 func _ready() -> void:
@@ -54,16 +63,29 @@ func _setup_sprite() -> void:
 	_front_tex = load(f_path) as Texture2D
 	if _front_tex == null:
 		return
-	if ResourceLoader.exists(b_path):
-		_back_tex = load(b_path) as Texture2D
+	_back_tex_path_resolved = b_path
+	_back_tex_attempted = false
+	_front_norm_scale = DEPTH_PERSP.compute_role_scale(_front_tex, "drone")
+	_back_norm_scale = _front_norm_scale
+	_active_norm_scale = _front_norm_scale
 	_sprite = Sprite2D.new()
 	_sprite.name = "DroneSprite"
 	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_sprite.modulate = Color.WHITE
-	_sprite.scale = Vector2(base_sprite_scale, base_sprite_scale)
+	_sprite.scale = Vector2(_active_norm_scale, _active_norm_scale)
 	_sprite.position = Vector2(0.0, -24.0)
 	add_child(_sprite)
+
+
+func _ensure_back_texture() -> void:
+	if _back_tex_attempted:
+		return
+	_back_tex_attempted = true
+	if not _back_tex_path_resolved.is_empty() and ResourceLoader.exists(_back_tex_path_resolved):
+		_back_tex = load(_back_tex_path_resolved) as Texture2D
+		if _back_tex != null:
+			_back_norm_scale = DEPTH_PERSP.compute_role_scale(_back_tex, "drone")
 
 
 func _apply_drone_facing(delta_pos: Vector2) -> void:
@@ -71,8 +93,16 @@ func _apply_drone_facing(delta_pos: Vector2) -> void:
 		return
 	if absf(delta_pos.x) > 4.0:
 		_sprite.flip_h = delta_pos.x < 0.0
-	if _back_tex != null and _front_tex != null and absf(delta_pos.y) > 4.0:
-		_sprite.texture = _back_tex if delta_pos.y < 0.0 else _front_tex
+	if _front_tex != null and absf(delta_pos.y) > 4.0:
+		var use_back: bool = delta_pos.y < 0.0
+		if use_back:
+			_ensure_back_texture()
+		if _back_tex != null:
+			_sprite.texture = _back_tex if use_back else _front_tex
+			_active_norm_scale = _back_norm_scale if use_back else _front_norm_scale
+		else:
+			_sprite.texture = _front_tex
+			_active_norm_scale = _front_norm_scale
 
 
 func get_status_text_ar() -> String:
@@ -96,7 +126,7 @@ func _find_active_mining_cave() -> Node2D:
 	for b_node: Node in tree.get_nodes_in_group("rts_buildings"):
 		if not (b_node is Node2D) or not is_instance_valid(b_node):
 			continue
-		if str(b_node.get("faction_id")) != "deus":
+		if str(b_node.get("faction_id")) != faction_id:
 			continue
 		var sb_v: Variant = b_node.get("is_in_standby")
 		if sb_v is bool and bool(sb_v):
@@ -119,7 +149,7 @@ func _find_most_damaged_building() -> Node2D:
 	for b_node: Node in tree.get_nodes_in_group("rts_buildings"):
 		if not (b_node is Node2D) or not is_instance_valid(b_node):
 			continue
-		if str(b_node.get("faction_id")) != "deus":
+		if str(b_node.get("faction_id")) != faction_id:
 			continue
 		var cur_sync: float = float(b_node.get("sync_level"))
 		var max_s: float = maxf(float(b_node.get("max_sync")), 1.0)
@@ -206,7 +236,12 @@ func _process(delta: float) -> void:
 			_apply_drone_facing(to_home)
 
 	if _sprite != null:
-		DEPTH_PERSP.apply_to_visual(_sprite, base_sprite_scale, global_position.y)
+		if not _has_cached_y_bounds and is_inside_tree():
+			_cached_y_bounds = DEPTH_PERSP.resolve_stage_y_bounds(self)
+			_has_cached_y_bounds = true
+		var min_y: float = _cached_y_bounds.x if _has_cached_y_bounds else -60.0
+		var max_y: float = _cached_y_bounds.y if _has_cached_y_bounds else 2300.0
+		DEPTH_PERSP.apply_to_visual(_sprite, _active_norm_scale, global_position.y, min_y, max_y)
 		_sprite.position = Vector2(0.0, -24.0 + sin(_beam_phase * 0.45) * 3.0)
 	queue_redraw()
 

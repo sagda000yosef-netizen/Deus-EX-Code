@@ -331,9 +331,10 @@ func _apply_ares_surge(origin: Vector2, col: Color) -> void:
 
 func _revert_ares_buffs() -> void:
 	for entry: Dictionary in _ares_buffed_units:
-		var u: Node2D = entry.get("unit") as Node2D
-		if u == null or not is_instance_valid(u):
+		var u_v: Variant = entry.get("unit")
+		if not is_instance_valid(u_v) or not (u_v is Node2D):
 			continue
+		var u: Node2D = u_v as Node2D
 		if bool(entry.get("has_disruption", false)):
 			u.set("attack_disruption", float(entry["original_disruption"]))
 		if bool(entry.get("has_run_speed_multiplier", false)):

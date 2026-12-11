@@ -95,9 +95,9 @@ func _build_ui() -> void:
 	hv.add_child(top_row)
 
 	var title := Label.new()
-	title.text = "⚔️ ساحات الصراع بين الفصائل الخمسة — 3 سيناريوهات × ساحتين جديدتين"
+	title.text = "⚔️ المسرح الخماسي الذكي (76×76) — جميع الفصائل الخمسة × 8 منشآت × 4 مسارات نصر"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	DeusUiKit.style_label(title, 20, DeusUiKit.C_ACCENT)
+	DeusUiKit.style_label(title, 18, DeusUiKit.C_ACCENT)
 	top_row.add_child(title)
 
 	var back_btn := Button.new()
@@ -114,7 +114,7 @@ func _build_ui() -> void:
 	hv.add_child(selector_row)
 
 	var lbl_p := Label.new()
-	lbl_p.text = "فصيلك:"
+	lbl_p.text = "فصيلك (القطاع ألفا):"
 	DeusUiKit.style_label(lbl_p, 13, DeusUiKit.C_OK)
 	selector_row.add_child(lbl_p)
 
@@ -140,7 +140,7 @@ func _build_ui() -> void:
 	selector_row.add_child(swap_btn)
 
 	var lbl_r := Label.new()
-	lbl_r.text = "المنافس:"
+	lbl_r.text = "الغريم الرئيسي (بقية الـ 5 نشطون):"
 	DeusUiKit.style_label(lbl_r, 13, DeusUiKit.C_DANGER)
 	selector_row.add_child(lbl_r)
 

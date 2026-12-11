@@ -48,8 +48,10 @@ const SPRITE_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_ta
 const SPRITE_ARES_BOT: String = "res://assets/processed/ares/units/ares_assault_bot.png"
 const SPRITE_ARES_MECH: String = "res://assets/processed/ares/units/ares_heavy_mech.png"
 const SPRITE_ARES_TANK: String = "res://assets/processed/ares/vehicles/ares_assault_tank.png"
-const SPRITE_CIV_ENG: String = "res://assets/cyberforge/characters/ENG-12_character.png"
-const SPRITE_CIV_DRN: String = "res://assets/cyberforge/assets/DRN-D11_shield_drone.png"
+const UNIT_MAINT_RES := preload("res://data/units/deus_maintenance_drone.tres")
+const UNIT_MEDEVAC_RES := preload("res://data/units/deus_medevac_helicopter.tres")
+const SPRITE_DEUS_MAINT: String = "res://assets/processed/deus/units/deus_maintenance_drone.png"
+const SPRITE_DEUS_MEDEVAC: String = "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png"
 const COMBAT_UNIT_SCRIPT := preload("res://scripts/combat/rts_combat_unit.gd")
 const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
 const MAINT_DRONE_SCRIPT := preload("res://scripts/units/rts_maintenance_drone.gd")
@@ -443,28 +445,29 @@ func _on_dock_produce_unit_requested(unit_id: String) -> void:
 		_on_status_message("الرصيد المالي غير كافٍ (%d$)." % c_cost)
 		return
 
-	if unit_id == "deus_civilian_engineer" or unit_id == "deus_civilian_drone":
-		var a_cost: int = 40 if unit_id == "deus_civilian_engineer" else 50
+	if unit_id in ["deus_civilian_engineer", "deus_civilian_drone", "deus_maintenance_drone", "deus_medevac_helicopter"]:
+		var is_maint: bool = (unit_id == "deus_civilian_engineer" or unit_id == "deus_maintenance_drone")
+		var a_cost: int = 40 if is_maint else 50
 		if not bool(economy.call("spend_alloys", a_cost)):
-			_on_status_message("المعادن غير كافية لإنتاج العنصر المدني (%d 🔩)." % a_cost)
+			_on_status_message("المعادن غير كافية لإنتاج وحدة الدعم (%d 🔩)." % a_cost)
 			return
-		market_research.call("spend_credits", c_cost, "إنتاج عنصر مدني: " + unit_id)
+		market_research.call("spend_credits", c_cost, "إنتاج وحدة دعم DEUS: " + unit_id)
 		var u: CharacterBody2D = COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
 		u.name = "%s_%d" % [unit_id, units_layer.get_child_count() + 1]
-		u.set("unit_data", UNIT_BOT_RES if unit_id == "deus_civilian_engineer" else UNIT_RECON_RES)
+		u.set("unit_data", UNIT_MAINT_RES if is_maint else UNIT_MEDEVAC_RES)
 		u.set("faction_id", "deus")
-		u.set("sprite_path", SPRITE_CIV_ENG if unit_id == "deus_civilian_engineer" else SPRITE_CIV_DRN)
+		u.set("sprite_path", SPRITE_DEUS_MAINT if is_maint else SPRITE_DEUS_MEDEVAC)
 		var hq_pos: Vector2 = iso_map.call("cell_to_world", Vector2i(5, 5))
 		u.position = hq_pos + Vector2(randf_range(-40.0, 40.0), randf_range(-20.0, 35.0))
 		var br: Node = COMBAT_BRAIN_SCRIPT.new()
 		br.name = "RTSAvatarBrain"
 		u.add_child(br)
 		units_layer.add_child(u)
-		if unit_id == "deus_civilian_engineer" and mining_system != null:
+		if is_maint and mining_system != null:
 			mining_system.call("set_yield_multiplier", float(mining_system.get("yield_multiplier")) + 0.10)
-			_on_status_message("👷 تم إنتاج مهندس مدني ENG-12 (+10%% كفاءة تعدين | -" + str(c_cost) + "$).")
+			_on_status_message("🛠️ تم إنتاج درون هندسة وتعدين DEUS (+10%% كفاءة تعدين | -" + str(c_cost) + "$).")
 		else:
-			_on_status_message("🛡️ تم إنتاج درون صيانة مدني DRN-D11 (-" + str(c_cost) + "$).")
+			_on_status_message("🚁 تم إنتاج مروحية إسناد وصيانة DEUS (-" + str(c_cost) + "$).")
 	else:
 		var spawned: Node2D = null
 		match unit_id:

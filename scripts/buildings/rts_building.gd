@@ -9,6 +9,7 @@ signal alert_badge_clicked(building: Node2D)
 signal building_double_clicked(building: Node2D)
 
 const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
+const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 
 @export var building_data: Resource = null
 @export var visual_faction_id: String = ""
@@ -63,10 +64,10 @@ func _setup_visual_sprite() -> void:
 		var tex: Texture2D = load(s_path) as Texture2D
 		if tex != null:
 			_sprite.texture = tex
-	# تطبيع الحجم: sprite_scale نسبة من عرض النسيج المرجعي 1536px (عرض أصول DEUS)
-	# ليوحّد الظهور البصري بين أصول بأحجام مختلفة (DEUS 1264..1536px مقابل GAIA 512px).
+	var b_id: String = get_building_id().to_lower()
+	var is_hq: bool = (fp.x >= 3 or fp.y >= 3 or b_id.ends_with("_hq") or b_id.ends_with("command_center"))
 	if _sprite.texture != null:
-		s_scale = s_scale * 1536.0 / maxf(float(_sprite.texture.get_width()), 1.0)
+		s_scale = DEPTH_PERSP.compute_role_scale(_sprite.texture, "building_hq" if is_hq else "building_standard")
 	_sprite.scale = Vector2(s_scale, s_scale)
 	_sprite.position = Vector2(0.0, -28.0)
 	var accent: Color = VFX.faction_accent(visual_faction_id if not visual_faction_id.is_empty() else faction_id)

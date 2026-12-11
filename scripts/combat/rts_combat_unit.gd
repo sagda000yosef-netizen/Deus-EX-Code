@@ -14,6 +14,7 @@ const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
 const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
 const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+const THEATER_DIPLO := preload("res://scripts/core/rts_theater_diplomacy.gd")
 const SENTINEL_FRAMES_PATH: String = "res://data/animations/sentinel_sprite_frames.tres"
 
 enum FacingQuadrant {
@@ -35,6 +36,7 @@ const FACTION_ACCENT_COLORS: Dictionary = {
 @export var unit_data: Resource = null
 @export var faction_id: String = "deus"
 @export var visual_faction_id: String = ""
+@export var player_controlled_faction: String = "deus"
 @export var sprite_path: String = ""
 @export var back_sprite_path: String = ""
 @export var native_faces_right: bool = true
@@ -85,7 +87,13 @@ var _burst_target: Node2D = null
 var facing_quadrant: int = FacingQuadrant.SE
 var _front_tex: Texture2D = null
 var _back_tex: Texture2D = null
+var _back_sprite_path_resolved: String = ""
+var _back_tex_attempted: bool = false
 var _quad_textures: Dictionary = {}
+var _front_norm_scale: float = 0.085
+var _back_norm_scale: float = 0.085
+var _quad_norm_scales: Dictionary = {}
+var _active_norm_scale: float = 0.085
 var _base_tint: Color = Color.WHITE
 var _target_tilt_rad: float = 0.0
 var _sprite: Sprite2D = null
@@ -96,6 +104,9 @@ var _attack_anim_timer: float = 0.0
 var _hit_flash_timer: float = 0.0
 var _base_anim_scale: float = 0.30
 var _collision_shape: CollisionShape2D = null
+var _cached_y_bounds: Vector2 = Vector2.ZERO
+var _has_cached_y_bounds: bool = false
+var _redraw_accum: float = 0.0
 
 
 class TankShellFX:
@@ -165,6 +176,8 @@ class TankShellFX:
 						continue
 					visited[uid] = true
 					if str(u.get("faction_id")) == owner_faction or bool(u.get("is_in_standby")):
+						continue
+					if not THEATER_DIPLO.are_factions_hostile_in_tree(tree, owner_faction, str(u.get("faction_id"))):
 						continue
 					var d: float = u.global_position.distance_to(global_position)
 					if u == target_node:
@@ -271,6 +284,24 @@ func _get_sentinel_base_tint() -> Color:
 	return Color(1.0, 0.62, 0.56, 1.0) if max_sync > 110.0 else Color(1.0, 0.76, 0.76, 1.0)
 
 
+func _resolve_visual_role() -> String:
+	var tag: String = (sprite_path + " " + get_unit_id()).to_lower()
+	var u_cls: String = get_unit_class()
+	if tag.contains("helicopter") or tag.contains("medevac"):
+		return "helicopter"
+	if tag.contains("drone"):
+		return "drone"
+	if tag.contains("champion") or tag.contains("heavy_mech") or u_cls == "heavy" or max_sync >= 140.0:
+		return "champion"
+	if u_cls == "medium_tank" or tag.contains("tank") or tag.contains("vehicle"):
+		return "medium_tank"
+	if tag.contains("trooper") or tag.contains("combat_bot") or tag.contains("assault_bot") or u_cls == "infantry_robot":
+		return "trooper"
+	if u_cls == "recon" or u_cls == "support":
+		return "drone"
+	return "trooper"
+
+
 func _setup_sprite() -> void:
 	var sel_r: float = get_selection_radius()
 	_shadow_sprite = VFX.attach_contact_shadow(self, sel_r * 2.1, sel_r * 1.05, Vector2(0.0, 10.0))
@@ -284,7 +315,7 @@ func _setup_sprite() -> void:
 				_anim_sprite.name = "SentinelAnimatedSprite"
 				_anim_sprite.sprite_frames = sf
 				_anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-				_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
+				_base_anim_scale = 0.41 if max_sync > 110.0 else 0.35
 				_anim_sprite.scale = Vector2(_base_anim_scale, _base_anim_scale)
 				_anim_sprite.position = Vector2(0.0, -24.0)
 				_anim_sprite.modulate = _get_sentinel_base_tint()
@@ -301,10 +332,16 @@ func _setup_sprite() -> void:
 	var back_p: String = back_sprite_path
 	if back_p.is_empty() and sprite_path.ends_with(".png"):
 		back_p = sprite_path.replace(".png", "_back.png")
-	if not back_p.is_empty() and ResourceLoader.exists(back_p):
-		_back_tex = load(back_p) as Texture2D
+	_back_sprite_path_resolved = back_p
+	_back_tex_attempted = false
+
+	var role: String = _resolve_visual_role()
+	_front_norm_scale = DEPTH_PERSP.compute_role_scale(_front_tex, role)
+	_back_norm_scale = _front_norm_scale
+	_active_norm_scale = _front_norm_scale
 
 	_quad_textures.clear()
+	_quad_norm_scales.clear()
 	if sprite_path.ends_with(".png"):
 		var quad_suffixes: Dictionary = {
 			FacingQuadrant.SE: "_se.png",
@@ -318,15 +355,13 @@ func _setup_sprite() -> void:
 				var qt: Texture2D = load(qp) as Texture2D
 				if qt != null:
 					_quad_textures[q_key] = qt
+					_quad_norm_scales[q_key] = DEPTH_PERSP.compute_role_scale(qt, role)
 
 	_sprite = Sprite2D.new()
 	_sprite.name = "UnitSprite"
 	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	# تطبيع الحجم: sprite_scale نسبة من عرض النسيج نفسه (يوحّد الظهور البصري بين
-	# أصول بأحجام مختلفة: DEUS 1264px مقابل GAIA/ARES 280..512px).
-	var norm_scale: float = sprite_scale * 1264.0 / maxf(float(_front_tex.get_width()), 1.0)
-	_sprite.scale = Vector2(norm_scale, norm_scale)
+	_sprite.scale = Vector2(_active_norm_scale, _active_norm_scale)
 	_sprite.position = Vector2(0.0, sprite_offset_y)
 	_sprite.modulate = _base_tint
 	_sprite.material = _fx_mat
@@ -384,8 +419,12 @@ func get_selection_radius() -> float:
 	return float(unit_data.get("selection_radius")) if unit_data != null else 24.0
 
 
+func is_player_owned() -> bool:
+	return faction_id == player_controlled_faction
+
+
 func set_selected(selected: bool) -> void:
-	if faction_id != "deus":
+	if not is_player_owned():
 		return
 	if is_selected == selected:
 		return
@@ -406,7 +445,18 @@ func get_facing_quadrant_name() -> String:
 	return "SE"
 
 
+func _ensure_back_texture() -> void:
+	if _back_tex_attempted:
+		return
+	_back_tex_attempted = true
+	if not _back_sprite_path_resolved.is_empty() and ResourceLoader.exists(_back_sprite_path_resolved):
+		_back_tex = load(_back_sprite_path_resolved) as Texture2D
+		if _back_tex != null:
+			_back_norm_scale = DEPTH_PERSP.compute_role_scale(_back_tex, _resolve_visual_role())
+
+
 func has_back_angle_texture() -> bool:
+	_ensure_back_texture()
 	return _back_tex != null or _quad_textures.has(FacingQuadrant.NE) or _quad_textures.has(FacingQuadrant.NW)
 
 
@@ -430,12 +480,17 @@ func _apply_facing_visual(dir: Vector2) -> void:
 		if _quad_textures.has(facing_quadrant):
 			_sprite.texture = _quad_textures[facing_quadrant] as Texture2D
 			_sprite.flip_h = false
+			_active_norm_scale = float(_quad_norm_scales.get(facing_quadrant, _front_norm_scale))
 		else:
+			if facing_quadrant == FacingQuadrant.NE or facing_quadrant == FacingQuadrant.NW:
+				_ensure_back_texture()
 			_sprite.flip_h = (not is_right) if native_faces_right else is_right
 			if _back_tex != null and _front_tex != null:
 				_sprite.texture = _back_tex if is_back else _front_tex
+				_active_norm_scale = _back_norm_scale if is_back else _front_norm_scale
 			elif _front_tex != null:
 				_sprite.texture = _front_tex
+				_active_norm_scale = _front_norm_scale
 
 		var pitch_mag: float = 0.075 if get_unit_class() == "medium_tank" else 0.045
 		if facing_quadrant == FacingQuadrant.NE or facing_quadrant == FacingQuadrant.SW:
@@ -715,8 +770,8 @@ func _physics_process(delta: float) -> void:
 		if _sprite != null:
 			_sprite.rotation = lerpf(_sprite.rotation, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		if _anim_sprite != null:
-			_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
-			DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
+			_base_anim_scale = 0.41 if max_sync > 110.0 else 0.35
+			DEPTH_PERSP.apply_to_visual_in_stage(_anim_sprite, _base_anim_scale, global_position.y, self)
 		if not permanent_neutralize_on_zero:
 			_standby_timer -= delta
 			if _standby_timer <= 0.0:
@@ -782,21 +837,30 @@ func _physics_process(delta: float) -> void:
 	var sm: Vector2 = _loc_state.get("scale_mult", Vector2.ONE) as Vector2
 	var anim_spd: float = float(_loc_state.get("anim_speed_scale", 1.0))
 
+	if not _has_cached_y_bounds and is_inside_tree():
+		_cached_y_bounds = DEPTH_PERSP.resolve_stage_y_bounds(self)
+		_has_cached_y_bounds = true
+	var stage_min_y: float = _cached_y_bounds.x if _has_cached_y_bounds else -60.0
+	var stage_max_y: float = _cached_y_bounds.y if _has_cached_y_bounds else 2300.0
+
 	if _sprite != null:
-		DEPTH_PERSP.apply_to_visual(_sprite, sprite_scale, global_position.y)
+		DEPTH_PERSP.apply_to_visual(_sprite, _active_norm_scale, global_position.y, stage_min_y, stage_max_y)
 		_sprite.scale = Vector2(_sprite.scale.x * sm.x, _sprite.scale.y * sm.y)
 		_sprite.position = Vector2(sway_x, sprite_offset_y + bob_y) + _recoil_offset
 		var base_tilt: float = _target_tilt_rad if velocity.length_squared() > 9.0 else 0.0
 		_sprite.rotation = lerpf(_sprite.rotation, base_tilt * 0.4 + gait_rot, clampf(14.0 * delta, 0.0, 1.0))
 	if _anim_sprite != null:
-		_base_anim_scale = 0.34 if max_sync > 110.0 else 0.28
-		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y)
+		_base_anim_scale = 0.41 if max_sync > 110.0 else 0.35
+		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y, stage_min_y, stage_max_y)
 		_anim_sprite.scale = Vector2(_anim_sprite.scale.x * sm.x, _anim_sprite.scale.y * sm.y)
 		_anim_sprite.position = Vector2(sway_x, -24.0 + bob_y)
 		_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, clampf(14.0 * delta, 0.0, 1.0))
 		_anim_sprite.speed_scale = anim_spd
 		_update_sentinel_animation()
-	queue_redraw()
+	_redraw_accum += delta
+	if is_selected or velocity.length_squared() > 1.0 or _beam_timer > 0.0 or _muzzle_flash_timer > 0.0 or _hit_flash_timer > 0.0 or not _step_puffs.is_empty() or not _sprint_trail.is_empty() or _redraw_accum >= 0.16:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 func _update_sentinel_animation() -> void:

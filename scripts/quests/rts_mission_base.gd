@@ -359,7 +359,8 @@ func _get_active_deus_units() -> Array[Node2D]:
 		return active
 	for child: Node in units_layer.get_children():
 		if child is Node2D and is_instance_valid(child) and str(child.get("faction_id")) == "deus":
-			if not bool(child.get("is_in_standby")):
+			var sb_v: Variant = child.get("is_in_standby")
+			if sb_v is bool and not bool(sb_v):
 				active.append(child as Node2D)
 	return active
 
@@ -375,7 +376,8 @@ func _update_fog_and_visibility() -> void:
 		if not (child is Node2D) or not is_instance_valid(child):
 			continue
 		var u := child as Node2D
-		if str(u.get("faction_id")) == "deus" and not bool(u.get("is_in_standby")):
+		var sb_u: Variant = u.get("is_in_standby")
+		if str(u.get("faction_id")) == "deus" and sb_u is bool and not bool(sb_u):
 			var uc: Vector2i = iso_map.call("world_to_cell", u.global_position)
 			var is_recon: bool = str(u.call("get_unit_class")) == "recon" if u.has_method("get_unit_class") else false
 			sources.append({"cell": uc, "radius": 6 if is_recon else 4})

@@ -9,6 +9,13 @@ signal radar_move_order_requested(world_pos: Vector2)
 
 const FOG_SCRIPT := preload("res://scripts/managers/rts_fog_of_war.gd")
 const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
+const FACTION_RADAR_COLORS: Dictionary = {
+	"deus": Color("#00D4FF"),
+	"ares": Color("#FB923C"),
+	"gaia": Color("#00FFA3"),
+	"oracle": Color("#B388FF"),
+	"prometheus": Color("#FFD740"),
+}
 
 var iso_map: Node2D = null
 var fog_of_war: Node2D = null
@@ -16,24 +23,30 @@ var units_layer: Node2D = null
 var buildings_layer: Node2D = null
 var rts_camera: Camera2D = null
 var host_panel: Control = null
+var corner_pill_button: Button = null
+var player_faction_id: String = "deus"
+var strategic_markers: Array[Dictionary] = []
 var relays: Array[Node2D] = []
 var jammers: Array[Node2D] = []
 
 var _sweep_angle: float = 0.0
 var _ping_pulse: float = 0.0
 var _detected_enemy_count: int = 0
+var _active_faction_count: int = 0
 var _fog_img: Image = null
 var _fog_tex: ImageTexture = null
 var _fog_size: Vector2i = Vector2i.ZERO
 var _fog_refresh_timer: float = 0.0
+var _redraw_timer: float = 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(152.0, 152.0)
+	custom_minimum_size = Vector2(154.0, 154.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_process_unhandled_key_input(true)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _unhandled_key_input(event: InputEvent) -> void:
 	if host_panel != null and is_instance_valid(host_panel) and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_M:
@@ -41,6 +54,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			var vp: Viewport = get_viewport()
 			if vp != null:
 				vp.set_input_as_handled()
+
+
+static func resolve_entity_faction(node: Node) -> String:
+	if node == null or not is_instance_valid(node):
+		return "deus"
+	var vf: Variant = node.get("visual_faction_id")
+	if vf != null and not str(vf).is_empty():
+		return str(vf).to_lower()
+	var fid: Variant = node.get("faction_id")
+	if fid != null and not str(fid).is_empty():
+		return str(fid).to_lower()
+	return "deus"
+
+
+static func get_faction_color(faction_id: String) -> Color:
+	return FACTION_RADAR_COLORS.get(faction_id.to_lower(), Color("#94A3B8")) as Color
+
+
+func _is_friendly_or_allied(fid: String) -> bool:
+	var low: String = fid.to_lower()
+	if low == player_faction_id.to_lower():
+		return true
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		var diplo: Node = tree.get_first_node_in_group("rts_theater_diplomacy")
+		if diplo != null and diplo.has_method("are_allied"):
+			return bool(diplo.call("are_allied", player_faction_id, low))
+	return false
 
 
 static func mount_collapsible_radar(
@@ -64,18 +105,39 @@ static func mount_collapsible_radar(
 	panel.visible = default_visible
 	panel.add_theme_stylebox_override("panel", CLASSIC_FRAME.make_classic_panel_style(Color("#C8A45D"), 0.95, true))
 
+	var pill := Button.new()
+	pill.name = "CornerRadarPillButton"
+	pill.text = "📡 الخريطة [M] ▴" if default_visible else "📡 الخريطة [M] ▾"
+	pill.tooltip_text = "إظهار / إخفاء الخريطة المصغرة (اختصار M)"
+	pill.focus_mode = Control.FOCUS_NONE
+	pill.add_theme_font_size_override("font_size", 11)
+	CLASSIC_FRAME.style_dropdown_button(pill, Color("#00D4FF"))
+
 	if corner == "bottom_right":
+		pill.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		pill.offset_left = -184.0
+		pill.offset_right = -10.0
+		pill.offset_top = -38.0
+		pill.offset_bottom = -10.0
+
 		panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		panel.offset_left = -172.0
+		panel.offset_left = -184.0
 		panel.offset_right = -10.0
-		panel.offset_top = -188.0
-		panel.offset_bottom = -10.0
+		panel.offset_top = -226.0
+		panel.offset_bottom = -42.0
 	else:
+		pill.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		pill.offset_left = -184.0
+		pill.offset_right = -10.0
+		pill.offset_top = top_offset
+		pill.offset_bottom = top_offset + 28.0
+
 		panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		panel.offset_left = -172.0
+		panel.offset_left = -184.0
 		panel.offset_right = -10.0
-		panel.offset_top = top_offset
-		panel.offset_bottom = top_offset + 178.0
+		panel.offset_top = top_offset + 32.0
+		panel.offset_bottom = top_offset + 218.0
+	hud_root.add_child(pill)
 	hud_root.add_child(panel)
 
 	var vb := VBoxContainer.new()
@@ -83,7 +145,8 @@ static func mount_collapsible_radar(
 	panel.add_child(vb)
 
 	var hdr := Label.new()
-	hdr.text = "📡 رادار [M]"
+	hdr.name = "RadarHeaderLabel"
+	hdr.text = "📡 رادار المسرح [M]"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_font_size_override("font_size", 10)
 	hdr.add_theme_color_override("font_color", Color("#EAD096"))
@@ -92,13 +155,14 @@ static func mount_collapsible_radar(
 	var radar_script: GDScript = load("res://scripts/managers/rts_radar_system.gd") as GDScript
 	var radar := radar_script.new() as Control
 	radar.name = "RTSRadarSystem"
-	radar.custom_minimum_size = Vector2(146.0, 146.0)
+	radar.custom_minimum_size = Vector2(154.0, 154.0)
 	radar.set("iso_map", iso_map_ref)
 	radar.set("fog_of_war", fog)
 	radar.set("units_layer", units_lyr)
 	radar.set("buildings_layer", buildings_lyr)
 	radar.set("rts_camera", cam)
 	radar.set("host_panel", panel)
+	radar.set("corner_pill_button", pill)
 	radar.connect("radar_focus_requested", func(wp: Vector2) -> void:
 		if cam != null and is_instance_valid(cam):
 			cam.call("focus_on", wp)
@@ -109,21 +173,27 @@ static func mount_collapsible_radar(
 	)
 	vb.add_child(radar)
 
+	var toggle_fn := func() -> void:
+		panel.visible = not panel.visible
+	pill.pressed.connect(toggle_fn)
+
+	var top_btn: Button = null
 	if top_hbox != null:
-		var btn := Button.new()
-		btn.name = "ToggleRadarButton"
-		btn.text = "📡 [M] ▴" if default_visible else "📡 [M] ▾"
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 11)
-		CLASSIC_FRAME.style_dropdown_button(btn, Color("#C8A45D"))
-		btn.pressed.connect(func() -> void:
-			panel.visible = not panel.visible
-		)
-		panel.visibility_changed.connect(func() -> void:
-			if is_instance_valid(btn):
-				btn.text = "📡 [M] ▴" if panel.visible else "📡 [M] ▾"
-		)
-		top_hbox.add_child(btn)
+		top_btn = Button.new()
+		top_btn.name = "ToggleRadarButton"
+		top_btn.text = "📡 [M] ▴" if default_visible else "📡 [M] ▾"
+		top_btn.focus_mode = Control.FOCUS_NONE
+		top_btn.add_theme_font_size_override("font_size", 11)
+		CLASSIC_FRAME.style_dropdown_button(top_btn, Color("#C8A45D"))
+		top_btn.pressed.connect(toggle_fn)
+		top_hbox.add_child(top_btn)
+
+	panel.visibility_changed.connect(func() -> void:
+		if is_instance_valid(pill):
+			pill.text = "📡 الخريطة [M] ▴" if panel.visible else "📡 الخريطة [M] ▾"
+		if top_btn != null and is_instance_valid(top_btn):
+			top_btn.text = "📡 [M] ▴" if panel.visible else "📡 [M] ▾"
+	)
 
 	return radar
 
@@ -158,13 +228,18 @@ func get_detected_enemy_count() -> int:
 
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_sweep_angle = fmod(_sweep_angle + delta * 1.9, TAU)
 	_ping_pulse = fmod(_ping_pulse + delta * 2.4, 1.0)
 	_fog_refresh_timer -= delta
 	if _fog_refresh_timer <= 0.0 and iso_map != null and fog_of_war != null:
 		_fog_refresh_timer = 0.20
 		_refresh_fog_texture(iso_map.get("map_size"))
-	queue_redraw()
+	_redraw_timer -= delta
+	if _redraw_timer <= 0.0:
+		_redraw_timer = 0.05
+		queue_redraw()
 
 
 func _refresh_fog_texture(map_size: Vector2i) -> void:
@@ -229,6 +304,31 @@ func _draw() -> void:
 		if _fog_tex != null:
 			draw_texture_rect(_fog_tex, Rect2(Vector2(pad, pad), size - Vector2(pad * 2.0, pad * 2.0)), false)
 
+	# شبكة مسرح خماسية خفيفة + المعالم الاستراتيجية (Nexus / Relays)
+	var mid_c: Vector2 = size * 0.5
+	var grid_col := Color(0.20, 0.45, 0.65, 0.20)
+	draw_line(Vector2(mid_c.x, pad), Vector2(size.x - pad, mid_c.y), grid_col, 1.0)
+	draw_line(Vector2(size.x - pad, mid_c.y), Vector2(mid_c.x, size.y - pad), grid_col, 1.0)
+	draw_line(Vector2(mid_c.x, size.y - pad), Vector2(pad, mid_c.y), grid_col, 1.0)
+	draw_line(Vector2(pad, mid_c.y), Vector2(mid_c.x, pad), grid_col, 1.0)
+
+	for mk: Dictionary in strategic_markers:
+		var mc: Vector2i = mk.get("cell", Vector2i.ZERO) as Vector2i
+		var mp: Vector2 = _cell_to_radar(mc, map_size)
+		var m_col: Color = mk.get("color", Color("#FDE047")) as Color
+		var m_kind: String = str(mk.get("kind", "relay"))
+		if m_kind == "nexus":
+			var d_pts := PackedVector2Array([
+				mp + Vector2(0.0, -5.0), mp + Vector2(5.0, 0.0),
+				mp + Vector2(0.0, 5.0), mp + Vector2(-5.0, 0.0),
+			])
+			draw_colored_polygon(d_pts, m_col)
+			draw_arc(mp, 6.0 + _ping_pulse * 6.0, 0.0, TAU, 16, Color(m_col.r, m_col.g, m_col.b, 1.0 - _ping_pulse), 1.3)
+		elif m_kind == "mine":
+			draw_rect(Rect2(mp - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), m_col, true)
+		else:
+			draw_circle(mp, 2.6, m_col)
+
 	# رسم مناطق التشويش النشطة
 	var any_jammer_active: bool = false
 	for j: Node2D in jammers:
@@ -250,52 +350,64 @@ func _draw() -> void:
 			draw_circle(rp, 4.0, col_r)
 			draw_arc(rp, 4.0 + _ping_pulse * 12.0, 0.0, TAU, 16, Color(col_r.r, col_r.g, col_r.b, 1.0 - _ping_pulse), 1.4)
 
-	# رسم المباني
+	var seen_factions: Dictionary = {}
+
+	# رسم المباني لجميع الفصائل الـ 5 بألوانها الأصيلة وتمييز المقرات HQ
 	if buildings_layer != null and is_instance_valid(buildings_layer):
 		for child_b: Node in buildings_layer.get_children():
 			if not (child_b is Node2D) or not is_instance_valid(child_b):
 				continue
 			var b := child_b as Node2D
-			var b_fid_v: Variant = b.get("faction_id")
-			var b_col: Color = Color("#38BDF8") if (b_fid_v == null or str(b_fid_v) == "deus") else Color("#FB923C")
+			var b_fid: String = resolve_entity_faction(b)
+			seen_factions[b_fid] = true
+			var b_col: Color = get_faction_color(b_fid)
 			var bc: Vector2i = iso_map.call("world_to_cell", b.global_position)
 			var bp: Vector2 = _cell_to_radar(bc, map_size)
-			draw_rect(Rect2(bp - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), b_col, true)
+			var b_id: String = str(b.call("get_building_id")) if b.has_method("get_building_id") else b.name
+			var is_hq: bool = b_id.ends_with("_hq") or b_id.ends_with("_command_center") or b.name.contains("HQ")
+			if is_hq:
+				draw_rect(Rect2(bp - Vector2(3.5, 3.5), Vector2(7.0, 7.0)), b_col, true)
+				draw_rect(Rect2(bp - Vector2(5.0, 5.0), Vector2(10.0, 10.0)), Color.WHITE, false, 1.0)
+			else:
+				draw_rect(Rect2(bp - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), b_col, true)
 
-	# رسم الوحدات الصديقة والأعداء المكتشفين
+	# رسم الوحدات لكل الفصائل بألوانها + احترام ضباب الحرب والتحالفات
 	_detected_enemy_count = 0
 	if units_layer != null:
 		for child: Node in units_layer.get_children():
 			if not (child is Node2D) or not is_instance_valid(child):
 				continue
 			var u := child as Node2D
-			var raw_fid: Variant = u.get("faction_id")
-			if raw_fid == null:
-				continue
-			var f_id: String = str(raw_fid)
+			var f_id: String = resolve_entity_faction(u)
 			if f_id.is_empty():
 				continue
+			seen_factions[f_id] = true
 			var standby_val: Variant = u.get("is_in_standby")
 			var is_standby: bool = bool(standby_val) if standby_val != null else false
 			var uc: Vector2i = iso_map.call("world_to_cell", u.global_position)
 			var up: Vector2 = _cell_to_radar(uc, map_size)
-			if f_id == "deus":
-				draw_circle(up, 3.0, Color("#94A3B8") if is_standby else Color("#00F0FF"))
+			var friendly_or_ally: bool = _is_friendly_or_allied(f_id)
+			var f_col: Color = get_faction_color(f_id)
+			if friendly_or_ally:
+				draw_circle(up, 2.8, Color("#94A3B8") if is_standby else f_col)
 			else:
 				if is_standby:
 					continue
 				var vis: bool = fog_of_war == null or bool(fog_of_war.call("is_world_visible", u.global_position))
 				if vis:
 					_detected_enemy_count += 1
-					draw_circle(up, 3.2, Color("#FF4D4D"))
+					draw_circle(up, 3.0, f_col)
+	_active_faction_count = seen_factions.size()
 
 	# إطار الكاميرا الحالي على الخريطة المصغرة
 	if rts_camera != null and is_instance_valid(rts_camera):
 		var cam_c: Vector2i = iso_map.call("world_to_cell", rts_camera.global_position)
 		var cam_p: Vector2 = _cell_to_radar(cam_c, map_size)
 		var z_val: float = maxf(rts_camera.zoom.x, 0.35)
-		var box_sz := Vector2(30.0 / z_val, 18.0 / z_val)
-		draw_rect(Rect2(cam_p - box_sz * 0.5, box_sz), Color(1.0, 1.0, 1.0, 0.72), false, 1.1)
+		var box_sz := Vector2(clampf(28.0 / z_val, 14.0, size.x * 0.55), clampf(16.0 / z_val, 10.0, size.y * 0.45))
+		var half_b: Vector2 = box_sz * 0.5
+		var tl := Vector2(clampf(cam_p.x - half_b.x, 4.0, size.x - box_sz.x - 4.0), clampf(cam_p.y - half_b.y, 4.0, size.y - box_sz.y - 4.0))
+		draw_rect(Rect2(tl, box_sz), Color(1.0, 1.0, 1.0, 0.72), false, 1.1)
 
 	# خط المسح الراداري الدائري
 	var center: Vector2 = size * 0.5

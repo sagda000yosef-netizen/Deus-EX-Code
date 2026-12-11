@@ -20,6 +20,7 @@ var current_reactive_scale: float = 1.18
 
 var _bg_rect: TextureRect = null
 var _base_anchor_pos: Vector2 = Vector2.ZERO
+var _checked_opaque_terrain: bool = false
 
 
 func _ready() -> void:
@@ -94,6 +95,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _bg_rect == null:
 		return
+	if not _checked_opaque_terrain:
+		_checked_opaque_terrain = true
+		var parent_node: Node = get_parent()
+		if parent_node != null:
+			var iso_map_node: Node = parent_node.get_node_or_null("RTSIsoMap")
+			if iso_map_node != null and bool(iso_map_node.get("use_classic_1998_terrain")):
+				_bg_rect.pivot_offset = Vector2.ZERO
+				_bg_rect.scale = Vector2.ONE
+				_bg_rect.position = Vector2.ZERO
+				set_process(false)
+				return
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
 		return

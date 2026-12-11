@@ -72,6 +72,7 @@ func _run_test() -> void:
 		if u == null:
 			_fail("Missing starter GAIA unit: %s" % uname)
 			return
+		u.call("_ensure_back_texture")
 		if u.get("_front_tex") == null or u.get("_back_tex") == null:
 			_fail("Starter GAIA unit missing front/back texture: %s" % uname)
 			return

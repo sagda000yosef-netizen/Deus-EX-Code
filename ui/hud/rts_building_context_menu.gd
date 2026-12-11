@@ -10,20 +10,25 @@ signal bank_action_requested(action_id: String)
 signal market_action_requested(action_id: String)
 signal open_diplomacy_requested()
 
+const FACTION_CATALOG := preload("res://scripts/core/rts_faction_catalog.gd")
+
 const TEX_RECON: String = "res://assets/processed/deus/units/deus_recon_drone.png"
 const TEX_BOT: String = "res://assets/processed/deus/units/deus_combat_bot.png"
 const TEX_TANK: String = "res://assets/processed/deus/vehicles/deus_medium_tank.png"
-const TEX_ENG: String = "res://assets/cyberforge/characters/ENG-12_character.png"
-const TEX_SHIELD: String = "res://assets/cyberforge/assets/DRN-D11_shield_drone.png"
-const TEX_CHIP: String = "res://assets/cyberforge/assets/CYB-N99_neural_chip.png"
-const TEX_RAIL: String = "res://assets/cyberforge/assets/WPN-R15_rail_rifle.png"
-const TEX_TERM: String = "res://assets/cyberforge/assets/PRP-T01_cyber_terminal.png"
-const TEX_GAIA_TROOPER: String = "res://assets/processed/gaia/units/gaia_trooper.png"
-const TEX_GAIA_CHAMPION: String = "res://assets/processed/gaia/units/gaia_champion.png"
-const TEX_GAIA_VEHICLE: String = "res://assets/processed/gaia/vehicles/gaia_vehicle.png"
-const TEX_GAIA_RECON: String = "res://assets/processed/gaia/units/gaia_recon_drone.png"
-const TEX_GAIA_MAINT: String = "res://assets/processed/gaia/units/gaia_maintenance_drone.png"
-const TEX_GAIA_MEDEVAC: String = "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png"
+const TEX_DEUS_MAINT: String = "res://assets/processed/deus/units/deus_maintenance_drone.png"
+const TEX_DEUS_MEDEVAC: String = "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png"
+const TEX_DEUS_RESEARCH: String = "res://assets/processed/deus/buildings/deus_research_center.png"
+const TEX_DEUS_BANK: String = "res://assets/processed/deus/buildings/deus_bank.png"
+const TEX_DEUS_MARKET: String = "res://assets/processed/deus/buildings/deus_financial_market.png"
+const TEX_DEUS_DIPLO: String = "res://assets/processed/deus/buildings/deus_diplomatic_tower.png"
+
+const FACTION_PANEL_COLORS: Dictionary = {
+	"deus": Color("#00D4FF"),
+	"ares": Color("#FB923C"),
+	"gaia": Color("#00FFA3"),
+	"oracle": Color("#B388FF"),
+	"prometheus": Color("#FFD740"),
+}
 
 var progression_tree: Node = null
 var market_research: Node = null
@@ -160,27 +165,40 @@ func refresh_active() -> void:
 	for c: Node in _cards_grid.get_children():
 		c.queue_free()
 
+	var parsed_fid: String = _extract_faction_prefix(active_building_id)
+	var accent: Color = FACTION_PANEL_COLORS.get(parsed_fid, Color("#00D4FF")) as Color
+	if _panel != null:
+		var st := _panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if st != null:
+			st.border_color = accent
+	if _title_lbl != null:
+		_title_lbl.add_theme_color_override("font_color", accent)
+
 	match active_building_id:
 		"deus_command_center":
-			_add_unit_card("deus_civilian_engineer", "مهندس مدني", "40🔩 + 45$", TEX_ENG)
-			_add_unit_card("deus_civilian_drone", "درون صيانة", "50🔩 + 55$", TEX_SHIELD)
+			_subtitle_lbl.text = "🏛️ قلعة القيادة DEUS — إنتاج درونات الهندسة والإنقاذ والاستطلاع الإيزومترية:"
+			_add_unit_card("deus_civilian_engineer", "درون هندسة وتعدين DEUS", "40🔩 + 45$", TEX_DEUS_MAINT)
+			_add_unit_card("deus_civilian_drone", "مروحية إسناد وصيانة DEUS", "50🔩 + 55$", TEX_DEUS_MEDEVAC)
+			_add_unit_card("deus_recon_drone", "درون استطلاع DEUS", "60🔩 + 50$", TEX_RECON)
 		"deus_unit_factory":
-			_add_unit_card("deus_recon_drone", "طائرة استطلاع", "60🔩 + 50$", TEX_RECON)
-			_add_unit_card("deus_combat_bot", "روبوت قتالي", "90🔩 + 75$", TEX_BOT)
-			_add_unit_card("deus_medium_tank", "دبابة متوسطة", "160🔩 + 130$", TEX_TANK)
+			_add_unit_card("deus_recon_drone", "طائرة استطلاع DEUS", "60🔩 + 50$", TEX_RECON)
+			_add_unit_card("deus_combat_bot", "روبوت قتالي DEUS", "90🔩 + 75$", TEX_BOT)
+			_add_unit_card("deus_medium_tank", "دبابة متوسطة DEUS", "160🔩 + 130$", TEX_TANK)
+			_add_unit_card("deus_maintenance_drone", "درون صيانة DEUS", "40🔩 + 45$", TEX_DEUS_MAINT)
+			_add_unit_card("deus_medevac_helicopter", "مروحية إسعاف DEUS", "50🔩 + 55$", TEX_DEUS_MEDEVAC)
 		"deus_bank":
-			_add_action_card("وديعة كمّية", "120$ -> +25%", TEX_CHIP, false, func() -> void: bank_action_requested.emit("deposit"))
-			_add_action_card("قرض حربي", "+150$ فوري", TEX_TERM, false, func() -> void: bank_action_requested.emit("loan"))
+			_add_action_card("وديعة كمّية", "120$ -> +25%", TEX_DEUS_BANK, false, func() -> void: bank_action_requested.emit("deposit"))
+			_add_action_card("قرض حربي", "+150$ فوري", TEX_DEUS_MARKET, false, func() -> void: bank_action_requested.emit("loan"))
 		"deus_financial_market":
 			if market_research != null:
 				_subtitle_lbl.text = "📰 " + str(market_research.get("current_market_event_ar"))
 				var rp: int = int(market_research.get("rare_price"))
 				var ap: int = int(market_research.get("alloy_price"))
 				var dp: int = int(market_research.get("data_price"))
-				_add_action_card("بيع 10 نادر", "+%d$" % rp, TEX_CHIP, false, func() -> void: market_action_requested.emit("sell_rare"))
-				_add_action_card("بيع 50 معدن", "+%d$" % ap, TEX_TERM, false, func() -> void: market_action_requested.emit("sell_alloys"))
-				_add_action_card("شراء 50 معدن", "-%d$" % ap, TEX_TERM, false, func() -> void: market_action_requested.emit("buy_alloys"))
-				_add_action_card("شراء 20 DATA", "-%d$" % dp, TEX_CHIP, false, func() -> void: market_action_requested.emit("buy_data"))
+				_add_action_card("بيع 10 نادر", "+%d$" % rp, TEX_DEUS_MARKET, false, func() -> void: market_action_requested.emit("sell_rare"))
+				_add_action_card("بيع 50 معدن", "+%d$" % ap, TEX_DEUS_BANK, false, func() -> void: market_action_requested.emit("sell_alloys"))
+				_add_action_card("شراء 50 معدن", "-%d$" % ap, TEX_DEUS_BANK, false, func() -> void: market_action_requested.emit("buy_alloys"))
+				_add_action_card("شراء 20 DATA", "-%d$" % dp, TEX_DEUS_RESEARCH, false, func() -> void: market_action_requested.emit("buy_data"))
 		"deus_research_center":
 			if progression_tree != null:
 				var unlocked: Dictionary = progression_tree.get("unlocked_skills")
@@ -188,7 +206,7 @@ func refresh_active() -> void:
 				for sk: Dictionary in skills:
 					var sid: String = str(sk["id"])
 					var done: bool = bool(unlocked.get(sid, false))
-					var tex_p: String = TEX_RAIL if sid == "rail_rifle" else (TEX_SHIELD if sid == "shield_matrix" else TEX_CHIP)
+					var tex_p: String = TEX_BOT if sid == "rail_rifle" else (TEX_DEUS_MAINT if sid == "shield_matrix" else TEX_DEUS_RESEARCH)
 					var short_title: String = str(sk["name_ar"]).replace("مهارة: ", "")
 					var cost_txt: String = "مكتمل ✅" if done else "%d DATA | %d💎" % [int(sk["data_cost"]), int(sk["rare_cost"])]
 					_add_action_card(short_title, cost_txt, tex_p, done, func() -> void:
@@ -202,36 +220,15 @@ func refresh_active() -> void:
 		"deus_power_plant":
 			_subtitle_lbl.text = "⚡ محطة توليد الطاقة الأساسية — قم بترقيتها لرفع سعة الطاقة +60 ⚡."
 		"deus_diplomatic_tower":
-			_add_action_card("مجلس الخارجية", "فتح الاتفاقيات و ?", TEX_TERM, false, func() -> void:
+			_add_action_card("مجلس الخارجية", "فتح الاتفاقيات و التحالفات", TEX_DEUS_DIPLO, false, func() -> void:
 				close_menu()
 				open_diplomacy_requested.emit()
 			)
-		"gaia_hq":
-			_subtitle_lbl.text = "🌿 نواة قيادة GAIA — مركز التوازن الحيوي وإطلاق الدعم الجوي"
-			_add_unit_card("gaia_maintenance_drone", "درون صيانة GAIA", "85🔩", TEX_GAIA_MAINT)
-			_add_unit_card("gaia_medevac_helicopter", "مروحية إنقاذ GAIA", "145🔩", TEX_GAIA_MEDEVAC)
-		"gaia_unit_factory":
-			_add_unit_card("gaia_trooper", "حارس GAIA", "60🔩", TEX_GAIA_TROOPER)
-			_add_unit_card("gaia_recon_drone", "درون استطلاع GAIA", "65🔩", TEX_GAIA_RECON)
-			_add_unit_card("gaia_maintenance_drone", "درون صيانة GAIA", "85🔩", TEX_GAIA_MAINT)
-			_add_unit_card("gaia_champion", "بطل التوازن GAIA", "95🔩", TEX_GAIA_CHAMPION)
-			_add_unit_card("gaia_vehicle", "مركبة GAIA", "130🔩", TEX_GAIA_VEHICLE)
-			_add_unit_card("gaia_medevac_helicopter", "مروحية إنقاذ GAIA", "145🔩", TEX_GAIA_MEDEVAC)
-		"gaia_power_plant":
-			_subtitle_lbl.text = "⚡ محطة الطاقة الحيوية GAIA — تولّد +80 ⚡ طاقة متجددة."
-		"gaia_mining_cave":
-			_subtitle_lbl.text = "⛏️ كهف تعدين GAIA — يستخلص السبائك والعناصر النادرة باستمرار."
-		"gaia_research_center":
-			_subtitle_lbl.text = "🔬 مركز أبحاث GAIA — إعادة معايرة التزامن الحيوي وتحليل وحدات ARES."
-		"gaia_diplomatic_tower":
-			_subtitle_lbl.text = "🏛️ برج العلاقات الدبلوماسية GAIA — منارة التفاوض وتوازن الفصائل."
-		"gaia_bank":
-			_subtitle_lbl.text = "🏦 بنك وخزينة بذور GAIA — يدعم احتياطي السبائك والتمويل المستدام."
-		"gaia_financial_market":
-			_subtitle_lbl.text = "📈 سوق التبادل الحيوي GAIA — يعزّز تدفق الموارد والعائد التجاري."
+		_:
+			_populate_generic_faction_building(active_building_id, parsed_fid)
 
 	# زر الترقية الخاص بهذه المنشأة فقط
-	if active_building_id == "deus_command_center" or active_building_id == "gaia_hq" or progression_tree == null:
+	if active_building_id.ends_with("_hq") or active_building_id == "deus_command_center" or progression_tree == null or parsed_fid != "deus":
 		_upgrade_btn.visible = false
 	else:
 		_upgrade_btn.visible = true
@@ -239,6 +236,55 @@ func refresh_active() -> void:
 		var ok: bool = bool(chk["unlocked"])
 		_upgrade_btn.disabled = not ok
 		_upgrade_btn.text = "%s ترقية %s [Lv.%d] — %s" % ["⬆️" if ok else "🔒", b_name, lv, str(chk["reason"])]
+
+
+func _extract_faction_prefix(building_id: String) -> String:
+	for fid: String in ["deus", "ares", "gaia", "oracle", "prometheus"]:
+		if building_id.begins_with(fid + "_"):
+			return fid
+	return "deus"
+
+
+func _populate_generic_faction_building(building_id: String, fid: String) -> void:
+	var f_upper: String = fid.to_upper()
+	var specs: Array[Dictionary] = FACTION_CATALOG.get_unit_specs(fid)
+	var btype: String = building_id.substr(fid.length() + 1) if building_id.begins_with(fid + "_") else building_id
+	match btype:
+		"hq":
+			_subtitle_lbl.text = "🏛️ نواة قيادة %s — إطلاق الدعم الجوي والهندسي:" % f_upper
+			for sp: Dictionary in specs:
+				var slot: String = str(sp.get("slot", ""))
+				if slot in ["maintenance_drone", "medevac_helicopter", "recon_drone"]:
+					var u_res: Resource = load(str(sp.get("res_path", ""))) as Resource
+					var uid: String = str(u_res.get("unit_id")) if u_res != null else ("%s_%s" % [fid, slot])
+					var uname: String = str(u_res.get("display_name_ar")) if u_res != null else uid
+					var cost_a: int = int(u_res.get("alloy_cost")) if u_res != null else 85
+					_add_unit_card(uid, uname, "%d🔩" % cost_a, str(sp.get("sprite_path", "")))
+		"unit_factory":
+			_subtitle_lbl.text = "⚔️ مصنع وحدات %s — تدريب جميع الألوية والمركبات:" % f_upper
+			for sp: Dictionary in specs:
+				var u_res: Resource = load(str(sp.get("res_path", ""))) as Resource
+				var uid: String = str(u_res.get("unit_id")) if u_res != null else ("%s_%s" % [fid, str(sp.get("slot", ""))])
+				var uname: String = str(u_res.get("display_name_ar")) if u_res != null else uid
+				var cost_a: int = int(u_res.get("alloy_cost")) if u_res != null else 90
+				_add_unit_card(uid, uname, "%d🔩" % cost_a, str(sp.get("sprite_path", "")))
+		"power_plant":
+			_subtitle_lbl.text = "⚡ محطة الطاقة %s — توفر +80 ⚡ لتشغيل منشآت الفصيل." % f_upper
+		"mining_cave":
+			_subtitle_lbl.text = "⛏️ كهف التعدين %s — يستخلص السبائك والعناصر النادرة باستمرار." % f_upper
+		"research_center":
+			_subtitle_lbl.text = "🔬 مركز أبحاث %s — يعزز تدفق DATA وتقنيات المزامنة." % f_upper
+		"diplomatic_tower":
+			_subtitle_lbl.text = "🏛️ برج الخارجية %s — مركز المعاهدات وبناء التحالفات." % f_upper
+			var tower_tex: String = "res://assets/processed/%s/buildings/%s_diplomatic_tower.png" % [fid, fid]
+			_add_action_card("مجلس الفصائل", "فتح العلاقات والمعاهدات", tower_tex, false, func() -> void:
+				close_menu()
+				open_diplomacy_requested.emit()
+			)
+		"bank":
+			_subtitle_lbl.text = "🏦 بنك وخزينة %s — يدعم احتياطي السبائك والتمويل المستدام." % f_upper
+		"financial_market":
+			_subtitle_lbl.text = "📈 السوق التجاري %s — يعزّز تدفق الموارد والعائد التجاري." % f_upper
 
 
 func _add_unit_card(unit_id: String, title: String, cost_lbl: String, tex_path: String) -> void:

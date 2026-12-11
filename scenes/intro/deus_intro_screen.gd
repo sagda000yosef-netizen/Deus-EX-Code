@@ -20,6 +20,8 @@ const LANG := preload("res://scripts/core/rts_language.gd")
 const INTRO_DATA := preload("res://scenes/intro/deus_intro_data.gd")
 const INTRO_FX := preload("res://scenes/intro/deus_intro_fx.gd")
 const INTRO_SHOWCASE := preload("res://scenes/intro/deus_intro_showcase.gd")
+const CHAR_STAGE := preload("res://scenes/intro/deus_intro_character_stage.gd")
+const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 
 const SCENE_PATH: String = "res://scenes/intro/deus_intro_screen.tscn"
 const SAVE_MGR := preload("res://core/local_save_manager.gd")
@@ -44,6 +46,7 @@ const FADE_OUT_TIME: float = 0.40
 const SKIP_MIN_TIME: float = 0.8
 const TITLE_CARD_TIME: float = 2.6
 const OUTRO_FADE_TIME: float = 0.55
+const PANEL_SIDE_MARGIN: float = 190.0
 
 ## لوحات السرد الـ 7 — محفوظة هنا كمرجع متوافق مع الاختبارات ومصدرها `DeusIntroData.PANELS`.
 const PANELS := INTRO_DATA.PANELS
@@ -68,6 +71,8 @@ var _art_rect: TextureRect = null
 var _art_scrim: ColorRect = null
 var _grid_overlay: Control = null
 var _stage_root: Control = null
+var _char_stage: Control = null
+var _title_char_stage: Control = null
 var _fg_embers_overlay: Control = null
 var _vignette: TextureRect = null
 var _scanlines: Control = null
@@ -108,6 +113,7 @@ var _shockwave_color: Color = C_ACCENT
 var _signal_blackout: bool = false
 var _embers: Array[Dictionary] = []
 var _bg_cache: Dictionary = {}
+var _mouse_norm: Vector2 = Vector2.ZERO
 
 var _bgm_player: AudioStreamPlayer = null
 var _sfx_player: AudioStreamPlayer = null
@@ -309,6 +315,12 @@ func _tick_visuals(delta: float) -> void:
 	if _showcase_box != null:
 		_showcase_box.position.y = sin(_bg_phase * 2.4) * 3.5
 
+	_update_mouse_norm()
+	if _char_stage != null and _phase != "title_card":
+		_char_stage.call("step_visuals", _elapsed, _panel_reveal_t, _mouse_norm)
+	if _title_char_stage != null and _phase == "title_card":
+		_title_char_stage.call("step_visuals", _elapsed, _phase_timer, _mouse_norm)
+
 	if _panel_box == null or _rule == null or _stage_root == null:
 		return
 
@@ -316,11 +328,11 @@ func _tick_visuals(delta: float) -> void:
 
 	if _glitch_timer > 0.0:
 		var jitter: float = sin(_glitch_timer * 90.0) * 6.0 * (_glitch_timer / 0.18)
-		_panel_box.offset_left = 150.0 + jitter
-		_panel_box.offset_right = -150.0 + jitter
+		_panel_box.offset_left = PANEL_SIDE_MARGIN + jitter
+		_panel_box.offset_right = -PANEL_SIDE_MARGIN + jitter
 	else:
-		_panel_box.offset_left = 150.0
-		_panel_box.offset_right = -150.0
+		_panel_box.offset_left = PANEL_SIDE_MARGIN
+		_panel_box.offset_right = -PANEL_SIDE_MARGIN
 
 	if _sync_start_btn != null and _phase == "title_card":
 		var p_btn: float = 0.5 + 0.5 * sin(_bg_phase * 3.6)
@@ -366,6 +378,24 @@ func _advance_panel() -> void:
 	_show_panel(_panel_index + 1)
 
 
+func _update_mouse_norm() -> void:
+	if _is_headless() or not is_inside_tree():
+		_mouse_norm = Vector2.ZERO
+		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var vrect: Rect2 = vp.get_visible_rect()
+	if vrect.size.x <= 1.0 or vrect.size.y <= 1.0:
+		return
+	var mpos: Vector2 = vp.get_mouse_position()
+	var target := Vector2(
+		clampf((mpos.x / vrect.size.x) * 2.0 - 1.0, -1.0, 1.0),
+		clampf((mpos.y / vrect.size.y) * 2.0 - 1.0, -1.0, 1.0)
+	)
+	_mouse_norm = _mouse_norm.lerp(target, 0.12)
+
+
 func _get_panel_texture(path: String) -> Texture2D:
 	if path.is_empty():
 		return null
@@ -376,6 +406,51 @@ func _get_panel_texture(path: String) -> Texture2D:
 	var tex: Texture2D = load(path) as Texture2D
 	_bg_cache[path] = tex
 	return tex
+
+
+func _get_cropped_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	var cache_key: String = "crop:" + path
+	if _bg_cache.has(cache_key):
+		return _bg_cache[cache_key] as Texture2D
+	var base_tex: Texture2D = _get_panel_texture(path)
+	if base_tex == null:
+		return null
+	if path.ends_with(".svg"):
+		_bg_cache[cache_key] = base_tex
+		return base_tex
+	var tw: int = base_tex.get_width()
+	var th: int = base_tex.get_height()
+	var opaque: Rect2i = DEPTH_PERSP.get_opaque_rect(base_tex)
+	if opaque.size.x <= 4 or opaque.size.y <= 4 or (opaque.size.x >= tw - 4 and opaque.size.y >= th - 4):
+		_bg_cache[cache_key] = base_tex
+		return base_tex
+	var pad: Rect2i = opaque.grow(4)
+	var clamped := Rect2i(
+		maxi(pad.position.x, 0),
+		maxi(pad.position.y, 0),
+		mini(pad.end.x, tw) - maxi(pad.position.x, 0),
+		mini(pad.end.y, th) - maxi(pad.position.y, 0)
+	)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = base_tex
+	atlas.region = Rect2(clamped)
+	_bg_cache[cache_key] = atlas
+	return atlas
+
+
+func _get_cached_resource(path: String) -> Resource:
+	if path.is_empty():
+		return null
+	var cache_key: String = "res:" + path
+	if _bg_cache.has(cache_key):
+		return _bg_cache[cache_key] as Resource
+	if not ResourceLoader.exists(path):
+		return null
+	var res: Resource = load(path)
+	_bg_cache[cache_key] = res
+	return res
 
 
 func _show_panel(index: int) -> void:
@@ -457,6 +532,9 @@ func _enter_title_card() -> void:
 	if _title_card != null:
 		_title_card.visible = true
 		_title_card.modulate.a = 0.0
+	if _title_char_stage != null:
+		_title_char_stage.call("set_diorama", "title_card", C_ACCENT, false)
+		_title_char_stage.call("step_visuals", _elapsed, 0.0, _mouse_norm)
 	if _art_rect != null:
 		_art_rect.texture = _get_panel_texture(str(PANELS[0].get("bg", "")))
 		_art_rect.modulate.a = 0.42
@@ -544,7 +622,10 @@ func _apply_language_ui() -> void:
 	if _sync_start_btn != null:
 		_sync_start_btn.text = "⚡ BEGIN SYNC — ENTER SECTOR 00" if is_en else "⚡ بدء التزامن — ENTER SECTOR 00"
 
-	_rebuild_showcase(str(p.get("showcase", "prime_core")), accent)
+	var showcase_kind: String = str(p.get("showcase", "prime_core"))
+	_rebuild_showcase(showcase_kind, accent)
+	if _char_stage != null:
+		_char_stage.call("set_diorama", showcase_kind, accent, _signal_blackout)
 
 
 # === استعراض الأصول الحي داخل اللوحات ===
@@ -554,9 +635,26 @@ func _rebuild_showcase(kind: String, accent: Color) -> void:
 		_showcase_box,
 		kind,
 		accent,
-		Callable(self, "_get_panel_texture"),
-		Callable(self, "_style_latin_label")
+		Callable(self, "_get_cropped_texture"),
+		Callable(self, "_style_latin_label"),
+		Callable(self, "_on_faction_card_hovered")
 	)
+
+
+func _on_faction_card_hovered(faction_id: String) -> void:
+	if _char_stage != null:
+		_char_stage.call("set_spotlight_faction", faction_id)
+	if faction_id.is_empty():
+		_refresh_footer()
+		return
+	if not _is_headless():
+		UI_AUDIO.play_ui(self, "ui_hover", -11.0)
+	var prof: Dictionary = INTRO_DATA.FACTION_PROFILES.get(faction_id.to_lower(), {}) as Dictionary
+	if not prof.is_empty() and _footer_lbl != null:
+		var is_en: bool = LANG.is_english()
+		var fname: String = str(prof.get("name_en" if is_en else "name_ar", faction_id.to_upper()))
+		var doc: String = str(prof.get("doctrine_en" if is_en else "doctrine_ar", ""))
+		_footer_lbl.text = "%s  —  %s" % [fname, doc]
 
 
 # === إنهاء المقدمة ===
@@ -599,6 +697,10 @@ func _complete_scene_transition() -> void:
 
 func _exit_tree() -> void:
 	_stop_all_audio_players()
+	if _char_stage != null and is_instance_valid(_char_stage):
+		_char_stage.call("cleanup")
+	if _title_char_stage != null and is_instance_valid(_title_char_stage):
+		_title_char_stage.call("cleanup")
 	_bg_cache.clear()
 	_sfx_panel_stream = null
 	_voice_online_stream = null
@@ -761,6 +863,13 @@ func _build_background() -> void:
 	_stage_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_stage_root)
 
+	_char_stage = CHAR_STAGE.new() as Control
+	_char_stage.name = "HeroicCharacterStage"
+	_char_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_char_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_char_stage.call("configure_loaders", Callable(self, "_get_cropped_texture"), Callable(self, "_get_cached_resource"))
+	_stage_root.add_child(_char_stage)
+
 	# 3.5) جزيئات بيانات أمامية خفيفة للعمق السينمائي
 	_fg_embers_overlay = Control.new()
 	_fg_embers_overlay.name = "ForegroundEmbers"
@@ -839,10 +948,10 @@ func _build_ui() -> void:
 	_panel_box = Control.new()
 	_panel_box.name = "PanelBox"
 	_panel_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_panel_box.offset_left = 150.0
-	_panel_box.offset_right = -150.0
-	_panel_box.offset_top = 138.0
-	_panel_box.offset_bottom = -176.0
+	_panel_box.offset_left = PANEL_SIDE_MARGIN
+	_panel_box.offset_right = -PANEL_SIDE_MARGIN
+	_panel_box.offset_top = 148.0
+	_panel_box.offset_bottom = -168.0
 	_panel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_root.add_child(_panel_box)
 
@@ -851,7 +960,7 @@ func _build_ui() -> void:
 	_center_glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_center_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass_st := StyleBoxFlat.new()
-	glass_st.bg_color = Color(0.02, 0.05, 0.12, 0.48)
+	glass_st.bg_color = Color(0.02, 0.05, 0.12, 0.54)
 	glass_st.border_color = Color(0.0, 0.83, 1.0, 0.22)
 	glass_st.set_border_width_all(1)
 	glass_st.set_corner_radius_all(14)
@@ -1089,6 +1198,13 @@ func _build_ui() -> void:
 	_title_card.modulate = Color(1, 1, 1, 0.0)
 	_title_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_title_card)
+
+	_title_char_stage = CHAR_STAGE.new() as Control
+	_title_char_stage.name = "HeroicCharacterStage"
+	_title_char_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title_char_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_char_stage.call("configure_loaders", Callable(self, "_get_cropped_texture"), Callable(self, "_get_cached_resource"))
+	_title_card.add_child(_title_char_stage)
 
 	_title_card_vbox = VBoxContainer.new()
 	_title_card_vbox.name = "TitleCardBox"

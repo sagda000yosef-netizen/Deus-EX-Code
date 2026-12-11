@@ -105,10 +105,12 @@ func _process(delta: float) -> void:
 
 	var hq_pos: Vector2 = _hq_node.global_position + Vector2(0.0, -28.0)
 	for sh: Dictionary in _shuttles:
-		var sp: Sprite2D = sh["sprite"] as Sprite2D
-		var cave: Node2D = sh["cave"] as Node2D
-		if not is_instance_valid(sp) or not is_instance_valid(cave):
+		var sp_v: Variant = sh["sprite"]
+		var cave_v: Variant = sh["cave"]
+		if not is_instance_valid(sp_v) or not (sp_v is Sprite2D) or not is_instance_valid(cave_v) or not (cave_v is Node2D):
 			continue
+		var sp: Sprite2D = sp_v as Sprite2D
+		var cave: Node2D = cave_v as Node2D
 		var cave_pos: Vector2 = cave.global_position + Vector2(0.0, -20.0)
 		var target: Vector2 = hq_pos if bool(sh["to_hq"]) else cave_pos
 		var to_t: Vector2 = target - sp.position

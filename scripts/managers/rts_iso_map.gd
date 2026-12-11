@@ -81,9 +81,10 @@ func _build_map() -> void:
 
 	tile_layer = TileMapLayer.new()
 	tile_layer.name = "IsoTileMapLayer"
-	tile_layer.tile_set = _create_isometric_tileset()
+	tile_layer.tile_set = _create_lightweight_iso_tileset() if classic_active else _create_isometric_tileset()
 	var grid_alpha: float = minf(tactical_grid_alpha, 0.06) if classic_active else (tactical_grid_alpha if has_plate else 1.0)
 	tile_layer.modulate = Color(1.0, 1.0, 1.0, grid_alpha)
+	tile_layer.visible = not classic_active
 	add_child(tile_layer)
 
 	_obstacles_root = Node2D.new()
@@ -94,11 +95,13 @@ func _build_map() -> void:
 		for x: int in range(-effective_skirt, map_size.x + effective_skirt):
 			var cell := Vector2i(x, y)
 			if x < 0 or x >= map_size.x or y < 0 or y >= map_size.y:
-				tile_layer.set_cell(cell, 0, Vector2i(TerrainType.OUTER_FLOOR, 0))
+				if not classic_active:
+					tile_layer.set_cell(cell, 0, Vector2i(TerrainType.OUTER_FLOOR, 0))
 				continue
 			var t_type: int = _determine_terrain(cell)
 			_terrain_grid[cell] = t_type
-			tile_layer.set_cell(cell, 0, Vector2i(t_type, 0))
+			if not classic_active:
+				tile_layer.set_cell(cell, 0, Vector2i(t_type, 0))
 			if t_type == TerrainType.BLOCKED_PILLAR:
 				_spawn_pillar_collider(cell)
 
@@ -230,9 +233,17 @@ func _build_classic_1998_surface() -> void:
 	_populate_classic_props(b_id)
 
 
+func _create_lightweight_iso_tileset() -> TileSet:
+	var ts := TileSet.new()
+	ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
+	ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
+	ts.tile_size = Vector2i(int(ISO_GRID.TILE_WIDTH), int(ISO_GRID.TILE_HEIGHT))
+	return ts
+
+
 func _build_splat_texture(b_id: String) -> ImageTexture:
-	var sw: int = 128
-	var sh: int = 128
+	var sw: int = 64
+	var sh: int = 64
 	var img := Image.create(sw, sh, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.0, 0.0, 0.0, 1.0))
 	var origin: Vector2 = _world_bounds.position
@@ -247,14 +258,21 @@ func _build_splat_texture(b_id: String) -> ImageTexture:
 		var px: int = clampi(int(roundf(((wp.x - origin.x) / sz.x) * float(sw - 1))), 0, sw - 1)
 		var py: int = clampi(int(roundf(((wp.y - origin.y) / sz.y) * float(sh - 1))), 0, sh - 1)
 		if t_type == TerrainType.ALLOY_NODE:
-			_paint_splat_disc(img, sw, sh, px, py, 5, 1)
+			_paint_splat_disc(img, sw, sh, px, py, 3, 1)
 		else:
-			_paint_splat_disc(img, sw, sh, px, py, 4, 0)
+			_paint_splat_disc(img, sw, sh, px, py, 2, 0)
 
 	if b_id == "aoe_grassland":
 		var ponds: Array[Vector2] = [Vector2(0.12, 0.14), Vector2(0.88, 0.22), Vector2(0.86, 0.84)]
 		for p: Vector2 in ponds:
-			_paint_splat_disc(img, sw, sh, int(p.x * float(sw)), int(p.y * float(sh)), 11, 2)
+			_paint_splat_disc(img, sw, sh, int(p.x * float(sw)), int(p.y * float(sh)), 6, 2)
+
+	for y: int in range(sh):
+		for x: int in range(sw):
+			var c: Color = img.get_pixel(x, y)
+			var nv: float = 0.5 + 0.28 * sin(float(x) * 0.37 + float(y) * 0.23) * cos(float(x) * 0.19 - float(y) * 0.31) + 0.14 * sin(float(x) * 0.71 - float(y) * 0.53)
+			c.a = clampf(nv, 0.0, 1.0)
+			img.set_pixel(x, y, c)
 
 	return ImageTexture.create_from_image(img)
 

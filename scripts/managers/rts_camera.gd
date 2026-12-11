@@ -6,15 +6,17 @@ extends Camera2D
 ## - تقريب نحو مؤشر الماوس (Zoom-to-Cursor) وتنعيم الحركة + تقييد حسب حجم الشاشة
 ## - إشارات مرجعية (Ctrl+F1..F4 للحفظ و F1..F4 للاستدعاء) وإعادة التمركز بـ Home.
 
-@export var pan_speed: float = 820.0
+@export var pan_speed: float = 1180.0
 @export var zoom_step: float = 0.12
 @export var min_zoom: float = 0.36
 @export var max_zoom: float = 1.65
-@export var zoom_smoothing: float = 12.0
-@export var pan_smoothing: float = 14.0
+@export var zoom_smoothing: float = 16.0
+@export var pan_smoothing: float = 22.0
+@export var fast_pan_multiplier: float = 1.65
 @export var edge_scroll_enabled: bool = true
 @export var edge_scroll_margin: float = 18.0
 @export var zoom_to_cursor: bool = true
+@export var auto_calibrate_stage_zoom: bool = true
 
 var map_bounds: Rect2 = Rect2(-1200.0, -200.0, 2400.0, 1400.0)
 var home_position: Vector2 = Vector2.ZERO
@@ -35,6 +37,14 @@ func _ready() -> void:
 
 func configure_bounds(bounds: Rect2, focus_pos: Vector2) -> void:
 	map_bounds = bounds.grow(160.0)
+	if auto_calibrate_stage_zoom:
+		if bounds.size.y <= 1850.0:
+			_target_zoom = 0.94
+		elif bounds.size.y <= 2650.0:
+			_target_zoom = 0.84
+		else:
+			_target_zoom = 0.72
+		zoom = Vector2(_target_zoom, _target_zoom)
 	home_position = _clamp_pos(focus_pos)
 	_desired_position = home_position
 	global_position = home_position
@@ -147,14 +157,22 @@ func _process(delta: float) -> void:
 	if move_vec != Vector2.ZERO:
 		follow_target = null
 		var speed_adj: float = pan_speed / maxf(zoom.x, 0.35)
+		if Input.is_key_pressed(KEY_SHIFT):
+			speed_adj *= fast_pan_multiplier
 		_desired_position = _clamp_pos(_desired_position + move_vec.normalized() * speed_adj * delta)
 	elif follow_target != null and is_instance_valid(follow_target):
 		_desired_position = _clamp_pos(follow_target.global_position)
 
-	global_position = _clamp_pos(global_position.lerp(_desired_position, clampf(delta * pan_smoothing, 0.0, 1.0)))
+	if global_position.distance_squared_to(_desired_position) > 0.01:
+		var pan_t: float = 1.0 - exp(-pan_smoothing * delta)
+		global_position = _clamp_pos(global_position.lerp(_desired_position, pan_t))
+	elif global_position != _desired_position:
+		global_position = _desired_position
 
-	var next_z: float = lerpf(zoom.x, _target_zoom, clampf(delta * zoom_smoothing, 0.0, 1.0))
-	zoom = Vector2(next_z, next_z)
+	if absf(zoom.x - _target_zoom) > 0.0005:
+		var zoom_t: float = 1.0 - exp(-zoom_smoothing * delta)
+		var next_z: float = lerpf(zoom.x, _target_zoom, zoom_t)
+		zoom = Vector2(next_z, next_z)
 
 
 func _clamp_pos(pos: Vector2) -> Vector2:

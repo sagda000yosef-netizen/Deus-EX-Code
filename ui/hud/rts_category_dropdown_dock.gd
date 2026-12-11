@@ -222,14 +222,14 @@ func _rebuild_combat_menu() -> void:
 
 	vbox.add_child(HSeparator.new())
 	var hdr2 := Label.new()
-	hdr2.text = "👷 العناصر المدنية والدعم (DEUS Civilian)"
+	hdr2.text = "🛠️ وحدات الدعم والهندسة (DEUS Support)"
 	hdr2.add_theme_font_size_override("font_size", 12)
 	hdr2.add_theme_color_override("font_color", Color("#00FFA3"))
 	vbox.add_child(hdr2)
 
 	var civ_units: Array[Dictionary] = [
-		{"id": "deus_civilian_engineer", "name_ar": "👷 مهندس مدني ENG-12 (40 🔩 + 45$)"},
-		{"id": "deus_civilian_drone", "name_ar": "🛡️ درون صيانة مدني DRN-D11 (50 🔩 + 55$)"},
+		{"id": "deus_civilian_engineer", "name_ar": "🛠️ درون هندسة وتعدين DEUS (40 🔩 + 45$)"},
+		{"id": "deus_civilian_drone", "name_ar": "🚁 مروحية إسناد وصيانة DEUS (50 🔩 + 55$)"},
 	]
 	for cu: Dictionary in civ_units:
 		var cuid: String = str(cu["id"])

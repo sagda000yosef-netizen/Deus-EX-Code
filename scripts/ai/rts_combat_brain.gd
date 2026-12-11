@@ -7,6 +7,7 @@ extends Node
 signal state_changed(new_state: int)
 
 const DIFFICULTY := preload("res://scripts/core/rts_difficulty.gd")
+const THEATER_DIPLO := preload("res://scripts/core/rts_theater_diplomacy.gd")
 const ALL_FACTION_GROUPS: Array[String] = [
 	"faction_deus",
 	"faction_ares",
@@ -59,6 +60,9 @@ var _has_attack_move_goal: bool = false
 var _retreat_timer: float = 0.0
 var _retreat_cooldown: float = 0.0
 var _retreat_target: Vector2 = Vector2.ZERO
+var _nav_map: Node = null
+var _los_timer: float = 0.0
+var _los_cached: bool = true
 
 
 func _ready() -> void:
@@ -111,6 +115,7 @@ func issue_attack_order(enemy: Node2D) -> void:
 	if current_state == AIState.STANDBY or enemy == null:
 		return
 	target_enemy = enemy
+	_los_timer = 0.0
 	_has_attack_move_goal = false
 	_forced_run_order = false
 	path_points.clear()
@@ -135,11 +140,22 @@ func issue_stop_order() -> void:
 
 # --- الملاحة (A*) ---
 
+func _get_nav_map() -> Node:
+	if _nav_map != null and is_instance_valid(_nav_map):
+		return _nav_map
+	if kinetic_unit == null or not kinetic_unit.is_inside_tree():
+		return null
+	var tree: SceneTree = kinetic_unit.get_tree()
+	if tree != null:
+		_nav_map = tree.get_first_node_in_group("rts_nav_map")
+	return _nav_map
+
+
 ## خط نظر مبسط على الخريطة: كل الخلايا على الخط المستقيم سالكة؟
 func _has_line_of_sight(final_world: Vector2) -> bool:
 	if kinetic_unit == null:
 		return true
-	var map: Node = kinetic_unit.get_tree().get_first_node_in_group("rts_nav_map")
+	var map: Node = _get_nav_map()
 	if map == null or not map.has_method("world_to_cell") or not map.has_method("is_cell_walkable"):
 		return true
 	var a: Vector2i = map.call("world_to_cell", kinetic_unit.global_position)
@@ -177,7 +193,7 @@ func _request_path(final_world: Vector2) -> void:
 	_last_repath_target = final_world
 	if kinetic_unit == null:
 		return
-	var map: Node = kinetic_unit.get_tree().get_first_node_in_group("rts_nav_map")
+	var map: Node = _get_nav_map()
 	if map == null:
 		return
 	if not map.has_method("find_path_world"):
@@ -303,8 +319,12 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 	var max_lim: float = max_range if max_range > 0.0 else maxf(vision_range, atk_r * 1.25)
 	var best_score: float = INF
 	var visited: Dictionary = {}
+	var diplo: Node = tree.get_first_node_in_group("rts_theater_diplomacy")
 	for enemy_group: String in ALL_FACTION_GROUPS:
 		if enemy_group == my_group:
+			continue
+		var grp_fid: String = enemy_group.trim_prefix("faction_")
+		if diplo != null and diplo.has_method("are_hostile") and not bool(diplo.call("are_hostile", my_faction, grp_fid)):
 			continue
 		for n: Node in tree.get_nodes_in_group(enemy_group):
 			if not (n is Node2D) or not is_instance_valid(n):
@@ -313,7 +333,10 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 			if u == kinetic_unit or visited.has(u.get_instance_id()):
 				continue
 			visited[u.get_instance_id()] = true
-			if str(u.get("faction_id")) == my_faction:
+			var target_fid: String = str(u.get("faction_id"))
+			if target_fid == my_faction:
+				continue
+			if diplo != null and diplo.has_method("are_hostile") and not bool(diplo.call("are_hostile", my_faction, target_fid)):
 				continue
 			if bool(u.get("is_in_standby")):
 				continue
@@ -341,7 +364,10 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 		for b: Node in tree.get_nodes_in_group("rts_buildings"):
 			if not (b is Node2D) or not is_instance_valid(b):
 				continue
-			if str(b.get("faction_id")) == my_faction:
+			var b_fid: String = str(b.get("faction_id"))
+			if b_fid == my_faction:
+				continue
+			if diplo != null and diplo.has_method("are_hostile") and not bool(diplo.call("are_hostile", my_faction, b_fid)):
 				continue
 			if float(b.get("sync_level")) <= 0.0:
 				continue
@@ -349,7 +375,7 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 			if bd > scan_bld_limit:
 				continue
 			var b_id: String = str(b.call("get_building_id")) if b.has_method("get_building_id") else ""
-			var priority_bonus: float = 0.0 if (b_id == "deus_command_center" or b_id == "gaia_hq") else -140.0
+			var priority_bonus: float = 0.0 if (b_id == "deus_command_center" or b_id.ends_with("_hq")) else -140.0
 			if bd + priority_bonus < best_bld_score:
 				best_bld_score = bd + priority_bonus
 				best_bld = b as Node2D
@@ -363,8 +389,12 @@ func _maybe_start_tactical_retreat(threat: Node2D) -> bool:
 		return false
 	if not DIFFICULTY.is_ai_retreat_enabled() or _retreat_cooldown > 0.0:
 		return false
+	if kinetic_unit.has_method("is_player_owned") and bool(kinetic_unit.call("is_player_owned")):
+		return false
 	var fid_v: Variant = kinetic_unit.get("faction_id")
-	if fid_v == null or str(fid_v) == "deus":
+	if fid_v == null:
+		return false
+	if not kinetic_unit.has_method("is_player_owned") and str(fid_v) == "deus":
 		return false
 	var s_cur_v: Variant = kinetic_unit.get("sync_level")
 	var s_max_v: Variant = kinetic_unit.get("max_sync")
@@ -427,6 +457,7 @@ func _physics_process(delta: float) -> void:
 			var spotted_am: Node2D = _find_nearest_enemy()
 			if spotted_am != null:
 				target_enemy = spotted_am
+				_los_timer = 0.0
 				_set_state(AIState.ENGAGING)
 				return
 		var dist_am: float = kinetic_unit.global_position.distance_to(_attack_move_target)
@@ -456,6 +487,7 @@ func _physics_process(delta: float) -> void:
 			var spotted: Node2D = _find_nearest_enemy()
 			if spotted != null:
 				target_enemy = spotted
+				_los_timer = 0.0
 				_set_state(AIState.ENGAGING)
 
 	if current_state == AIState.HOLD:
@@ -464,7 +496,8 @@ func _physics_process(delta: float) -> void:
 		var invalid_hold: bool = target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby"))
 		if not invalid_hold:
 			var tf_hold: Variant = target_enemy.get("faction_id")
-			if tf_hold != null and str(tf_hold) == str(kinetic_unit.get("faction_id")):
+			var my_f_hold: String = str(kinetic_unit.get("faction_id"))
+			if tf_hold != null and (str(tf_hold) == my_f_hold or not THEATER_DIPLO.are_factions_hostile_in_tree(get_tree(), my_f_hold, str(tf_hold))):
 				invalid_hold = true
 			elif target_enemy.has_method("is_currently_cloaked") and bool(target_enemy.call("is_currently_cloaked")):
 				invalid_hold = true
@@ -513,7 +546,8 @@ func _physics_process(delta: float) -> void:
 		var invalid_target: bool = target_enemy == null or not is_instance_valid(target_enemy) or bool(target_enemy.get("is_in_standby"))
 		if not invalid_target:
 			var tf_eng: Variant = target_enemy.get("faction_id")
-			if tf_eng != null and str(tf_eng) == str(kinetic_unit.get("faction_id")):
+			var my_f_eng: String = str(kinetic_unit.get("faction_id"))
+			if tf_eng != null and (str(tf_eng) == my_f_eng or not THEATER_DIPLO.are_factions_hostile_in_tree(get_tree(), my_f_eng, str(tf_eng))):
 				invalid_target = true
 			elif target_enemy.has_method("is_currently_cloaked") and bool(target_enemy.call("is_currently_cloaked")):
 				invalid_target = true
@@ -537,8 +571,12 @@ func _physics_process(delta: float) -> void:
 			_set_unit_run(true)
 			if _update_stuck(delta, true):
 				return
+			_los_timer -= delta
+			if _los_timer <= 0.0:
+				_los_timer = 0.25
+				_los_cached = _has_line_of_sight(target_enemy.global_position)
 			# ملاحقة ذكية: إن كان المسار المستقيم خاليًا نمشي مباشرة، وإلا نتّبع مسارًا حول العوائق
-			if _has_line_of_sight(target_enemy.global_position):
+			if _los_cached:
 				var spd: float = _get_unit_speed()
 				kinetic_unit.call("set_move_intent", to_enemy.normalized() * spd, target_enemy.global_position, true)
 			else:

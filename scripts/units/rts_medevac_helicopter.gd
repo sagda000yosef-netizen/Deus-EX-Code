@@ -9,6 +9,8 @@ signal unit_extracted(unit_name_ar: String)
 signal unit_recycled(tech_name_ar: String, xp_gained: int, alloys_gained: int, data_gained: int, delivered_to_lab: bool)
 
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const THEATER_DIPLO := preload("res://scripts/core/rts_theater_diplomacy.gd")
+const HELI_SCAN_GROUPS: Array[String] = ["faction_deus", "faction_ares", "faction_gaia", "faction_oracle", "faction_prometheus"]
 const HELI_FRONT_PATH: String = "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png"
 const HELI_BACK_PATH: String = "res://assets/processed/deus/vehicles/deus_medevac_helicopter_back.png"
 
@@ -36,7 +38,9 @@ enum HeliState {
 @export var front_texture_path: String = HELI_FRONT_PATH
 @export var back_texture_path: String = HELI_BACK_PATH
 @export var research_building_id: String = "deus_research_center"
+@export var faction_id: String = "deus"
 
+var is_in_standby: bool = false
 var home_pos: Vector2 = Vector2.ZERO
 var hq_node: Node2D = null
 var research_center: Node2D = null
@@ -60,7 +64,13 @@ var _carried_label_ar: String = ""
 var _tech_cursor: int = 0
 var _front_tex: Texture2D = null
 var _back_tex: Texture2D = null
+var _back_tex_path_resolved: String = ""
+var _back_tex_attempted: bool = false
+var _front_norm_scale: float = 0.145
+var _back_norm_scale: float = 0.145
 var _sprite: Sprite2D = null
+var _cached_y_bounds: Vector2 = Vector2.ZERO
+var _has_cached_y_bounds: bool = false
 
 
 func _ready() -> void:
@@ -77,17 +87,29 @@ func _setup_sprite() -> void:
 	var b_path: String = back_texture_path if not back_texture_path.is_empty() else HELI_BACK_PATH
 	if ResourceLoader.exists(f_path):
 		_front_tex = load(f_path) as Texture2D
-	if ResourceLoader.exists(b_path):
-		_back_tex = load(b_path) as Texture2D
 	if _front_tex == null:
 		return
+	_back_tex_path_resolved = b_path
+	_back_tex_attempted = false
+	_front_norm_scale = DEPTH_PERSP.compute_role_scale(_front_tex, "helicopter")
+	_back_norm_scale = _front_norm_scale
 	_sprite = Sprite2D.new()
 	_sprite.name = "HeliSprite"
 	_sprite.texture = _front_tex
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprite.scale = Vector2(base_sprite_scale, base_sprite_scale)
+	_sprite.scale = Vector2(_front_norm_scale, _front_norm_scale)
 	_sprite.position = Vector2(0.0, -40.0)
 	add_child(_sprite)
+
+
+func _ensure_back_texture() -> void:
+	if _back_tex_attempted:
+		return
+	_back_tex_attempted = true
+	if not _back_tex_path_resolved.is_empty() and ResourceLoader.exists(_back_tex_path_resolved):
+		_back_tex = load(_back_tex_path_resolved) as Texture2D
+		if _back_tex != null:
+			_back_norm_scale = DEPTH_PERSP.compute_role_scale(_back_tex, "helicopter")
 
 
 func set_research_center(lab_node: Node2D) -> void:
@@ -123,17 +145,24 @@ func _find_neutralized_enemy() -> Node2D:
 		return null
 	var best: Node2D = null
 	var best_d: float = INF
-	for n: Node in tree.get_nodes_in_group("faction_ares"):
-		if not (n is Node2D) or not is_instance_valid(n):
+	for grp: String in HELI_SCAN_GROUPS:
+		if grp == "faction_" + faction_id:
 			continue
-		if not bool(n.get("is_in_standby")):
-			continue
-		if n.has_meta("medevac_claimed"):
-			continue
-		var d: float = global_position.distance_to((n as Node2D).global_position)
-		if d < best_d:
-			best_d = d
-			best = n as Node2D
+		for n: Node in tree.get_nodes_in_group(grp):
+			if not is_instance_valid(n) or not (n is Node2D):
+				continue
+			if n.is_in_group("rts_buildings") or not n.is_in_group("rts_units"):
+				continue
+			if not bool(n.get("is_in_standby")):
+				continue
+			if n.has_meta("medevac_claimed"):
+				continue
+			if not THEATER_DIPLO.are_factions_hostile_in_tree(tree, faction_id, str(n.get("faction_id"))):
+				continue
+			var d: float = global_position.distance_to((n as Node2D).global_position)
+			if d < best_d:
+				best_d = d
+				best = n as Node2D
 	return best
 
 
@@ -228,12 +257,21 @@ func _process(delta: float) -> void:
 				_complete_recycling()
 
 	if _sprite != null:
-		var depth_s: float = DEPTH_PERSP.compute_depth_factor(global_position.y)
+		if not _has_cached_y_bounds and is_inside_tree():
+			_cached_y_bounds = DEPTH_PERSP.resolve_stage_y_bounds(self)
+			_has_cached_y_bounds = true
+		var min_y: float = _cached_y_bounds.x if _has_cached_y_bounds else -60.0
+		var max_y: float = _cached_y_bounds.y if _has_cached_y_bounds else 2300.0
+		var depth_s: float = DEPTH_PERSP.compute_depth_factor(global_position.y, min_y, max_y)
 		var bob_y: float = sin(_hover_phase) * 3.5
+		if _facing_back:
+			_ensure_back_texture()
+		var use_back: bool = _back_tex != null and _facing_back
+		var eff_scale: float = (_back_norm_scale if use_back else _front_norm_scale) * depth_s
 		_sprite.position = Vector2(0.0, -40.0 * depth_s + bob_y)
-		_sprite.scale = Vector2(base_sprite_scale * depth_s, base_sprite_scale * depth_s)
+		_sprite.scale = Vector2(eff_scale, eff_scale)
 		_sprite.flip_h = _facing_dir < 0
-		if _back_tex != null and _facing_back:
+		if use_back:
 			_sprite.texture = _back_tex
 		elif _front_tex != null:
 			_sprite.texture = _front_tex
@@ -259,7 +297,7 @@ func _complete_recycling() -> void:
 
 
 func _draw() -> void:
-	var depth_s: float = DEPTH_PERSP.compute_depth_factor(global_position.y)
+	var depth_s: float = DEPTH_PERSP.compute_stage_depth_factor(global_position.y, self)
 	var bob_y: float = sin(_hover_phase) * 3.5
 	var air_pos := Vector2(0.0, -40.0 * depth_s + bob_y)
 

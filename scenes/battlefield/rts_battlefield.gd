@@ -10,6 +10,7 @@ const RTS_CAMERA_SCRIPT := preload("res://scripts/managers/rts_camera.gd")
 const SELECTION_MGR_SCRIPT := preload("res://scripts/managers/rts_selection_manager.gd")
 const KINETIC_UNIT_SCRIPT := preload("res://scripts/units/rts_kinetic_unit.gd")
 const AVATAR_BRAIN_SCRIPT := preload("res://scripts/ai/rts_avatar_brain.gd")
+const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
 
 const DEUS_FACTION_RES := preload("res://data/factions/deus_faction.tres")
 const UNIT_RECON_RES := preload("res://data/units/deus_recon_drone.tres")
@@ -199,6 +200,8 @@ func _build_rts_hud() -> void:
 	controls_lbl.add_theme_font_size_override("font_size", 11)
 	controls_lbl.add_theme_color_override("font_color", Color("#CBD5E1"))
 	bottom_vbox.add_child(controls_lbl)
+
+	RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, null, rts_camera, selection_manager, null, "top_right", 64.0, false)
 
 
 func _on_group_button_pressed(group_id: int) -> void:

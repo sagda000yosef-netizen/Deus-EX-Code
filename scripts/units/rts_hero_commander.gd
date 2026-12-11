@@ -23,6 +23,8 @@ const HERO_FRAMES := preload("res://data/animations/hero_sprite_frames.tres")
 const GAME_FEEL := preload("res://scripts/managers/rts_game_feel.gd")
 const PROGRESSION := preload("res://ui/hud/deus_progression_panel.gd")
 const VFX := preload("res://scripts/managers/rts_visual_fx.gd")
+const THEATER_DIPLO := preload("res://scripts/core/rts_theater_diplomacy.gd")
+const HERO_SCAN_GROUPS: Array[String] = ["faction_deus", "faction_ares", "faction_gaia", "faction_oracle", "faction_prometheus"]
 
 enum Stance { STAND, CROUCH, CRAWL }
 
@@ -30,7 +32,7 @@ enum Stance { STAND, CROUCH, CRAWL }
 @export var base_move_speed: float = 230.0
 @export var jump_velocity: float = 340.0
 @export var gravity_strength: float = 920.0
-@export var base_visual_scale: float = 0.56
+@export var base_visual_scale: float = 0.43
 @export var attack_range: float = 260.0
 @export var attack_cooldown: float = 0.45
 
@@ -129,7 +131,7 @@ func _ready() -> void:
 	_anim_sprite.name = "HeroSprite"
 	_anim_sprite.sprite_frames = HERO_FRAMES
 	_anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_anim_sprite.position = Vector2(0.0, -24.0)
+	_anim_sprite.position = Vector2(0.0, -20.0)
 	_anim_sprite.material = _fx_mat
 	_anim_sprite.play("idle")
 	add_child(_anim_sprite)
@@ -278,15 +280,20 @@ func fire_active_weapon() -> bool:
 	var best_dist: float = max_r
 	var tree: SceneTree = get_tree()
 	if tree != null:
-		for n: Node in tree.get_nodes_in_group("faction_ares"):
-			if not (n is Node2D) or not is_instance_valid(n) or bool(n.get("is_in_standby")):
+		for grp: String in HERO_SCAN_GROUPS:
+			if grp == "faction_" + faction_id:
 				continue
-			var enemy := n as Node2D
-			var to_e: Vector2 = enemy.global_position - global_position
-			var d: float = to_e.length()
-			if d <= best_dist and (d < 48.0 or to_e.normalized().dot(aim_direction) >= 0.45):
-				best_dist = d
-				best_enemy = enemy
+			for n: Node in tree.get_nodes_in_group(grp):
+				if not (n is Node2D) or not is_instance_valid(n) or bool(n.get("is_in_standby")):
+					continue
+				if not THEATER_DIPLO.are_factions_hostile_in_tree(tree, faction_id, str(n.get("faction_id"))):
+					continue
+				var enemy := n as Node2D
+				var to_e: Vector2 = enemy.global_position - global_position
+				var d: float = to_e.length()
+				if d <= best_dist and (d < 48.0 or to_e.normalized().dot(aim_direction) >= 0.45):
+					best_dist = d
+					best_enemy = enemy
 
 	if best_enemy != null:
 		_beam_end_world = best_enemy.global_position
@@ -395,13 +402,18 @@ func _auto_react_to_nearby_enemies() -> void:
 		react_radius = 360.0
 	var nearest: Node2D = null
 	var nearest_d: float = react_radius
-	for n: Node in tree.get_nodes_in_group("faction_ares"):
-		if not (n is Node2D) or not is_instance_valid(n) or bool(n.get("is_in_standby")):
+	for grp: String in HERO_SCAN_GROUPS:
+		if grp == "faction_" + faction_id:
 			continue
-		var d: float = global_position.distance_to((n as Node2D).global_position)
-		if d <= nearest_d:
-			nearest_d = d
-			nearest = n as Node2D
+		for n: Node in tree.get_nodes_in_group(grp):
+			if not (n is Node2D) or not is_instance_valid(n) or bool(n.get("is_in_standby")):
+				continue
+			if not THEATER_DIPLO.are_factions_hostile_in_tree(tree, faction_id, str(n.get("faction_id"))):
+				continue
+			var d: float = global_position.distance_to((n as Node2D).global_position)
+			if d <= nearest_d:
+				nearest_d = d
+				nearest = n as Node2D
 	if nearest != null:
 		fire_pulse_at(nearest)
 
@@ -521,13 +533,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _apply_depth_scaling() -> void:
-	var min_y: float = -60.0
-	var max_y: float = 2300.0
 	if iso_map != null and iso_map.has_method("get_map_world_bounds"):
 		var b: Rect2 = iso_map.call("get_map_world_bounds")
-		min_y = b.position.y
-		max_y = b.end.y
-	depth_scale_factor = DEPTH_PERSP.compute_depth_factor(global_position.y, min_y, max_y)
+		depth_scale_factor = DEPTH_PERSP.compute_depth_factor(global_position.y, b.position.y, b.end.y)
+	else:
+		depth_scale_factor = DEPTH_PERSP.compute_stage_depth_factor(global_position.y, self)
 	if _anim_sprite != null:
 		var sx: float = base_visual_scale * depth_scale_factor
 		var sy: float = sx * (1.0 if current_stance == Stance.STAND else (0.76 if current_stance == Stance.CROUCH else 0.54))
@@ -536,7 +546,7 @@ func _apply_depth_scaling() -> void:
 		var sway_x: float = float(_loc_state.get("sway_x", 0.0)) if (current_stance == Stance.STAND and jump_height <= 0.5) else 0.0
 		var gait_rot: float = float(_loc_state.get("rotation_rad", 0.0)) if (current_stance == Stance.STAND and jump_height <= 0.5) else 0.0
 		_anim_sprite.scale = Vector2(sx * sm.x, sy * sm.y)
-		_anim_sprite.position = Vector2(sway_x, -24.0 * depth_scale_factor - jump_height + bob_y)
+		_anim_sprite.position = Vector2(sway_x, -20.0 * depth_scale_factor - jump_height + bob_y)
 		_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, 0.35)
 		var moving_vertical: bool = velocity.length_squared() > 25.0 and absf(velocity.y) > absf(velocity.x) * 1.1
 		_anim_sprite.flip_h = false if moving_vertical else (aim_direction.x < -0.1)
@@ -615,7 +625,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# مؤشر السلاح النشط والتصويب 360°
-	var origin := Vector2(0.0, -22.0 * depth_scale_factor - jump_height)
+	var origin := Vector2(0.0, -19.0 * depth_scale_factor - jump_height)
 	var w_col: Color = WEAPONS[active_weapon_index]["color"]
 	if not is_in_standby:
 		var barrel_len: float = 16.0 if active_weapon_index == 0 else (24.0 if active_weapon_index == 1 else 28.0)
@@ -643,7 +653,7 @@ func _draw() -> void:
 
 	# شريط التزامن واسم السلاح عند التبديل
 	var bw: float = 36.0 * depth_scale_factor
-	var by: float = -54.0 * depth_scale_factor - jump_height
+	var by: float = -48.0 * depth_scale_factor - jump_height
 	var ratio: float = clampf(sync_level / maxf(max_sync, 1.0), 0.0, 1.0)
 	draw_rect(Rect2(-bw * 0.5, by, bw, 4.0), Color(0.05, 0.08, 0.14, 0.85), true)
 	draw_rect(Rect2(-bw * 0.5, by, bw * ratio, 4.0), Color("#F59E0B") if is_in_standby else Color("#00F0FF"), true)

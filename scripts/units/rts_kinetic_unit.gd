@@ -14,6 +14,14 @@ const UNIT_DATA_SCRIPT := preload("res://scripts/core/rts_unit_data.gd")
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
 const LOCOMOTION_SCRIPT := preload("res://scripts/units/rts_locomotion_animator.gd")
 
+const DEUS_SPRITE_PATHS: Dictionary = {
+	"deus_recon_drone": "res://assets/processed/deus/units/deus_recon_drone.png",
+	"deus_combat_bot": "res://assets/processed/deus/units/deus_combat_bot.png",
+	"deus_medium_tank": "res://assets/processed/deus/vehicles/deus_medium_tank.png",
+	"deus_maintenance_drone": "res://assets/processed/deus/units/deus_maintenance_drone.png",
+	"deus_medevac_helicopter": "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png",
+}
+
 @export var unit_data: Resource = null
 ## معرّف الفصيل المالك للوحدة — يُستخدم في اكتشاف الأعداء والاشتباك التلقائي.
 @export var faction_id: String = "deus"
@@ -38,6 +46,11 @@ var _locomotion: RefCounted = null
 var _loc_state: Dictionary = {}
 var _sprint_trail: Array[Vector2] = []
 var _trail_timer: float = 0.0
+var _unit_sprite: Sprite2D = null
+var _front_tex: Texture2D = null
+var _back_tex: Texture2D = null
+var _front_scale: float = 0.10
+var _back_scale: float = 0.10
 
 
 func _ready() -> void:
@@ -46,8 +59,40 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 2
 	_apply_unit_data()
+	_setup_unit_sprite()
 	_ensure_collider()
 	queue_redraw()
+
+
+func _setup_unit_sprite() -> void:
+	var uid: String = get_unit_id()
+	var f_path: String = str(DEUS_SPRITE_PATHS.get(uid, ""))
+	if f_path.is_empty():
+		var u_cls: String = get_unit_class()
+		if u_cls == "medium_tank":
+			f_path = str(DEUS_SPRITE_PATHS["deus_medium_tank"])
+		elif u_cls == "recon":
+			f_path = str(DEUS_SPRITE_PATHS["deus_recon_drone"])
+		else:
+			f_path = str(DEUS_SPRITE_PATHS["deus_combat_bot"])
+	if not ResourceLoader.exists(f_path):
+		return
+	_front_tex = load(f_path) as Texture2D
+	if _front_tex == null:
+		return
+	var b_path: String = f_path.replace(".png", "_back.png")
+	if ResourceLoader.exists(b_path):
+		_back_tex = load(b_path) as Texture2D
+	var role: String = "tank" if uid.contains("tank") else ("helicopter" if uid.contains("helicopter") else ("drone" if uid.contains("drone") else "trooper"))
+	_front_scale = DEPTH_PERSP.compute_role_scale(_front_tex, role)
+	_back_scale = DEPTH_PERSP.compute_role_scale(_back_tex, role) if _back_tex != null else _front_scale
+	_unit_sprite = Sprite2D.new()
+	_unit_sprite.name = "UnitSprite"
+	_unit_sprite.texture = _front_tex
+	_unit_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_unit_sprite.scale = Vector2(_front_scale, _front_scale)
+	_unit_sprite.position = Vector2(0.0, -16.0)
+	add_child(_unit_sprite)
 
 
 func _apply_unit_data() -> void:
@@ -187,7 +232,7 @@ func _physics_process(delta: float) -> void:
 				_sprint_trail.remove_at(0)
 	elif not _sprint_trail.is_empty():
 		_sprint_trail.remove_at(0)
-	var df: float = DEPTH_PERSP.compute_depth_factor(global_position.y)
+	var df: float = DEPTH_PERSP.compute_stage_depth_factor(global_position.y, self)
 	scale = Vector2(df, df)
 	queue_redraw()
 
@@ -212,42 +257,48 @@ func _draw() -> void:
 	var bob_y: float = float(_loc_state.get("bob_y", 0.0))
 	var sh_scale: float = float(_loc_state.get("shadow_scale", 1.0))
 
+	if _unit_sprite != null and is_instance_valid(_unit_sprite):
+		var use_back: bool = _facing.y < -0.15 and _back_tex != null
+		var active_s: float = _back_scale if use_back else _front_scale
+		_unit_sprite.texture = _back_tex if use_back else _front_tex
+		var sx: float = -active_s if _facing.x < -0.05 else active_s
+		_unit_sprite.scale = Vector2(sx, active_s)
+		_unit_sprite.position = Vector2(0.0, -16.0 + bob_y)
+		_unit_sprite.modulate = Color("#64748B") if is_in_standby else Color.WHITE
+
 	# ظل إيزومتري أسفل الوحدة
 	draw_set_transform(Vector2(0.0, 8.0), 0.0, Vector2(1.0, 0.5))
 	draw_circle(Vector2.ZERO, sel_r * 0.85 * sh_scale, Color(0.0, 0.0, 0.0, 0.35))
 	if is_selected:
 		draw_arc(Vector2.ZERO, sel_r * 1.12, 0.0, TAU, 28, Color("#00FFA3"), 2.8)
-	draw_set_transform(Vector2(0.0, bob_y), 0.0, Vector2.ONE)
 
-	var body_color: Color = Color("#64748B") if is_in_standby else primary
-
-	if u_class == "medium_tank":
-		# دبابة متوسطة DEUS (جسم مدرع + برج دوّار باتجاه الحركة)
-		var hull := PackedVector2Array([
-			Vector2(-18.0, -4.0), Vector2(0.0, -14.0), Vector2(18.0, -4.0),
-			Vector2(18.0, 6.0), Vector2(0.0, 14.0), Vector2(-18.0, 6.0)
-		])
-		draw_colored_polygon(hull, body_color.darkened(0.2))
-		draw_polyline(hull + PackedVector2Array([hull[0]]), trim, 1.6)
-		draw_circle(Vector2(0.0, -3.0), 9.0, body_color)
-		draw_line(Vector2(0.0, -3.0), Vector2(0.0, -3.0) + _facing * 20.0, trim, 3.2)
-	elif u_class == "recon":
-		# طائرة استطلاع DEUS (معين انسيابي مع حلقات طاقة)
-		var diamond := PackedVector2Array([
-			_facing * 16.0,
-			_facing.orthogonal() * 11.0,
-			-_facing * 12.0,
-			-_facing.orthogonal() * 11.0
-		])
-		draw_colored_polygon(diamond, body_color)
-		draw_polyline(diamond + PackedVector2Array([diamond[0]]), trim, 1.6)
-		draw_circle(Vector2.ZERO, 4.0, trim)
-	else:
-		# روبوت قتالي متعدد المهام DEUS
-		draw_rect(Rect2(-10.0, -16.0, 20.0, 20.0), body_color, true)
-		draw_rect(Rect2(-10.0, -16.0, 20.0, 20.0), trim, false, 1.6)
-		draw_circle(Vector2(0.0, -19.0), 6.0, trim)
-		draw_line(Vector2(0.0, -8.0), Vector2(0.0, -8.0) + _facing * 15.0, Color("#00F0FF"), 2.4)
+	if _unit_sprite == null or _unit_sprite.texture == null:
+		draw_set_transform(Vector2(0.0, bob_y), 0.0, Vector2.ONE)
+		var body_color: Color = Color("#64748B") if is_in_standby else primary
+		if u_class == "medium_tank":
+			var hull := PackedVector2Array([
+				Vector2(-18.0, -4.0), Vector2(0.0, -14.0), Vector2(18.0, -4.0),
+				Vector2(18.0, 6.0), Vector2(0.0, 14.0), Vector2(-18.0, 6.0)
+			])
+			draw_colored_polygon(hull, body_color.darkened(0.2))
+			draw_polyline(hull + PackedVector2Array([hull[0]]), trim, 1.6)
+			draw_circle(Vector2(0.0, -3.0), 9.0, body_color)
+			draw_line(Vector2(0.0, -3.0), Vector2(0.0, -3.0) + _facing * 20.0, trim, 3.2)
+		elif u_class == "recon":
+			var diamond := PackedVector2Array([
+				_facing * 16.0,
+				_facing.orthogonal() * 11.0,
+				-_facing * 12.0,
+				-_facing.orthogonal() * 11.0
+			])
+			draw_colored_polygon(diamond, body_color)
+			draw_polyline(diamond + PackedVector2Array([diamond[0]]), trim, 1.6)
+			draw_circle(Vector2.ZERO, 4.0, trim)
+		else:
+			draw_rect(Rect2(-10.0, -16.0, 20.0, 20.0), body_color, true)
+			draw_rect(Rect2(-10.0, -16.0, 20.0, 20.0), trim, false, 1.6)
+			draw_circle(Vector2(0.0, -19.0), 6.0, trim)
+			draw_line(Vector2(0.0, -8.0), Vector2(0.0, -8.0) + _facing * 15.0, Color("#00F0FF"), 2.4)
 
 	# شريط التزامن (sync_level)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

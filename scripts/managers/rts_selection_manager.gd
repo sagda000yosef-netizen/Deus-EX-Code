@@ -16,11 +16,13 @@ signal attack_order_issued(enemy: Node2D, unit_count: int)
 signal stop_order_issued(unit_count: int)
 
 const ISO_GRID := preload("res://scripts/core/iso_grid.gd")
+const THEATER_DIPLO := preload("res://scripts/core/rts_theater_diplomacy.gd")
 
 const DRAG_THRESHOLD: float = 8.0
 
 var iso_map: Node2D = null
 var units_container: Node2D = null
+var player_faction_id: String = "deus"
 
 var selected_units: Array[Node2D] = []
 var control_groups: Dictionary = {} # int (1..5) -> Array[Node2D]
@@ -174,9 +176,10 @@ func select_units(units: Array[Node2D]) -> void:
 		if not is_instance_valid(u):
 			continue
 		# الوحدات المعادية أو غير المملوكة للاعب لا يمكن تحديدها أو إعطاؤها أوامر
-		if u.has_method("is_player_owned") and not bool(u.call("is_player_owned")):
-			continue
-		if u.get("faction_id") != null and str(u.get("faction_id")) != "deus":
+		if u.has_method("is_player_owned"):
+			if not bool(u.call("is_player_owned")):
+				continue
+		elif u.get("faction_id") != null and str(u.get("faction_id")) != player_faction_id:
 			continue
 		if not (u in selected_units):
 			selected_units.append(u)
@@ -371,7 +374,9 @@ func find_enemy_at(world_pos: Vector2, radius: float = 30.0) -> Node2D:
 			continue
 		var n2d := child as Node2D
 		var f: Variant = n2d.get("faction_id")
-		if f == null or str(f) == "deus":
+		if f == null or str(f) == player_faction_id:
+			continue
+		if not THEATER_DIPLO.are_factions_hostile_in_tree(get_tree(), player_faction_id, str(f)):
 			continue
 		if n2d.has_method("is_player_owned") and bool(n2d.call("is_player_owned")):
 			continue

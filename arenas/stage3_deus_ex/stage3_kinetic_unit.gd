@@ -261,13 +261,13 @@ func _ready() -> void:
 
 func _setup_animated_sprite() -> void:
 	var frames_path: String = ""
-	var target_scale := Vector2(0.32, 0.32)
+	var target_scale := Vector2(0.42, 0.42)
 	var target_pos := Vector2(0.0, -34.0)
 	if role_type == "player":
 		frames_path = HERO_FRAMES_PATH
 	elif role_type == "rival_boss":
 		frames_path = SENTINEL_FRAMES_PATH
-		target_scale = Vector2(0.34, 0.34)
+		target_scale = Vector2(0.45, 0.45)
 		target_pos = Vector2(0.0, -36.0)
 	if frames_path.is_empty() or not ResourceLoader.exists(frames_path):
 		return
@@ -291,6 +291,8 @@ func _setup_depth_scaler() -> void:
 	_depth_scaler.name = "DepthScaler"
 	_depth_scaler.set("target", _depth_visual_root)
 	_depth_scaler.set("collision_body", self)
+	_depth_scaler.set("min_scale", 0.68)
+	_depth_scaler.set("max_scale", 1.06)
 	_depth_scaler.set("far_y_offset", 0.0)
 	var depth_t: float = clampf(
 		(global_position.y - walk_bounds.position.y) / maxf(walk_bounds.size.y, 1.0),

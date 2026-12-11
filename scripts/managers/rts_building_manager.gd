@@ -18,6 +18,7 @@ var economy: Node = null
 var buildings_layer: Node2D = null
 var units_layer: Node2D = null
 @export var visual_faction_id: String = ""
+@export var player_faction_id: String = "deus"
 
 var _occupied_cells: Dictionary = {} # Vector2i -> Node2D
 var _building_infos: Dictionary = {} # Node2D -> {cell, fp, cells, e_out, e_in, inc}
@@ -125,6 +126,7 @@ func place_building(b_data: Resource, center_cell: Vector2i, charge_cost: bool =
 	var b: StaticBody2D = BUILDING_SCRIPT.new() as StaticBody2D
 	b.name = "%s_%d_%d" % [str(b_data.get("building_id")), center_cell.x, center_cell.y]
 	b.set("building_data", b_data)
+	b.set("faction_id", player_faction_id)
 	b.set("grid_cell", center_cell)
 	b.position = iso_map.call("cell_to_world", center_cell)
 	buildings_layer.add_child(b)
@@ -221,11 +223,12 @@ func produce_unit(unit_data: Resource, sprite_path: String = "") -> Node2D:
 	var u: CharacterBody2D = COMBAT_UNIT_SCRIPT.new() as CharacterBody2D
 	u.name = "%s_%d" % [str(unit_data.get("unit_id")), units_layer.get_child_count() + 1]
 	u.set("unit_data", unit_data)
-	u.set("faction_id", "deus")
+	u.set("faction_id", player_faction_id)
+	u.set("player_controlled_faction", player_faction_id)
 	var vfid: String = visual_faction_id
 	if vfid.is_empty():
 		var data_fid: String = str(unit_data.get("faction_id"))
-		if not data_fid.is_empty() and data_fid != "deus":
+		if not data_fid.is_empty() and data_fid != player_faction_id:
 			vfid = data_fid
 	if not vfid.is_empty():
 		u.set("visual_faction_id", vfid)

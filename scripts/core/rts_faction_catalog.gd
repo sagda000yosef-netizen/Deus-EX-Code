@@ -5,6 +5,16 @@ extends RefCounted
 ## يربط كل فصيل بملفات .tres الخاصة به وبأصوله المعتمدة لسهولة الاستخدام في الحملة والذكاء الاصطناعي.
 
 const FACTION_IDS: Array[String] = ["deus", "ares", "gaia", "oracle", "prometheus"]
+const BUILDING_KEYS: Array[String] = [
+	"hq",
+	"power_plant",
+	"unit_factory",
+	"mining_cave",
+	"research_center",
+	"diplomatic_tower",
+	"bank",
+	"financial_market",
+]
 
 const CATALOG: Dictionary = {
 	"deus": {
@@ -13,6 +23,10 @@ const CATALOG: Dictionary = {
 		"power_plant_res": "res://data/buildings/deus_power_plant.tres",
 		"unit_factory_res": "res://data/buildings/deus_unit_factory.tres",
 		"research_center_res": "res://data/buildings/deus_research_center.tres",
+		"mining_cave_res": "res://data/buildings/deus_mining_cave.tres",
+		"diplomatic_tower_res": "res://data/buildings/deus_diplomatic_tower.tres",
+		"bank_res": "res://data/buildings/deus_bank.tres",
+		"financial_market_res": "res://data/buildings/deus_financial_market.tres",
 		"units": [
 			{
 				"slot": "trooper",
@@ -35,6 +49,27 @@ const CATALOG: Dictionary = {
 				"scale": 0.145,
 				"offset_y": -12.0,
 			},
+			{
+				"slot": "recon_drone",
+				"res_path": "res://data/units/deus_recon_drone.tres",
+				"sprite_path": "res://assets/processed/deus/units/deus_recon_drone.png",
+				"scale": 0.11,
+				"offset_y": -20.0,
+			},
+			{
+				"slot": "maintenance_drone",
+				"res_path": "res://data/units/deus_maintenance_drone.tres",
+				"sprite_path": "res://assets/processed/deus/units/deus_maintenance_drone.png",
+				"scale": 0.115,
+				"offset_y": -22.0,
+			},
+			{
+				"slot": "medevac_helicopter",
+				"res_path": "res://data/units/deus_medevac_helicopter.tres",
+				"sprite_path": "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png",
+				"scale": 0.135,
+				"offset_y": -26.0,
+			},
 		],
 	},
 	"ares": {
@@ -43,6 +78,10 @@ const CATALOG: Dictionary = {
 		"power_plant_res": "res://data/buildings/ares_power_plant.tres",
 		"unit_factory_res": "res://data/buildings/ares_unit_factory.tres",
 		"research_center_res": "res://data/buildings/ares_research_center.tres",
+		"mining_cave_res": "res://data/buildings/ares_mining_cave.tres",
+		"diplomatic_tower_res": "res://data/buildings/ares_diplomatic_tower.tres",
+		"bank_res": "res://data/buildings/ares_bank.tres",
+		"financial_market_res": "res://data/buildings/ares_financial_market.tres",
 		"units": [
 			{
 				"slot": "trooper",
@@ -65,6 +104,27 @@ const CATALOG: Dictionary = {
 				"scale": 0.175,
 				"offset_y": -12.0,
 			},
+			{
+				"slot": "recon_drone",
+				"res_path": "res://data/units/ares_recon_drone.tres",
+				"sprite_path": "res://assets/processed/ares/units/ares_recon_drone.png",
+				"scale": 0.115,
+				"offset_y": -24.0,
+			},
+			{
+				"slot": "maintenance_drone",
+				"res_path": "res://data/units/ares_maintenance_drone.tres",
+				"sprite_path": "res://assets/processed/ares/units/ares_maintenance_drone.png",
+				"scale": 0.115,
+				"offset_y": -24.0,
+			},
+			{
+				"slot": "medevac_helicopter",
+				"res_path": "res://data/units/ares_medevac_helicopter.tres",
+				"sprite_path": "res://assets/processed/ares/vehicles/ares_medevac_helicopter.png",
+				"scale": 0.135,
+				"offset_y": -26.0,
+			},
 		],
 	},
 	"gaia": {
@@ -73,6 +133,10 @@ const CATALOG: Dictionary = {
 		"power_plant_res": "res://data/buildings/gaia_power_plant.tres",
 		"unit_factory_res": "res://data/buildings/gaia_unit_factory.tres",
 		"research_center_res": "res://data/buildings/gaia_research_center.tres",
+		"mining_cave_res": "res://data/buildings/gaia_mining_cave.tres",
+		"diplomatic_tower_res": "res://data/buildings/gaia_diplomatic_tower.tres",
+		"bank_res": "res://data/buildings/gaia_bank.tres",
+		"financial_market_res": "res://data/buildings/gaia_financial_market.tres",
 		"units": [
 			{
 				"slot": "trooper",
@@ -94,6 +158,27 @@ const CATALOG: Dictionary = {
 				"sprite_path": "res://assets/processed/gaia/vehicles/gaia_vehicle.png",
 				"scale": 0.17,
 				"offset_y": -12.0,
+			},
+			{
+				"slot": "recon_drone",
+				"res_path": "res://data/units/gaia_recon_drone.tres",
+				"sprite_path": "res://assets/processed/gaia/units/gaia_recon_drone.png",
+				"scale": 0.115,
+				"offset_y": -24.0,
+			},
+			{
+				"slot": "maintenance_drone",
+				"res_path": "res://data/units/gaia_maintenance_drone.tres",
+				"sprite_path": "res://assets/processed/gaia/units/gaia_maintenance_drone.png",
+				"scale": 0.115,
+				"offset_y": -24.0,
+			},
+			{
+				"slot": "medevac_helicopter",
+				"res_path": "res://data/units/gaia_medevac_helicopter.tres",
+				"sprite_path": "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png",
+				"scale": 0.135,
+				"offset_y": -26.0,
 			},
 		],
 	},
@@ -212,6 +297,10 @@ const CATALOG: Dictionary = {
 
 static func get_faction_ids() -> Array[String]:
 	return FACTION_IDS.duplicate()
+
+
+static func get_all_building_keys() -> Array[String]:
+	return BUILDING_KEYS.duplicate()
 
 
 static func get_faction_entry(faction_id: String) -> Dictionary:

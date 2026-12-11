@@ -128,8 +128,14 @@ func get_unit_credit_cost(unit_id: String) -> int:
 		"deus_recon_drone": return 50
 		"deus_combat_bot": return 75
 		"deus_medium_tank": return 130
-		"deus_civilian_engineer": return 45
-		"deus_civilian_drone": return 55
+		"deus_civilian_engineer", "deus_maintenance_drone": return 45
+		"deus_civilian_drone", "deus_medevac_helicopter": return 55
+	if unit_id.ends_with("_maintenance_drone"):
+		return 45
+	if unit_id.ends_with("_medevac_helicopter"):
+		return 55
+	if unit_id.ends_with("_vehicle") or unit_id.ends_with("_assault_tank"):
+		return 130
 	return 50
 
 
@@ -189,16 +195,16 @@ func check_building_unlock(building_id: String) -> Dictionary:
 
 func check_unit_unlock(unit_id: String) -> Dictionary:
 	var c_cost: int = get_unit_credit_cost(unit_id)
-	if unit_id == "deus_civilian_engineer":
+	if unit_id == "deus_civilian_engineer" or unit_id == "deus_maintenance_drone":
 		if _get_credits() < c_cost:
 			return {"unlocked": false, "reason": "يتطلب رصيد %d$" % c_cost}
-		return {"unlocked": true, "reason": "عنصر مدني (+10%% تعدين | " + str(c_cost) + "$)"}
-	if unit_id == "deus_civilian_drone":
+		return {"unlocked": true, "reason": "درون هندسة (+10%% تعدين | " + str(c_cost) + "$)"}
+	if unit_id == "deus_civilian_drone" or unit_id == "deus_medevac_helicopter":
 		if not _has_built("deus_power_plant"):
 			return {"unlocked": false, "reason": "يتطلب بناء محطة الطاقة أولاً"}
 		if _get_credits() < c_cost:
 			return {"unlocked": false, "reason": "يتطلب رصيد %d$" % c_cost}
-		return {"unlocked": true, "reason": "عنصر مدني (صيانة وحماية | " + str(c_cost) + "$)"}
+		return {"unlocked": true, "reason": "مروحية إسناد وصيانة (" + str(c_cost) + "$)"}
 	if not _has_built("deus_unit_factory"):
 		return {"unlocked": false, "reason": "يتطلب بناء مصنع وحدات DEUS أولاً"}
 	if unit_id == "deus_medium_tank" and not bool(unlocked_skills.get("rail_rifle", false)):

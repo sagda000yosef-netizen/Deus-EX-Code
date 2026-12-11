@@ -12,7 +12,11 @@
       "base_buildings": [
         "res://assets/processed/deus/buildings/deus_power_plant.png",
         "res://assets/processed/deus/buildings/deus_unit_factory.png",
-        "res://assets/processed/deus/buildings/deus_research_center.png"
+        "res://assets/processed/deus/buildings/deus_mining_cave.png",
+        "res://assets/processed/deus/buildings/deus_research_center.png",
+        "res://assets/processed/deus/buildings/deus_diplomatic_tower.png",
+        "res://assets/processed/deus/buildings/deus_bank.png",
+        "res://assets/processed/deus/buildings/deus_financial_market.png"
       ],
       "aggression": 0.80,
       "guard_bias": 0.80,
@@ -72,6 +76,20 @@
           "move_speed": 225.0,
           "sprite_scale": 0.135,
           "offset_y": -26.0
+        },
+        {
+          "slot": "maintenance_drone",
+          "label_ar": "درون صيانة DEUS",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/deus/units/deus_maintenance_drone.png",
+          "cost_alloys": 80,
+          "max_sync": 110.0,
+          "attack_range": 220.0,
+          "attack_disruption": 14.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 215.0,
+          "sprite_scale": 0.115,
+          "offset_y": -22.0
         }
       ]
     },
@@ -81,8 +99,17 @@
       "name_ar": "ARES — إله الحرب",
       "subtitle_ar": "القوة والبقاء",
       "accent_color": "#FB923C",
-      "hq_sprite": "res://assets/processed/deus/buildings/deus_command_center.png",
-      "hq_tint": "#FB923C",
+      "hq_sprite": "res://assets/processed/ares/buildings/ares_hq.png",
+      "hq_tint": "#FFFFFF",
+      "base_buildings": [
+        "res://assets/processed/ares/buildings/ares_power_plant.png",
+        "res://assets/processed/ares/buildings/ares_unit_factory.png",
+        "res://assets/processed/ares/buildings/ares_mining_cave.png",
+        "res://assets/processed/ares/buildings/ares_research_center.png",
+        "res://assets/processed/ares/buildings/ares_diplomatic_tower.png",
+        "res://assets/processed/ares/buildings/ares_bank.png",
+        "res://assets/processed/ares/buildings/ares_financial_market.png"
+      ],
       "aggression": 0.96,
       "guard_bias": 0.25,
       "roster": [
@@ -127,6 +154,34 @@
           "move_speed": 142.0,
           "sprite_scale": 0.16,
           "offset_y": -12.0
+        },
+        {
+          "slot": "recon_drone",
+          "label_ar": "درون استطلاع ARES",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/ares/units/ares_recon_drone.png",
+          "cost_alloys": 55,
+          "max_sync": 90.0,
+          "attack_range": 230.0,
+          "attack_disruption": 16.0,
+          "attack_cooldown": 0.72,
+          "move_speed": 220.0,
+          "sprite_scale": 0.115,
+          "offset_y": -24.0
+        },
+        {
+          "slot": "medevac_helicopter",
+          "label_ar": "مروحية إسعاف ARES",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/ares/vehicles/ares_medevac_helicopter.png",
+          "cost_alloys": 105,
+          "max_sync": 135.0,
+          "attack_range": 255.0,
+          "attack_disruption": 18.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 225.0,
+          "sprite_scale": 0.135,
+          "offset_y": -26.0
         }
       ]
     },

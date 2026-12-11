@@ -37,6 +37,8 @@ var _scan_timer: float = 0.0
 var _pulse_time: float = 0.0
 var _alert_sfx_cooldown: float = 0.0
 var _alert_seq: int = 0
+var _refresh_timer: float = 0.0
+var _last_cam_pos: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
@@ -176,7 +178,15 @@ func _process(delta: float) -> void:
 		_scan_timer = SCAN_INTERVAL_SEC
 		_scan_under_attack()
 
-	refresh_now()
+	_refresh_timer -= delta
+	var cam_moved: bool = false
+	if _camera != null and is_instance_valid(_camera):
+		if _camera.global_position.distance_squared_to(_last_cam_pos) > 16.0:
+			cam_moved = true
+			_last_cam_pos = _camera.global_position
+	if _refresh_timer <= 0.0 or cam_moved:
+		_refresh_timer = 0.06
+		refresh_now()
 
 
 func _scan_under_attack() -> void:

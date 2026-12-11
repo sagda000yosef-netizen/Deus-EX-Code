@@ -1,20 +1,47 @@
 class_name RTSScenarioIsoMap
 extends RTSIsoMap
 
-## خريطة إيزومترية متخصصة للسيناريوهات الثلاثة (6 ساحات معارك جديدة كليًا).
-## ترث RTSIsoMap وتُضيف لوحات ألوان مخصصة وتضاريس مميزة لكل ساحة مع تحديث ديناميكي لـ A*.
+## خريطة المسرح الاستراتيجي الخماسي (76x76 Grand Pentagon Theater) للسيناريوهات الثلاثة الذكية.
+## تستضيف الفصائل الخمسة معًا (لكل فصيل هضبة سيادية 16x13 تتسع لمنشآته الـ 8) + نواة Prime Nexus المركزية + 5 محاور اتصالات وأحواض تعدين.
 
 @export var arena_id: String = "bio_dome_sanctuary"
+@export var theater_mode: String = "pentagon_5"
 @export var player_accent: Color = Color("#00FFA3")
 @export var rival_accent: Color = Color("#38BDF8")
+@export var defer_initial_build: bool = false
+
+const PENTAGON_MAP_SIZE := Vector2i(76, 76)
+const PRIME_NEXUS_CELL := Vector2i(38, 38)
+
+const RELAY_CELLS: Array[Vector2i] = [
+	Vector2i(38, 17),
+	Vector2i(59, 34),
+	Vector2i(50, 50),
+	Vector2i(26, 50),
+	Vector2i(17, 34),
+]
+
+const BASIN_CENTERS: Array[Vector2i] = [
+	Vector2i(26, 22),
+	Vector2i(50, 22),
+	Vector2i(52, 42),
+	Vector2i(38, 51),
+	Vector2i(24, 42),
+]
 
 var _dynamic_colliders: Dictionary = {} # Vector2i -> StaticBody2D
+var _cached_terrain_lookup: Dictionary = {} # Vector2i -> int (TerrainType)
+var _sector_draw_cache: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	map_size = Vector2i(28, 28)
-	skirt_margin = 16
-	super._ready()
+	map_size = PENTAGON_MAP_SIZE
+	skirt_margin = 14
+	z_index = -10
+	add_to_group("rts_nav_map")
+	_prepare_terrain_lookup()
+	if not defer_initial_build:
+		_build_map()
 
 
 func _resolve_biome_id() -> String:
@@ -37,6 +64,7 @@ func configure_arena(new_arena_id: String, p_color: Color, r_color: Color) -> vo
 	arena_id = new_arena_id
 	player_accent = p_color
 	rival_accent = r_color
+	_prepare_terrain_lookup()
 	if is_inside_tree():
 		_clear_dynamic_colliders()
 		_build_map()
@@ -44,10 +72,198 @@ func configure_arena(new_arena_id: String, p_color: Color, r_color: Color) -> vo
 
 func _clear_dynamic_colliders() -> void:
 	for cell_key: Variant in _dynamic_colliders.keys():
-		var body: StaticBody2D = _dynamic_colliders[cell_key] as StaticBody2D
-		if body != null and is_instance_valid(body):
-			body.queue_free()
+		var body_v: Variant = _dynamic_colliders[cell_key]
+		if is_instance_valid(body_v) and body_v is StaticBody2D:
+			(body_v as StaticBody2D).queue_free()
 	_dynamic_colliders.clear()
+
+
+func get_pentagon_sectors() -> Array[Dictionary]:
+	return [
+		{
+			"index": 0,
+			"name_ar": "هضبة ألفا السيادية (الشمال الغربي)",
+			"pad_rect": Rect2i(4, 7, 16, 13),
+			"hq_cell": Vector2i(10, 13),
+			"hero_spawn": Vector2i(13, 13),
+			"power_cell": Vector2i(6, 9),
+			"build_slots": [
+				Vector2i(6, 9), Vector2i(14, 9), Vector2i(6, 17), Vector2i(14, 17),
+				Vector2i(17, 11), Vector2i(17, 16), Vector2i(10, 18),
+			],
+			"alloy_veins": [Vector2i(5, 12), Vector2i(5, 14)],
+			"spawns": [Vector2i(12, 11), Vector2i(13, 15), Vector2i(14, 13), Vector2i(12, 15), Vector2i(15, 12)],
+		},
+		{
+			"index": 1,
+			"name_ar": "هضبة بيتا الفلكية (الشمال الشرقي)",
+			"pad_rect": Rect2i(56, 7, 16, 13),
+			"hq_cell": Vector2i(64, 13),
+			"build_slots": [
+				Vector2i(58, 9), Vector2i(66, 9), Vector2i(58, 17), Vector2i(66, 17),
+				Vector2i(60, 18), Vector2i(69, 12), Vector2i(69, 16),
+			],
+			"alloy_veins": [Vector2i(70, 12), Vector2i(70, 14)],
+			"spawns": [Vector2i(60, 11), Vector2i(60, 15), Vector2i(61, 13), Vector2i(58, 13)],
+		},
+		{
+			"index": 2,
+			"name_ar": "هضبة غاما الحصينة (الجنوب الشرقي)",
+			"pad_rect": Rect2i(56, 52, 16, 13),
+			"hq_cell": Vector2i(64, 58),
+			"build_slots": [
+				Vector2i(58, 54), Vector2i(66, 54), Vector2i(58, 62), Vector2i(66, 62),
+				Vector2i(61, 53), Vector2i(69, 57), Vector2i(69, 61),
+			],
+			"alloy_veins": [Vector2i(70, 57), Vector2i(70, 59)],
+			"spawns": [Vector2i(60, 56), Vector2i(60, 60), Vector2i(61, 58), Vector2i(58, 58)],
+		},
+		{
+			"index": 3,
+			"name_ar": "هضبة دلتا الجنوبية (الجنوب الأوسط)",
+			"pad_rect": Rect2i(30, 59, 16, 13),
+			"hq_cell": Vector2i(38, 65),
+			"build_slots": [
+				Vector2i(32, 61), Vector2i(42, 61), Vector2i(32, 69), Vector2i(42, 69),
+				Vector2i(35, 69), Vector2i(41, 69), Vector2i(38, 61),
+			],
+			"alloy_veins": [Vector2i(37, 70), Vector2i(39, 70)],
+			"spawns": [Vector2i(35, 62), Vector2i(41, 62), Vector2i(38, 62), Vector2i(38, 60)],
+		},
+		{
+			"index": 4,
+			"name_ar": "هضبة إبسيلون الحيوية (الجنوب الغربي)",
+			"pad_rect": Rect2i(4, 52, 16, 13),
+			"hq_cell": Vector2i(10, 58),
+			"build_slots": [
+				Vector2i(6, 54), Vector2i(14, 54), Vector2i(6, 62), Vector2i(14, 62),
+				Vector2i(17, 56), Vector2i(17, 61), Vector2i(10, 63),
+			],
+			"alloy_veins": [Vector2i(5, 57), Vector2i(5, 59)],
+			"spawns": [Vector2i(13, 56), Vector2i(13, 60), Vector2i(14, 58), Vector2i(16, 58)],
+		},
+	]
+
+
+func get_prime_nexus_cell() -> Vector2i:
+	return PRIME_NEXUS_CELL
+
+
+func get_relay_cells() -> Array[Vector2i]:
+	return RELAY_CELLS.duplicate()
+
+
+func _prepare_terrain_lookup() -> void:
+	_cached_terrain_lookup.clear()
+	_sector_draw_cache = get_pentagon_sectors()
+
+	# 1. ممرات قطاعية حتمية من كل قطاع إلى Prime Nexus (38, 38) وحلقة خماسية خارجية
+	var sector_hqs: Array[Vector2i] = []
+	for sec: Dictionary in _sector_draw_cache:
+		sector_hqs.append(sec["hq_cell"] as Vector2i)
+
+	for hq_c: Vector2i in sector_hqs:
+		_paint_corridor_line(hq_c, PRIME_NEXUS_CELL, 1, TerrainType.CONDUIT)
+	for i: int in range(sector_hqs.size()):
+		var a: Vector2i = sector_hqs[i]
+		var b: Vector2i = sector_hqs[(i + 1) % sector_hqs.size()]
+		_paint_corridor_line(a, b, 1, TerrainType.CONDUIT)
+
+	# 2. نواة Prime Code Nexus المركزية (11x11 مع عروق طاقة محيطة)
+	for ny: int in range(33, 44):
+		for nx: int in range(33, 44):
+			_cached_terrain_lookup[Vector2i(nx, ny)] = TerrainType.CONDUIT
+	for d_c: Vector2i in [Vector2i(34, 34), Vector2i(42, 34), Vector2i(34, 42), Vector2i(42, 42)]:
+		_cached_terrain_lookup[d_c] = TerrainType.ALLOY_NODE
+	_cached_terrain_lookup[PRIME_NEXUS_CELL] = TerrainType.DEUS_PAD
+
+	# 3. محطات الاتصالات الوسطى وأحواض السبائك النادرة
+	for rc: Vector2i in RELAY_CELLS:
+		for dy: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				_cached_terrain_lookup[rc + Vector2i(dx, dy)] = TerrainType.CONDUIT
+		_cached_terrain_lookup[rc] = TerrainType.DEUS_PAD
+
+	for bc: Vector2i in BASIN_CENTERS:
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				_cached_terrain_lookup[bc + Vector2i(dx, dy)] = TerrainType.DEUS_PAD
+		_cached_terrain_lookup[bc] = TerrainType.ALLOY_NODE
+		_cached_terrain_lookup[bc + Vector2i(1, 0)] = TerrainType.ALLOY_NODE
+
+	# 4. أعمدة/تضاريس الساحات المميزة (خارج الطرق الرئيسية والهضاب السيادية)
+	var protected_cells: Dictionary = _cached_terrain_lookup.duplicate()
+	for sec: Dictionary in _sector_draw_cache:
+		var pr: Rect2i = sec["pad_rect"] as Rect2i
+		for py: int in range(pr.position.y - 1, pr.end.y + 1):
+			for px: int in range(pr.position.x - 1, pr.end.x + 1):
+				protected_cells[Vector2i(px, py)] = true
+
+	_add_biome_obstacles(protected_cells)
+
+	# 5. فرض الهضاب السيادية الخمس (16x13 قابلة للبناء دائمًا) وعروقها الخاصة فوق أي عقبة
+	for sec: Dictionary in _sector_draw_cache:
+		var rect: Rect2i = sec["pad_rect"] as Rect2i
+		for py: int in range(rect.position.y, rect.end.y):
+			for px: int in range(rect.position.x, rect.end.x):
+				_cached_terrain_lookup[Vector2i(px, py)] = TerrainType.DEUS_PAD
+		for vc: Vector2i in (sec["alloy_veins"] as Array):
+			_cached_terrain_lookup[vc] = TerrainType.ALLOY_NODE
+
+	# 6. خلايا البوابات والجسور الديناميكية الخاصة بساحة البداية (تحافظ على تعاقدات A*)
+	if arena_id == "bio_dome_sanctuary":
+		for bx: int in [12, 13, 14]:
+			_cached_terrain_lookup[Vector2i(bx, 6)] = TerrainType.CONDUIT
+			_cached_terrain_lookup[Vector2i(bx, 20)] = TerrainType.CONDUIT
+
+
+func _paint_corridor_line(a: Vector2i, b: Vector2i, radius: int, terrain_t: int) -> void:
+	var steps: int = maxi(absi(b.x - a.x), absi(b.y - a.y))
+	if steps <= 0:
+		return
+	for s: int in range(steps + 1):
+		var t: float = float(s) / float(steps)
+		var cx: int = int(round(lerpf(float(a.x), float(b.x), t)))
+		var cy: int = int(round(lerpf(float(a.y), float(b.y), t)))
+		for dy: int in range(-radius, radius + 1):
+			for dx: int in range(-radius, radius + 1):
+				var c := Vector2i(cx + dx, cy + dy)
+				if ISO_GRID.is_in_bounds(c, PENTAGON_MAP_SIZE):
+					_cached_terrain_lookup[c] = terrain_t
+
+
+func _add_biome_obstacles(protected_cells: Dictionary) -> void:
+	var candidates: Array[Vector2i] = []
+	match arena_id:
+		"bio_dome_sanctuary":
+			for y: int in range(24, 52, 4):
+				for x: int in [22, 54]:
+					candidates.append(Vector2i(x, y))
+		"orbital_prism_observatory":
+			for i: int in range(6):
+				candidates.append(Vector2i(28 + i * 4, 27))
+				candidates.append(Vector2i(28 + i * 4, 49))
+		"maglev_sky_viaducts":
+			for x: int in range(22, 56, 3):
+				candidates.append(Vector2i(x, 29))
+				candidates.append(Vector2i(x, 47))
+		"silent_vault_catacombs":
+			for y: int in range(22, 55, 4):
+				candidates.append(Vector2i(29, y))
+				candidates.append(Vector2i(47, y))
+		"geothermal_rift_foundry":
+			for k: int in range(8):
+				candidates.append(Vector2i(23 + k * 4, 24 + k * 2))
+		_:
+			for k: int in range(12):
+				var ang: float = float(k) * TAU / 12.0
+				var px: int = 38 + int(round(cos(ang) * 14.0))
+				var py: int = 38 + int(round(sin(ang) * 14.0))
+				candidates.append(Vector2i(px, py))
+
+	for c: Vector2i in candidates:
+		if ISO_GRID.is_in_bounds(c, PENTAGON_MAP_SIZE) and not protected_cells.has(c):
+			_cached_terrain_lookup[c] = TerrainType.BLOCKED_PILLAR
 
 
 func _get_palette() -> Dictionary:
@@ -102,7 +318,7 @@ func _get_palette() -> Dictionary:
 				"outer": Color("#120A08"), "outer_b": Color("#261410"),
 				"line": Color("#FB923C"),
 			}
-		_: # cyber_root_citadel
+		_:
 			return {
 				"floor": Color("#181D16"), "floor_b": Color("#37442B"),
 				"conduit": Color("#24301D"), "conduit_b": Color("#FBBF24"),
@@ -181,77 +397,8 @@ func _paint_scenario_diamond(img: Image, x_offset: int, w: int, h: int, fill_c: 
 
 
 func _determine_terrain(cell: Vector2i) -> int:
-	var anchors: Dictionary = get_arena_anchors()
-	var p_hq: Vector2i = anchors["player_hq"] as Vector2i
-	var r_hq: Vector2i = anchors["rival_hq"] as Vector2i
-	if cell.distance_to(Vector2(p_hq)) <= 2.4 or cell.distance_to(Vector2(r_hq)) <= 2.4:
-		return TerrainType.DEUS_PAD
-
-	var objs: Array = anchors.get("objective_cells", []) as Array
-	for oc: Variant in objs:
-		if oc is Vector2i and cell == (oc as Vector2i):
-			return TerrainType.ALLOY_NODE
-
-	match arena_id:
-		"bio_dome_sanctuary":
-			if (cell.x == 13 or cell.x == 14):
-				if cell.y >= 12 and cell.y <= 15:
-					return TerrainType.CONDUIT
-				if cell.y in [6, 7]:
-					return TerrainType.CONDUIT
-				return TerrainType.BLOCKED_PILLAR
-			if cell.y == 13 or cell.y == 14:
-				return TerrainType.CONDUIT
-			if cell in [Vector2i(7, 8), Vector2i(7, 19), Vector2i(20, 8), Vector2i(20, 19)]:
-				return TerrainType.BLOCKED_PILLAR
-
-		"orbital_prism_observatory":
-			var manhattan_edge: int = cell.x + cell.y
-			if manhattan_edge < 6 or manhattan_edge > 48 or absi(cell.x - cell.y) > 20:
-				return TerrainType.BLOCKED_PILLAR
-			if cell.x == 13 or cell.y == 13 or cell.x == 14 or cell.y == 14:
-				return TerrainType.CONDUIT
-			if cell in [Vector2i(9, 11), Vector2i(9, 16), Vector2i(18, 11), Vector2i(18, 16)]:
-				return TerrainType.BLOCKED_PILLAR
-
-		"maglev_sky_viaducts":
-			if cell.y in [8, 9, 18, 19]:
-				if cell.x in [6, 7, 20, 21]:
-					return TerrainType.CONDUIT
-				return TerrainType.BLOCKED_PILLAR
-			if cell.y == 13 or cell.y == 14:
-				return TerrainType.CONDUIT
-			if cell in [Vector2i(12, 5), Vector2i(15, 5), Vector2i(12, 22), Vector2i(15, 22)]:
-				return TerrainType.BLOCKED_PILLAR
-
-		"silent_vault_catacombs":
-			if cell.x in [10, 17]:
-				if cell.y in [4, 5, 22, 23]:
-					return TerrainType.CONDUIT
-				return TerrainType.BLOCKED_PILLAR
-			if cell.y == 13 or cell.y == 14:
-				return TerrainType.CONDUIT
-			if cell in [Vector2i(6, 10), Vector2i(6, 17), Vector2i(21, 10), Vector2i(21, 17)]:
-				return TerrainType.BLOCKED_PILLAR
-
-		"geothermal_rift_foundry":
-			if (cell.x == 11 and cell.y in [4, 5, 6, 7, 14, 15, 16]) or (cell.x == 16 and cell.y in [11, 12, 13, 20, 21, 22]):
-				return TerrainType.BLOCKED_PILLAR
-			if cell.x == cell.y or cell.x + cell.y == 27:
-				return TerrainType.CONDUIT
-
-		"cyber_root_citadel":
-			var center := Vector2(16.0, 14.0)
-			var d: float = Vector2(cell).distance_to(center)
-			if d >= 5.2 and d <= 6.2:
-				if not (cell.x == 16 or cell.y == 14):
-					return TerrainType.BLOCKED_PILLAR
-			elif d >= 9.0 and d <= 10.0:
-				if not (cell.x == 16 or cell.y == 14):
-					return TerrainType.BLOCKED_PILLAR
-			if cell.x == 16 or cell.y == 14:
-				return TerrainType.CONDUIT
-
+	if _cached_terrain_lookup.has(cell):
+		return int(_cached_terrain_lookup[cell])
 	return TerrainType.FLOOR
 
 
@@ -262,16 +409,16 @@ func set_dynamic_cells_open(cells: Array[Vector2i], open: bool) -> void:
 			continue
 		var new_type: int = TerrainType.CONDUIT if open else TerrainType.BLOCKED_PILLAR
 		_terrain_grid[cell] = new_type
-		if tile_layer != null:
+		_cached_terrain_lookup[cell] = new_type
+		if tile_layer != null and tile_layer.visible:
 			tile_layer.set_cell(cell, 0, Vector2i(new_type, 0))
 		if open:
 			remove_cell_prop(cell)
 			if _dynamic_colliders.has(cell):
-				var existing: StaticBody2D = _dynamic_colliders[cell] as StaticBody2D
-				if existing != null and is_instance_valid(existing):
-					existing.queue_free()
+				var existing_v: Variant = _dynamic_colliders[cell]
+				if is_instance_valid(existing_v) and existing_v is StaticBody2D:
+					(existing_v as StaticBody2D).queue_free()
 				_dynamic_colliders.erase(cell)
-			# إزالة أي عمود ثابت سابق في _obstacles_root في نفس الخلية
 			if _obstacles_root != null:
 				var static_name: String = "Pillar_%d_%d" % [cell.x, cell.y]
 				var old_static: Node = _obstacles_root.get_node_or_null(static_name)
@@ -294,87 +441,59 @@ func set_dynamic_cells_open(cells: Array[Vector2i], open: bool) -> void:
 
 
 func get_arena_anchors() -> Dictionary:
+	var sectors: Array[Dictionary] = get_pentagon_sectors()
+	var s0: Dictionary = sectors[0]
+	var s2: Dictionary = sectors[2]
+
+	var mech: Dictionary = {}
+	var objs: Array = [PRIME_NEXUS_CELL, RELAY_CELLS[0], RELAY_CELLS[2], BASIN_CENTERS[0]]
 	match arena_id:
 		"bio_dome_sanctuary":
-			return {
-				"player_hq": Vector2i(4, 13),
-				"rival_hq": Vector2i(23, 14),
-				"hero_spawn": Vector2i(6, 13),
-				"player_spawns": [Vector2i(5, 11), Vector2i(6, 14), Vector2i(5, 16)],
-				"rival_spawns": [Vector2i(21, 12), Vector2i(21, 15), Vector2i(20, 14)],
-				"objective_cells": [Vector2i(9, 7), Vector2i(14, 13), Vector2i(18, 20)],
-				"mechanic_data": {
-					"bridge_a": [Vector2i(13, 6), Vector2i(14, 6), Vector2i(13, 7), Vector2i(14, 7)],
-					"bridge_b": [Vector2i(13, 20), Vector2i(14, 20), Vector2i(13, 21), Vector2i(14, 21)],
-					"springs": [Vector2i(8, 14), Vector2i(19, 13)],
-				},
+			mech = {
+				"bridge_a": [Vector2i(13, 6), Vector2i(14, 6), Vector2i(13, 7), Vector2i(14, 7)],
+				"bridge_b": [Vector2i(13, 20), Vector2i(14, 20), Vector2i(13, 21), Vector2i(14, 21)],
+				"springs": [Vector2i(22, 24), Vector2i(54, 48)],
 			}
 		"orbital_prism_observatory":
-			return {
-				"player_hq": Vector2i(5, 13),
-				"rival_hq": Vector2i(22, 14),
-				"hero_spawn": Vector2i(7, 13),
-				"player_spawns": [Vector2i(6, 11), Vector2i(7, 15), Vector2i(8, 13)],
-				"rival_spawns": [Vector2i(20, 12), Vector2i(20, 15), Vector2i(19, 14)],
-				"objective_cells": [Vector2i(10, 9), Vector2i(14, 14), Vector2i(18, 19)],
-				"mechanic_data": {
-					"prisms": [Vector2i(10, 9), Vector2i(14, 14), Vector2i(18, 19)],
-					"prediction_pool": [Vector2i(11, 13), Vector2i(15, 11), Vector2i(16, 16), Vector2i(13, 18), Vector2i(12, 10)],
-				},
+			mech = {
+				"prisms": [RELAY_CELLS[0], PRIME_NEXUS_CELL, RELAY_CELLS[2]],
+				"prediction_pool": [BASIN_CENTERS[0], BASIN_CENTERS[1], Vector2i(38, 38), BASIN_CENTERS[3], BASIN_CENTERS[4]],
 			}
 		"maglev_sky_viaducts":
-			return {
-				"player_hq": Vector2i(4, 13),
-				"rival_hq": Vector2i(23, 13),
-				"hero_spawn": Vector2i(6, 12),
-				"player_spawns": [Vector2i(5, 11), Vector2i(5, 15), Vector2i(7, 13)],
-				"rival_spawns": [Vector2i(21, 12), Vector2i(21, 15), Vector2i(20, 13)],
-				"objective_cells": [Vector2i(13, 5), Vector2i(14, 13), Vector2i(13, 22)],
-				"mechanic_data": {
-					"track_y_mid": [13, 14],
-					"track_y_alt": [4, 5],
-					"switch_cell": Vector2i(13, 6),
-				},
+			mech = {
+				"track_y_mid": [37, 38, 39],
+				"track_y_alt": [13, 14],
+				"switch_cell": Vector2i(28, 22),
 			}
 		"silent_vault_catacombs":
-			return {
-				"player_hq": Vector2i(4, 13),
-				"rival_hq": Vector2i(23, 14),
-				"hero_spawn": Vector2i(6, 13),
-				"player_spawns": [Vector2i(5, 11), Vector2i(6, 15), Vector2i(7, 13)],
-				"rival_spawns": [Vector2i(21, 12), Vector2i(21, 15), Vector2i(20, 14)],
-				"objective_cells": [Vector2i(7, 6), Vector2i(14, 13), Vector2i(20, 21)],
-				"mechanic_data": {
-					"gate_a": [Vector2i(10, 13), Vector2i(10, 14)],
-					"gate_b": [Vector2i(17, 13), Vector2i(17, 14)],
-				},
+			mech = {
+				"gate_a": [Vector2i(31, 38), Vector2i(31, 39)],
+				"gate_b": [Vector2i(45, 38), Vector2i(45, 39)],
 			}
 		"geothermal_rift_foundry":
-			return {
-				"player_hq": Vector2i(4, 21),
-				"rival_hq": Vector2i(23, 6),
-				"hero_spawn": Vector2i(6, 20),
-				"player_spawns": [Vector2i(5, 19), Vector2i(7, 21), Vector2i(6, 18)],
-				"rival_spawns": [Vector2i(21, 7), Vector2i(21, 9), Vector2i(20, 6)],
-				"objective_cells": [Vector2i(9, 17), Vector2i(14, 9), Vector2i(19, 14)],
-				"mechanic_data": {
-					"vents": [Vector2i(10, 10), Vector2i(14, 14), Vector2i(18, 17)],
-					"valves": [Vector2i(9, 17), Vector2i(14, 9), Vector2i(19, 14)],
-				},
+			mech = {
+				"vents": [Vector2i(34, 34), Vector2i(42, 42), Vector2i(34, 42)],
+				"valves": [BASIN_CENTERS[0], BASIN_CENTERS[1], BASIN_CENTERS[3]],
 			}
-		_: # cyber_root_citadel
-			return {
-				"player_hq": Vector2i(4, 14),
-				"rival_hq": Vector2i(22, 14),
-				"hero_spawn": Vector2i(6, 13),
-				"player_spawns": [Vector2i(5, 12), Vector2i(5, 16), Vector2i(7, 14)],
-				"rival_spawns": [Vector2i(19, 12), Vector2i(19, 16), Vector2i(18, 14)],
-				"objective_cells": [Vector2i(14, 7), Vector2i(16, 14), Vector2i(14, 21)],
-				"mechanic_data": {
-					"generators": [Vector2i(14, 7), Vector2i(14, 21)],
-					"citadel_center": Vector2i(16, 14),
-				},
+		_:
+			mech = {
+				"generators": [Vector2i(34, 38), Vector2i(42, 38)],
+				"citadel_center": PRIME_NEXUS_CELL,
 			}
+
+	return {
+		"player_hq": s0["hq_cell"] as Vector2i,
+		"rival_hq": s2["hq_cell"] as Vector2i,
+		"hero_spawn": s0.get("hero_spawn", Vector2i(13, 13)) as Vector2i,
+		"player_spawns": s0["spawns"],
+		"rival_spawns": s2["spawns"],
+		"prime_nexus_cell": PRIME_NEXUS_CELL,
+		"relay_cells": RELAY_CELLS.duplicate(),
+		"basin_centers": BASIN_CENTERS.duplicate(),
+		"pentagon_sectors": sectors,
+		"objective_cells": objs,
+		"mechanic_data": mech,
+	}
 
 
 func get_deus_hq_world_pos() -> Vector2:
@@ -391,11 +510,17 @@ func _draw() -> void:
 	var c3: Vector2 = cell_to_world(Vector2i(0, map_size.y - 1)) + Vector2(-ISO_GRID.TILE_WIDTH * 0.5, 0.0)
 	draw_polyline(PackedVector2Array([c0, c1, c2, c3, c0]), Color(line_col.r, line_col.g, line_col.b, 0.45), 2.5, true)
 
-	var anchors: Dictionary = get_arena_anchors()
-	var p_pos: Vector2 = cell_to_world(anchors["player_hq"] as Vector2i)
-	var r_pos: Vector2 = cell_to_world(anchors["rival_hq"] as Vector2i)
-	draw_set_transform(p_pos, 0.0, Vector2(1.0, 0.5))
-	draw_arc(Vector2.ZERO, 44.0, 0.0, TAU, 36, Color(player_accent.r, player_accent.g, player_accent.b, 0.62), 2.5)
-	draw_set_transform(r_pos, 0.0, Vector2(1.0, 0.5))
-	draw_arc(Vector2.ZERO, 44.0, 0.0, TAU, 36, Color(rival_accent.r, rival_accent.g, rival_accent.b, 0.62), 2.5)
+	# حلقات الهضاب السيادية الـ 5 + نواة Prime Code Nexus المركزية
+	var nexus_pos: Vector2 = cell_to_world(PRIME_NEXUS_CELL)
+	draw_set_transform(nexus_pos, 0.0, Vector2(1.0, 0.5))
+	draw_arc(Vector2.ZERO, 96.0, 0.0, TAU, 48, Color(1.0, 0.84, 0.25, 0.55), 3.0)
+	draw_arc(Vector2.ZERO, 56.0, 0.0, TAU, 36, Color(0.0, 0.94, 1.0, 0.65), 2.2)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	for sec: Dictionary in _sector_draw_cache:
+		var idx: int = int(sec.get("index", 0))
+		var hq_pos: Vector2 = cell_to_world(sec["hq_cell"] as Vector2i)
+		var ring_col: Color = player_accent if idx == 0 else (rival_accent if idx == 2 else Color(line_col.r, line_col.g, line_col.b, 0.40))
+		draw_set_transform(hq_pos, 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, 52.0, 0.0, TAU, 32, Color(ring_col.r, ring_col.g, ring_col.b, 0.55), 2.4)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
