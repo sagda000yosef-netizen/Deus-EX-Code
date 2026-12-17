@@ -17,8 +17,10 @@ if (-not (Test-Path $GodotExe)) {
 }
 
 $tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
-if (-not (Test-Path $tplDir)) {
-    Write-Warning "Godot 4.7.2.stable export templates are NOT installed at: $tplDir"
+$tplExe = Join-Path $tplDir "windows_release_x86_64.exe"
+$tplFiles = if (Test-Path $tplDir) { Get-ChildItem $tplDir -File -ErrorAction SilentlyContinue } else { @() }
+if (-not (Test-Path $tplDir) -or $tplFiles.Count -eq 0 -or -not (Test-Path $tplExe)) {
+    Write-Warning "Godot 4.7.2.stable export templates are missing or empty at: $tplDir"
     Write-Output "To export the Windows EXE:"
     Write-Output "1. Open Godot 4.7.2 Editor -> Editor -> Manage Export Templates -> Download and Install."
     Write-Output "2. Re-run: powershell -ExecutionPolicy Bypass -File tools\build_release_windows.ps1"

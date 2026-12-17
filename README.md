@@ -99,12 +99,30 @@ C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script "res
 
 ## التصدير
 
-`export_presets.cfg` غير موجود بعد. قبل أول تصدير:
+إعداد التصدير [export_presets.cfg](export_presets.cfg) جاهز لنسخة **Windows Desktop (`x86_64`)** مع أيقونة `assets/icons/deus_app.ico` واستبعاد أصول التطوير (`assets/originals/*`, `tests/*`, `tools/*`, `docs/*`, `addons/*`). قبل أول تصدير:
 
-1. `Editor → Manage Export Templates → Download and Install` (Godot 4.7.2).
-2. أضف إعداد Windows Desktop، ثم `Project → Export`.
+1. تأكد من تنزيل قوالب التصدير الفعلية لنسخة `4.7.2.stable` عبر: `Editor → Manage Export Templates → Download and Install` (يجب أن يحتوي `%APPDATA%\Godot\export_templates\4.7.2.stable` على ملفات القوالب وليس مجلدًا فارغًا).
+2. شغّل أتمتة التصدير:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\build_release_windows.ps1
+   ```
+   أو للتجربة والنشر عبر GitHub CLI (`gh`):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\publish_release_gh.ps1 -DryRun
+   ```
 
-> ملاحظة: قوالب التصدير تُثبَّت على `%APPDATA%\Godot\export_templates` — تأكد من توفر مساحة كافية على القرص `C:`.
+---
+
+## أدوات المطور المدمجة (`tools/`)
+
+| الأداة | الدور | مثال تشغيل |
+|---|---|---|
+| `tools/optimize_audio_ffmpeg.py` | فحص الصوتيات عبر `ffprobe` وتحويل المسارات الطويلة إلى `.ogg` وإنتاج فيديو/GIF بالـ `ffmpeg` | `python tools/optimize_audio_ffmpeg.py audit` |
+| `tools/build_icons_and_audit_assets.py` | توليد `assets/icons/deus_app.ico` بـ ImageMagick وفحص أبعاد الصور (>1024px) والشفافية | `python tools/build_icons_and_audit_assets.py audit` |
+| `tools/publish_release_gh.ps1` | تشغيل الاختبارات، بناء نسخة Windows، ضغطها ورفعها إلى GitHub Releases عبر `gh` | `powershell -ExecutionPolicy Bypass -File tools\publish_release_gh.ps1 -DryRun` |
+| `tools/android_helper.ps1` | فحص Android SDK/NDK و`adb` و`keytool` وإنشاء `keystore` ومتابعة `logcat` | `powershell -ExecutionPolicy Bypass -File tools\android_helper.ps1 -Action check` |
+| `tools/ollama_offline_helper.py` | مساعد محلي غير متصل (`qwen2.5-coder:3b`) لمراجعة JSON وصياغة Flashpoints (لا يُشغَّل مع Godot/Blender) | `python tools/ollama_offline_helper.py check` |
+| `tools/blender_bridge.py` | جسر Blender 5.3 لتصدير السبراتات الإيزومترية وخرائط Normal/Emissive | `python tools/blender_bridge.py check` |
 
 ---
 

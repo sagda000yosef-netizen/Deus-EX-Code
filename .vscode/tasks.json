@@ -119,6 +119,84 @@
                 "'--path', '${workspaceFolder}', '--editor'"
             ],
             "problemMatcher": []
+        },
+        {
+            "label": "Audio: Audit Project Audio (FFmpeg)",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "tools/optimize_audio_ffmpeg.py",
+                "audit"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Assets: Build App Icon & Audit Textures (ImageMagick)",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "tools/build_icons_and_audit_assets.py",
+                "build-ico",
+                "--force"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Blender: Check Bridge & Environment",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "tools/blender_bridge.py",
+                "check"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Firebase: Start Local Emulators",
+            "type": "shell",
+            "command": "firebase",
+            "args": [
+                "emulators:start"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Android: Check SDK & Devices (ADB)",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/tools/android_helper.ps1",
+                "-Action",
+                "check"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Ollama: Check Offline Local LLM",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "tools/ollama_offline_helper.py",
+                "check"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Release: GitHub Release Dry-Run (gh)",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}/tools/publish_release_gh.ps1",
+                "-DryRun",
+                "-SkipTests"
+            ],
+            "problemMatcher": []
         }
     ]
 }

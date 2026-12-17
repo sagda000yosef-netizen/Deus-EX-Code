@@ -28,5 +28,6 @@ health_bar.*
 __pycache__/
 *.pyc
 
-# Release exports
+# Release exports & standalone asset kit exports
 /build/
+/exports/
