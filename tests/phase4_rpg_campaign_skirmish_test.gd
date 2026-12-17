@@ -73,7 +73,14 @@ func _run_test() -> void:
 	var e_human: Dictionary = DECISIONS.evaluate_ending({"gaia": 50}, {"dec_last_decision": "final_human_return"})
 	var e_sing: Dictionary = DECISIONS.evaluate_ending({"prometheus": 50}, {"dec_last_decision": "final_singularity"})
 	var e_creator: Dictionary = DECISIONS.evaluate_ending({"oracle": 50}, {"dec_last_decision": "final_unknown_creator"})
-	if str(e_order.get("id")) != "the_perfect_order" or str(e_council.get("id")) != "machine_council" or str(e_human.get("id")) != "human_return" or str(e_sing.get("id")) != "the_singularity" or str(e_creator.get("id")) != "the_unknown_creator":
+	var endings_ok: bool = (
+		str(e_order.get("id")) == "the_perfect_order"
+		and str(e_council.get("id")) == "machine_council"
+		and str(e_human.get("id")) == "human_return"
+		and str(e_sing.get("id")) == "the_singularity"
+		and str(e_creator.get("id")) == "the_unknown_creator"
+	)
+	if not endings_ok:
 		_fail("Deterministic evaluation of the 5 GDD endings failed")
 		return
 

@@ -511,7 +511,12 @@ func _physics_process(delta: float) -> void:
 		gait_changed.emit(self, current_gait)
 
 	if jump_height <= 0.5 and current_stance == Stance.STAND and bool(_loc_state.get("footstep_triggered", false)):
-		_step_puffs.append({"world": global_position + Vector2(-aim_direction.x * 4.0, 5.0), "age": 0.0, "max_age": 0.34 if current_gait == 2 else 0.24, "run": current_gait == 2})
+		_step_puffs.append({
+			"world": global_position + Vector2(-aim_direction.x * 4.0, 5.0),
+			"age": 0.0,
+			"max_age": 0.34 if current_gait == 2 else 0.24,
+			"run": current_gait == 2,
+		})
 	for i: int in range(_step_puffs.size() - 1, -1, -1):
 		var p: Dictionary = _step_puffs[i]
 		p["age"] = float(p["age"]) + delta

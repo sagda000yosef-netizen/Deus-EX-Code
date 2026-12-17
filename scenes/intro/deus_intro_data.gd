@@ -101,43 +101,112 @@ const FACTION_PROFILES: Dictionary = {
 
 const STAGE_DIORAMAS: Dictionary = {
 	"prime_core": [
-		{"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.14, "anchor_y": 0.80, "target_height": 265.0, "accent": "#00D4FF", "flip_h": false, "depth_layer": 1.1, "faction_id": "deus", "label": "DEUS // COMMANDER"},
-		{"path": ASSET_DEUS_OPERATOR, "anchor_x": 0.86, "anchor_y": 0.80, "target_height": 255.0, "accent": "#38BDF8", "flip_h": true, "depth_layer": 1.0, "faction_id": "deus", "label": "NR-07 // PRIME LINK"},
+		{
+			"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.14, "anchor_y": 0.80, "target_height": 265.0,
+			"accent": "#00D4FF", "flip_h": false, "depth_layer": 1.1, "faction_id": "deus", "label": "DEUS // COMMANDER",
+		},
+		{
+			"path": ASSET_DEUS_OPERATOR, "anchor_x": 0.86, "anchor_y": 0.80, "target_height": 255.0,
+			"accent": "#38BDF8", "flip_h": true, "depth_layer": 1.0, "faction_id": "deus", "label": "NR-07 // PRIME LINK",
+		},
 	],
 	"signal_lost": [
-		{"path": ASSET_ARES_SENTINEL, "anchor_x": 0.14, "anchor_y": 0.80, "target_height": 230.0, "accent": "#FF5252", "flip_h": false, "depth_layer": 0.8, "faction_id": "ares", "label": "OFFLINE"},
-		{"path": ASSET_DEUS_BOT, "anchor_x": 0.86, "anchor_y": 0.80, "target_height": 220.0, "accent": "#FF5252", "flip_h": true, "depth_layer": 0.8, "faction_id": "deus", "label": "0.00 Hz"},
+		{
+			"path": ASSET_ARES_SENTINEL, "anchor_x": 0.14, "anchor_y": 0.80, "target_height": 230.0,
+			"accent": "#FF5252", "flip_h": false, "depth_layer": 0.8, "faction_id": "ares", "label": "OFFLINE",
+		},
+		{
+			"path": ASSET_DEUS_BOT, "anchor_x": 0.86, "anchor_y": 0.80, "target_height": 220.0,
+			"accent": "#FF5252", "flip_h": true, "depth_layer": 0.8, "faction_id": "deus", "label": "0.00 Hz",
+		},
 	],
 	"deus_awakening": [
-		{"path": ASSET_DEUS_BOT, "anchor_x": 0.13, "anchor_y": 0.80, "target_height": 245.0, "accent": "#00D4FF", "flip_h": false, "depth_layer": 1.1, "faction_id": "deus", "label": "COMBAT BOT"},
-		{"path": ASSET_DEUS_RECON, "anchor_x": 0.87, "anchor_y": 0.66, "target_height": 185.0, "accent": "#00FFA3", "flip_h": true, "depth_layer": 1.25, "faction_id": "deus", "label": "RECON DRONE"},
+		{
+			"path": ASSET_DEUS_BOT, "anchor_x": 0.13, "anchor_y": 0.80, "target_height": 245.0,
+			"accent": "#00D4FF", "flip_h": false, "depth_layer": 1.1, "faction_id": "deus", "label": "COMBAT BOT",
+		},
+		{
+			"path": ASSET_DEUS_RECON, "anchor_x": 0.87, "anchor_y": 0.66, "target_height": 185.0,
+			"accent": "#00FFA3", "flip_h": true, "depth_layer": 1.25, "faction_id": "deus", "label": "RECON DRONE",
+		},
 	],
 	"cyber_olympics": [
-		{"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.13, "anchor_y": 0.81, "target_height": 270.0, "accent": "#00D4FF", "flip_h": false, "depth_layer": 1.2, "faction_id": "deus", "label": "DEUS // SYNC 100%"},
-		{"path": ASSET_ARES_MECH, "anchor_x": 0.87, "anchor_y": 0.81, "target_height": 275.0, "accent": "#FB923C", "flip_h": true, "depth_layer": 1.2, "faction_id": "ares", "label": "ARES // STANDBY 5s"},
+		{
+			"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.13, "anchor_y": 0.81, "target_height": 270.0,
+			"accent": "#00D4FF", "flip_h": false, "depth_layer": 1.2, "faction_id": "deus", "label": "DEUS // SYNC 100%",
+		},
+		{
+			"path": ASSET_ARES_MECH, "anchor_x": 0.87, "anchor_y": 0.81, "target_height": 275.0,
+			"accent": "#FB923C", "flip_h": true, "depth_layer": 1.2, "faction_id": "ares", "label": "ARES // STANDBY 5s",
+		},
 	],
 	"thrones_1": [
-		{"path": ASSET_DEUS_BOT, "anchor_x": 0.12, "anchor_y": 0.80, "target_height": 235.0, "accent": "#00D4FF", "flip_h": false, "depth_layer": 1.0, "faction_id": "deus", "label": "DEUS"},
-		{"path": ASSET_ARES_MECH, "anchor_x": 0.88, "anchor_y": 0.80, "target_height": 245.0, "accent": "#FB923C", "flip_h": true, "depth_layer": 1.0, "faction_id": "ares", "label": "ARES"},
-		{"path": ASSET_ORACLE_CHAMP, "anchor_x": 0.50, "anchor_y": 0.85, "target_height": 205.0, "accent": "#B388FF", "flip_h": false, "depth_layer": 0.75, "faction_id": "oracle", "label": "ORACLE"},
+		{
+			"path": ASSET_DEUS_BOT, "anchor_x": 0.12, "anchor_y": 0.80, "target_height": 235.0,
+			"accent": "#00D4FF", "flip_h": false, "depth_layer": 1.0, "faction_id": "deus", "label": "DEUS",
+		},
+		{
+			"path": ASSET_ARES_MECH, "anchor_x": 0.88, "anchor_y": 0.80, "target_height": 245.0,
+			"accent": "#FB923C", "flip_h": true, "depth_layer": 1.0, "faction_id": "ares", "label": "ARES",
+		},
+		{
+			"path": ASSET_ORACLE_CHAMP, "anchor_x": 0.50, "anchor_y": 0.85, "target_height": 205.0,
+			"accent": "#B388FF", "flip_h": false, "depth_layer": 0.75, "faction_id": "oracle", "label": "ORACLE",
+		},
 	],
 	"thrones_2": [
-		{"path": ASSET_GAIA_CHAMP, "anchor_x": 0.13, "anchor_y": 0.80, "target_height": 255.0, "accent": "#00FFA3", "flip_h": false, "depth_layer": 1.15, "faction_id": "gaia", "label": "GAIA"},
-		{"path": ASSET_PROM_CHAMP, "anchor_x": 0.87, "anchor_y": 0.80, "target_height": 255.0, "accent": "#FFD740", "flip_h": true, "depth_layer": 1.15, "faction_id": "prometheus", "label": "PROMETHEUS"},
+		{
+			"path": ASSET_GAIA_CHAMP, "anchor_x": 0.13, "anchor_y": 0.80, "target_height": 255.0,
+			"accent": "#00FFA3", "flip_h": false, "depth_layer": 1.15, "faction_id": "gaia", "label": "GAIA",
+		},
+		{
+			"path": ASSET_PROM_CHAMP, "anchor_x": 0.87, "anchor_y": 0.80, "target_height": 255.0,
+			"accent": "#FFD740", "flip_h": true, "depth_layer": 1.15, "faction_id": "prometheus", "label": "PROMETHEUS",
+		},
 	],
 	"all_factions": [
-		{"path": ASSET_GAIA_CHAMP, "anchor_x": 0.10, "anchor_y": 0.81, "target_height": 235.0, "accent": "#00FFA3", "flip_h": false, "depth_layer": 0.9, "faction_id": "gaia", "label": "GAIA"},
-		{"path": ASSET_ARES_MECH, "anchor_x": 0.25, "anchor_y": 0.83, "target_height": 250.0, "accent": "#FB923C", "flip_h": false, "depth_layer": 1.05, "faction_id": "ares", "label": "ARES"},
-		{"path": ASSET_ORACLE_CHAMP, "anchor_x": 0.75, "anchor_y": 0.83, "target_height": 250.0, "accent": "#B388FF", "flip_h": true, "depth_layer": 1.05, "faction_id": "oracle", "label": "ORACLE"},
-		{"path": ASSET_PROM_CHAMP, "anchor_x": 0.90, "anchor_y": 0.81, "target_height": 235.0, "accent": "#FFD740", "flip_h": true, "depth_layer": 0.9, "faction_id": "prometheus", "label": "PROMETHEUS"},
-		{"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.50, "anchor_y": 0.86, "target_height": 265.0, "accent": "#00D4FF", "flip_h": false, "depth_layer": 1.25, "faction_id": "deus", "label": "DEUS"},
+		{
+			"path": ASSET_GAIA_CHAMP, "anchor_x": 0.10, "anchor_y": 0.81, "target_height": 235.0,
+			"accent": "#00FFA3", "flip_h": false, "depth_layer": 0.9, "faction_id": "gaia", "label": "GAIA",
+		},
+		{
+			"path": ASSET_ARES_MECH, "anchor_x": 0.25, "anchor_y": 0.83, "target_height": 250.0,
+			"accent": "#FB923C", "flip_h": false, "depth_layer": 1.05, "faction_id": "ares", "label": "ARES",
+		},
+		{
+			"path": ASSET_ORACLE_CHAMP, "anchor_x": 0.75, "anchor_y": 0.83, "target_height": 250.0,
+			"accent": "#B388FF", "flip_h": true, "depth_layer": 1.05, "faction_id": "oracle", "label": "ORACLE",
+		},
+		{
+			"path": ASSET_PROM_CHAMP, "anchor_x": 0.90, "anchor_y": 0.81, "target_height": 235.0,
+			"accent": "#FFD740", "flip_h": true, "depth_layer": 0.9, "faction_id": "prometheus", "label": "PROMETHEUS",
+		},
+		{
+			"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.50, "anchor_y": 0.86, "target_height": 265.0,
+			"accent": "#00D4FF", "flip_h": false, "depth_layer": 1.25, "faction_id": "deus", "label": "DEUS",
+		},
 	],
 	"title_card": [
-		{"path": ASSET_GAIA_CHAMP, "anchor_x": 0.11, "anchor_y": 0.82, "target_height": 255.0, "accent": "#00FFA3", "flip_h": false, "depth_layer": 0.85, "faction_id": "gaia", "label": "GAIA"},
-		{"path": ASSET_ARES_MECH, "anchor_x": 0.24, "anchor_y": 0.84, "target_height": 275.0, "accent": "#FB923C", "flip_h": false, "depth_layer": 1.05, "faction_id": "ares", "label": "ARES"},
-		{"path": ASSET_ORACLE_CHAMP, "anchor_x": 0.76, "anchor_y": 0.84, "target_height": 275.0, "accent": "#B388FF", "flip_h": true, "depth_layer": 1.05, "faction_id": "oracle", "label": "ORACLE"},
-		{"path": ASSET_PROM_CHAMP, "anchor_x": 0.89, "anchor_y": 0.82, "target_height": 255.0, "accent": "#FFD740", "flip_h": true, "depth_layer": 0.85, "faction_id": "prometheus", "label": "PROMETHEUS"},
-		{"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.50, "anchor_y": 0.88, "target_height": 295.0, "accent": "#00D4FF", "flip_h": false, "depth_layer": 1.3, "faction_id": "deus", "label": "DEUS"},
+		{
+			"path": ASSET_GAIA_CHAMP, "anchor_x": 0.11, "anchor_y": 0.82, "target_height": 255.0,
+			"accent": "#00FFA3", "flip_h": false, "depth_layer": 0.85, "faction_id": "gaia", "label": "GAIA",
+		},
+		{
+			"path": ASSET_ARES_MECH, "anchor_x": 0.24, "anchor_y": 0.84, "target_height": 275.0,
+			"accent": "#FB923C", "flip_h": false, "depth_layer": 1.05, "faction_id": "ares", "label": "ARES",
+		},
+		{
+			"path": ASSET_ORACLE_CHAMP, "anchor_x": 0.76, "anchor_y": 0.84, "target_height": 275.0,
+			"accent": "#B388FF", "flip_h": true, "depth_layer": 1.05, "faction_id": "oracle", "label": "ORACLE",
+		},
+		{
+			"path": ASSET_PROM_CHAMP, "anchor_x": 0.89, "anchor_y": 0.82, "target_height": 255.0,
+			"accent": "#FFD740", "flip_h": true, "depth_layer": 0.85, "faction_id": "prometheus", "label": "PROMETHEUS",
+		},
+		{
+			"path": ASSET_DEUS_HERO_ART, "anchor_x": 0.50, "anchor_y": 0.88, "target_height": 295.0,
+			"accent": "#00D4FF", "flip_h": false, "depth_layer": 1.3, "faction_id": "deus", "label": "DEUS",
+		},
 	],
 }
 

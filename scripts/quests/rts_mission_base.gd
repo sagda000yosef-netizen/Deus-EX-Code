@@ -141,7 +141,9 @@ func _setup_extra_world_systems() -> void:
 
 
 func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, _style: StyleBoxFlat) -> void:
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(hud_root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, fog_of_war, "top_right", 48.0, false)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(
+		hud_root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, fog_of_war, "top_right", 48.0, false
+	)
 
 
 # === دورة الحياة المشتركة ===
@@ -638,7 +640,10 @@ func _build_mission_hud() -> void:
 	toggle_cmd_btn.add_theme_font_size_override("font_size", 11)
 	toggle_cmd_btn.pressed.connect(func() -> void:
 		bottom.visible = not bottom.visible
-		toggle_cmd_btn.text = LANG.pick("🏗️ Build & Orders ▾" if bottom.visible else "🏗️ Build & Orders ▴", "🏗️ أوامر وبناء ▾" if bottom.visible else "🏗️ أوامر وبناء ▴")
+		toggle_cmd_btn.text = LANG.pick(
+			"🏗️ Build & Orders ▾" if bottom.visible else "🏗️ Build & Orders ▴",
+			"🏗️ أوامر وبناء ▾" if bottom.visible else "🏗️ أوامر وبناء ▴"
+		)
 	)
 	root.add_child(toggle_cmd_btn)
 

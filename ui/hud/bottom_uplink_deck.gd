@@ -120,7 +120,12 @@ func _build_touch_friendly_deck() -> void:
 	stage3d_button.pressed.connect(_on_stage3d_button_pressed)
 	h_layout.add_child(stage3d_button)
 
-	stage3_button = _create_touch_button("2.5D\nالرئيسي" if _is_stage3_scene else "مرحلة 3\nDeus EX", Color("#22122A"), Color("#F59E0B"), CYBERFORGE_ASSETS.ASSET_PLASMA_KATANA)
+	stage3_button = _create_touch_button(
+		"2.5D\nالرئيسي" if _is_stage3_scene else "مرحلة 3\nDeus EX",
+		Color("#22122A"),
+		Color("#F59E0B"),
+		CYBERFORGE_ASSETS.ASSET_PLASMA_KATANA
+	)
 	stage3_button.pressed.connect(_on_stage3_button_pressed)
 	h_layout.add_child(stage3_button)
 

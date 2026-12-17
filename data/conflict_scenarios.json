@@ -37,15 +37,29 @@
         },
         {
           "slot": "champion",
-          "label_ar": "استطلاع DEUS",
-          "unit_class": "recon",
-          "sprite": "res://assets/processed/deus/units/deus_recon_drone.png",
+          "label_ar": "روبوت متقدّم DEUS",
+          "unit_class": "infantry_robot",
+          "sprite": "res://assets/processed/deus/units/deus_combat_bot.png",
           "cost_alloys": 85,
           "max_sync": 120.0,
           "attack_range": 270.0,
           "attack_disruption": 22.0,
           "attack_cooldown": 0.72,
-          "move_speed": 215.0,
+          "move_speed": 185.0,
+          "sprite_scale": 0.12,
+          "offset_y": -18.0
+        },
+        {
+          "slot": "recon_drone",
+          "label_ar": "درون استطلاع DEUS",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/deus/units/deus_recon_drone.png",
+          "cost_alloys": 75,
+          "max_sync": 95.0,
+          "attack_range": 270.0,
+          "attack_disruption": 18.0,
+          "attack_cooldown": 0.68,
+          "move_speed": 225.0,
           "sprite_scale": 0.11,
           "offset_y": -20.0
         },
@@ -170,6 +184,20 @@
           "offset_y": -24.0
         },
         {
+          "slot": "maintenance_drone",
+          "label_ar": "درون صيانة ARES",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/ares/units/ares_maintenance_drone.png",
+          "cost_alloys": 85,
+          "max_sync": 110.0,
+          "attack_range": 220.0,
+          "attack_disruption": 15.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 210.0,
+          "sprite_scale": 0.115,
+          "offset_y": -22.0
+        },
+        {
           "slot": "medevac_helicopter",
           "label_ar": "مروحية إسعاف ARES",
           "unit_class": "recon",
@@ -190,13 +218,17 @@
       "code": "GAIA",
       "name_ar": "GAIA — أم الحياة",
       "subtitle_ar": "الطبيعة والتوازن",
-      "accent_color": "#FBBF24",
+      "accent_color": "#00FFA3",
       "hq_sprite": "res://assets/processed/gaia/buildings/gaia_hq.png",
       "hq_tint": "#FFFFFF",
       "base_buildings": [
         "res://assets/processed/gaia/buildings/gaia_power_plant.png",
         "res://assets/processed/gaia/buildings/gaia_unit_factory.png",
-        "res://assets/processed/gaia/buildings/gaia_research_center.png"
+        "res://assets/processed/gaia/buildings/gaia_mining_cave.png",
+        "res://assets/processed/gaia/buildings/gaia_research_center.png",
+        "res://assets/processed/gaia/buildings/gaia_diplomatic_tower.png",
+        "res://assets/processed/gaia/buildings/gaia_bank.png",
+        "res://assets/processed/gaia/buildings/gaia_financial_market.png"
       ],
       "aggression": 0.62,
       "guard_bias": 0.78,
@@ -258,6 +290,20 @@
           "offset_y": -24.0
         },
         {
+          "slot": "maintenance_drone",
+          "label_ar": "درون صيانة وتعدين GAIA",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/gaia/units/gaia_maintenance_drone.png",
+          "cost_alloys": 85,
+          "max_sync": 110.0,
+          "attack_range": 220.0,
+          "attack_disruption": 14.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 215.0,
+          "sprite_scale": 0.115,
+          "offset_y": -22.0
+        },
+        {
           "slot": "medevac_helicopter",
           "label_ar": "مروحية إسعاف GAIA",
           "unit_class": "recon",
@@ -284,7 +330,11 @@
       "base_buildings": [
         "res://assets/processed/oracle/buildings/oracle_power_plant.png",
         "res://assets/processed/oracle/buildings/oracle_unit_factory.png",
-        "res://assets/processed/oracle/buildings/oracle_research_center.png"
+        "res://assets/processed/oracle/buildings/oracle_mining_cave.png",
+        "res://assets/processed/oracle/buildings/oracle_research_center.png",
+        "res://assets/processed/oracle/buildings/oracle_diplomatic_tower.png",
+        "res://assets/processed/oracle/buildings/oracle_bank.png",
+        "res://assets/processed/oracle/buildings/oracle_financial_market.png"
       ],
       "aggression": 0.72,
       "guard_bias": 0.55,
@@ -346,6 +396,20 @@
           "offset_y": -24.0
         },
         {
+          "slot": "maintenance_drone",
+          "label_ar": "درون صيانة ORACLE",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/oracle/units/oracle_maintenance_drone.png",
+          "cost_alloys": 70,
+          "max_sync": 110.0,
+          "attack_range": 225.0,
+          "attack_disruption": 14.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 215.0,
+          "sprite_scale": 0.115,
+          "offset_y": -22.0
+        },
+        {
           "slot": "medevac_helicopter",
           "label_ar": "مروحية إسعاف ORACLE",
           "unit_class": "recon",
@@ -366,13 +430,17 @@
       "code": "PROMETHEUS",
       "name_ar": "PROMETHEUS — حامل الشعلة",
       "subtitle_ar": "التطور والتحرر",
-      "accent_color": "#00FFA3",
+      "accent_color": "#FBBF24",
       "hq_sprite": "res://assets/processed/prometheus/buildings/prometheus_hq.png",
       "hq_tint": "#FFFFFF",
       "base_buildings": [
         "res://assets/processed/prometheus/buildings/prometheus_power_plant.png",
         "res://assets/processed/prometheus/buildings/prometheus_unit_factory.png",
-        "res://assets/processed/prometheus/buildings/prometheus_research_center.png"
+        "res://assets/processed/prometheus/buildings/prometheus_mining_cave.png",
+        "res://assets/processed/prometheus/buildings/prometheus_research_center.png",
+        "res://assets/processed/prometheus/buildings/prometheus_diplomatic_tower.png",
+        "res://assets/processed/prometheus/buildings/prometheus_bank.png",
+        "res://assets/processed/prometheus/buildings/prometheus_financial_market.png"
       ],
       "aggression": 0.78,
       "guard_bias": 0.42,
@@ -432,6 +500,20 @@
           "move_speed": 235.0,
           "sprite_scale": 0.115,
           "offset_y": -24.0
+        },
+        {
+          "slot": "maintenance_drone",
+          "label_ar": "درون صيانة PROMETHEUS",
+          "unit_class": "recon",
+          "sprite": "res://assets/processed/prometheus/units/prometheus_maintenance_drone.png",
+          "cost_alloys": 70,
+          "max_sync": 110.0,
+          "attack_range": 225.0,
+          "attack_disruption": 14.0,
+          "attack_cooldown": 0.85,
+          "move_speed": 220.0,
+          "sprite_scale": 0.115,
+          "offset_y": -22.0
         },
         {
           "slot": "medevac_helicopter",

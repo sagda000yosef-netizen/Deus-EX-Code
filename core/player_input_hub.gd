@@ -44,6 +44,16 @@ func _input(event: InputEvent) -> void:
 			if ke.keycode == KEY_F1:
 				control_guide_toggled.emit()
 				return
+			var is_alt_enter: bool = (
+				ke.alt_pressed
+				and (ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER)
+			)
+			if ke.keycode == KEY_F11 or is_alt_enter:
+				toggle_fullscreen()
+				var vp: Viewport = get_viewport()
+				if vp != null:
+					vp.set_input_as_handled()
+				return
 	elif event is InputEventJoypadButton:
 		var jb: InputEventJoypadButton = event as InputEventJoypadButton
 		if jb.pressed and jb.button_index == JOY_BUTTON_BACK:
@@ -243,6 +253,27 @@ func request_toggle_guide() -> void:
 
 func should_show_mobile_controls() -> bool:
 	return active_input_mode == "mobile" or mobile_controls_forced
+
+
+func is_fullscreen() -> bool:
+	if DisplayServer.get_name().to_lower().contains("headless"):
+		return false
+	var mode: int = DisplayServer.window_get_mode()
+	return (
+		mode == DisplayServer.WINDOW_MODE_FULLSCREEN
+		or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	)
+
+
+func toggle_fullscreen() -> void:
+	if DisplayServer.get_name().to_lower().contains("headless"):
+		return
+	var next_mode: int = (
+		DisplayServer.WINDOW_MODE_MAXIMIZED
+		if is_fullscreen()
+		else DisplayServer.WINDOW_MODE_FULLSCREEN
+	)
+	DisplayServer.window_set_mode(next_mode)
 
 
 func _detect_input_mode(event: InputEvent) -> void:

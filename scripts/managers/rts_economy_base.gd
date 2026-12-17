@@ -208,8 +208,12 @@ func _on_produce_unit_requested(unit_id: String) -> void:
 		status_message.emit("الرصيد المالي غير كافٍ (%d$)." % c_cost)
 		return
 
-	# وحدات الدعم الإيزومترية تُنتَج مباشرة من مركز القيادة
+	# الوحدات القتالية ووحدات الدعم تُنتَج عبر مصنع الوحدات (مع الإبقاء على fallback للطلبات المدنية القديمة إذا لم يُبنَ المصنع بعد)
 	if unit_id in ["deus_civilian_engineer", "deus_civilian_drone", "deus_maintenance_drone", "deus_medevac_helicopter"]:
+		var factory: Node2D = building_manager.call("get_first_factory") as Node2D if building_manager != null else null
+		if factory == null and unit_id in ["deus_maintenance_drone", "deus_medevac_helicopter"]:
+			status_message.emit("🏭 يجب بناء مصنع الوحدات أولاً! القلعة لا تنتج الوحدات.")
+			return
 		var is_maint: bool = (unit_id == "deus_civilian_engineer" or unit_id == "deus_maintenance_drone")
 		var a_cost: int = 40 if is_maint else 50
 		if not bool(economy.call("spend_alloys", a_cost)):
@@ -222,7 +226,11 @@ func _on_produce_unit_requested(unit_id: String) -> void:
 		u.set("faction_id", "deus")
 		u.set("sprite_path", SPRITE_DEUS_MAINT if is_maint else SPRITE_DEUS_MEDEVAC)
 		var spawn: Vector2 = iso_map.call("cell_to_world", Vector2i(5, 5)) if iso_map != null else Vector2.ZERO
-		if hq_node != null and is_instance_valid(hq_node):
+		if factory != null and is_instance_valid(factory):
+			spawn = factory.call("get_spawn_world_pos")
+			if iso_map != null:
+				spawn = iso_map.call("clamp_world_position", spawn)
+		elif hq_node != null and is_instance_valid(hq_node):
 			spawn = hq_node.global_position + Vector2(randf_range(-40.0, 40.0), randf_range(-20.0, 35.0))
 		u.position = spawn
 		var br: Node = COMBAT_BRAIN_SCRIPT.new()
@@ -271,6 +279,7 @@ func _setup_context_menu() -> void:
 	context_menu.set("market_research", market_research)
 	context_menu.set("mining_system", mining_system)
 	context_menu.connect("produce_unit_requested", _on_produce_unit_requested)
+	context_menu.connect("build_building_requested", _on_build_requested)
 	context_menu.connect("skill_research_requested", _on_skill_research_requested)
 	context_menu.connect("building_upgrade_requested", _on_building_upgrade_requested)
 	context_menu.connect("bank_action_requested", _on_bank_action)

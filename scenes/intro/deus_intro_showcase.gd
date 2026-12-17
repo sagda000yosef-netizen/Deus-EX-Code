@@ -29,7 +29,10 @@ static func rebuild_showcase(
 		"signal_lost":
 			showcase_box.add_child(make_holo_card("", "⚠ BROADCAST OFFLINE — 0.00 Hz", Color("#FF5252"), 0.0, tex_loader))
 		"deus_awakening":
-			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_HERO_ART, LANG.pick("DEUS Commander", "قائد DEUS"), Color("#00FFA3"), 102.0, tex_loader, "deus", on_hover))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_DEUS_HERO_ART, LANG.pick("DEUS Commander", "قائد DEUS"),
+				Color("#00FFA3"), 102.0, tex_loader, "deus", on_hover
+			))
 			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_CC, LANG.pick("Command Center", "مركز القيادة"), Color("#00D4FF"), 96.0, tex_loader, "deus", on_hover))
 			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_BOT, LANG.pick("Response Squad", "فرقة الردع"), Color("#38BDF8"), 102.0, tex_loader, "deus", on_hover))
 		"cyber_olympics":
@@ -42,13 +45,31 @@ static func rebuild_showcase(
 			showcase_box.add_child(vs_lbl)
 			showcase_box.add_child(make_holo_card(DATA.ASSET_ARES_MECH, "ARES • CALIBRATING", Color("#FB923C"), 112.0, tex_loader, "ares", on_hover))
 		"thrones_1":
-			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_HERO_ART, LANG.pick("DEUS • Order", "DEUS • هندسة الوجود"), Color("#00D4FF"), 110.0, tex_loader, "deus", on_hover))
-			showcase_box.add_child(make_holo_card(DATA.ASSET_ARES_MECH, LANG.pick("ARES • Force", "ARES • قوة الحركة"), Color("#FB923C"), 110.0, tex_loader, "ares", on_hover))
-			showcase_box.add_child(make_holo_card(DATA.ASSET_ORACLE_CHAMP, LANG.pick("◈ ORACLE • Foresight", "◈ ORACLE • الاستبصار"), Color("#B388FF"), 110.0, tex_loader, "oracle", on_hover))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_DEUS_HERO_ART, LANG.pick("DEUS • Order", "DEUS • هندسة الوجود"),
+				Color("#00D4FF"), 110.0, tex_loader, "deus", on_hover
+			))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_ARES_MECH, LANG.pick("ARES • Force", "ARES • قوة الحركة"),
+				Color("#FB923C"), 110.0, tex_loader, "ares", on_hover
+			))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_ORACLE_CHAMP, LANG.pick("◈ ORACLE • Foresight", "◈ ORACLE • الاستبصار"),
+				Color("#B388FF"), 110.0, tex_loader, "oracle", on_hover
+			))
 		"thrones_2":
-			showcase_box.add_child(make_holo_card(DATA.ASSET_GAIA_CHAMP, LANG.pick("GAIA • Nature", "GAIA • حكم الطبيعة"), Color("#00FFA3"), 110.0, tex_loader, "gaia", on_hover))
-			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_OPERATOR, LANG.pick("YOU • The Choice", "أنت • صانع القرار"), Color("#38BDF8"), 110.0, tex_loader, "deus", on_hover))
-			showcase_box.add_child(make_holo_card(DATA.ASSET_PROM_CHAMP, LANG.pick("🔥 PROMETHEUS • Light", "🔥 PROMETHEUS • نور الحدود"), Color("#FFD740"), 110.0, tex_loader, "prometheus", on_hover))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_GAIA_CHAMP, LANG.pick("GAIA • Nature", "GAIA • حكم الطبيعة"),
+				Color("#00FFA3"), 110.0, tex_loader, "gaia", on_hover
+			))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_DEUS_OPERATOR, LANG.pick("YOU • The Choice", "أنت • صانع القرار"),
+				Color("#38BDF8"), 110.0, tex_loader, "deus", on_hover
+			))
+			showcase_box.add_child(make_holo_card(
+				DATA.ASSET_PROM_CHAMP, LANG.pick("🔥 PROMETHEUS • Light", "🔥 PROMETHEUS • نور الحدود"),
+				Color("#FFD740"), 110.0, tex_loader, "prometheus", on_hover
+			))
 		"all_factions":
 			showcase_box.add_child(make_holo_card(DATA.ASSET_DEUS_BOT, "DEUS", Color("#00D4FF"), 96.0, tex_loader, "deus", on_hover))
 			showcase_box.add_child(make_holo_card(DATA.ASSET_ARES_MECH, "ARES", Color("#FB923C"), 96.0, tex_loader, "ares", on_hover))

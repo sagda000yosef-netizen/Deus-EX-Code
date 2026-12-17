@@ -347,7 +347,7 @@ func _test_axis3_pentagon_theater_diplomacy_and_victory() -> bool:
 	var dir2: Node = sc.get("multi_faction_director") as Node
 	dir2.call("step_director", 2.0)
 
-	# التحقق من إنتاج الوحدات عبر قائمة النقر المزدوج (deus + prometheus) دون خطأ float(null)
+	# التحقق من أن القلعة لا تنتج الوحدات، وأن الإنتاج يتم فقط بعد بناء مصنع الوحدات + درون التعدين لكل فصيل
 	var ctx_sc: Control = sc.get("building_context_menu") as Control
 	var eco_ctx: Node = sc.get("economy") as Node
 	var units_ctx: Node2D = sc.get("units_layer") as Node2D
@@ -356,16 +356,74 @@ func _test_axis3_pentagon_theater_diplomacy_and_victory() -> bool:
 		_fail("Missing building_context_menu / economy / units_layer in scenario")
 		return false
 	eco_ctx.set("alloys", 2000.0)
+	var before_no_factory: int = units_ctx.get_child_count()
+	ctx_sc.emit_signal("produce_unit_requested", "deus_combat_bot")
+	await process_frame
+	if units_ctx.get_child_count() != before_no_factory:
+		sc.queue_free()
+		_fail("HQ/Citadel must NOT produce units when unit_factory is missing")
+		return false
+
+	var bm_deus: Node2D = sc.get("building_manager") as Node2D
+	var deus_uf_res: Resource = CATALOG.load_building_data("deus", "unit_factory")
+	var placed_deus_uf: Node2D = null
+	var cur_sectors: Array = iso_map.call("get_pentagon_sectors") as Array
+	for sl_v: Variant in ((cur_sectors[0] as Dictionary).get("build_slots", []) as Array):
+		var c_try: Vector2i = sl_v as Vector2i
+		if bool(bm_deus.call("can_place_at", deus_uf_res, c_try)):
+			placed_deus_uf = bm_deus.call("place_building", deus_uf_res, c_try, false) as Node2D
+			if placed_deus_uf != null:
+				break
+	if placed_deus_uf == null:
+		sc.queue_free()
+		_fail("Failed to place deus_unit_factory on Sector 0")
+		return false
 	var before_ctx_u: int = units_ctx.get_child_count()
 	ctx_sc.emit_signal("produce_unit_requested", "deus_combat_bot")
 	await process_frame
 	if units_ctx.get_child_count() <= before_ctx_u:
 		sc.queue_free()
-		_fail("Context menu production failed for deus_combat_bot")
+		_fail("Factory production failed for deus_combat_bot")
 		return false
+
+	# فحص فصيل GAIA: كهف التعدين يطلق درون التعدين ومصنع الوحدات ينتج الوحدات
+	sc.call("set_factions", "gaia", "oracle")
+	await process_frame
+	eco_ctx.set("alloys", 2000.0)
+	var bm_gaia: Node2D = sc.get("building_manager") as Node2D
+	var ms_gaia: Node2D = sc.get("mining_system") as Node2D
+	var s0_gaia: Dictionary = (iso_map.call("get_pentagon_sectors") as Array)[0] as Dictionary
+	var gaia_cave_res: Resource = CATALOG.load_building_data("gaia", "mining_cave")
+	var gaia_uf_res: Resource = CATALOG.load_building_data("gaia", "unit_factory")
+	for sl_v: Variant in (s0_gaia.get("build_slots", []) as Array):
+		var cg: Vector2i = sl_v as Vector2i
+		if not bool(bm_gaia.call("has_building", "gaia_mining_cave")) and bool(bm_gaia.call("can_place_at", gaia_cave_res, cg)):
+			bm_gaia.call("place_building", gaia_cave_res, cg, false)
+		elif not bool(bm_gaia.call("has_building", "gaia_unit_factory")) and bool(bm_gaia.call("can_place_at", gaia_uf_res, cg)):
+			bm_gaia.call("place_building", gaia_uf_res, cg, false)
+	if ms_gaia == null or int(ms_gaia.call("get_shuttle_count")) < 1:
+		sc.queue_free()
+		_fail("GAIA must spawn a mining shuttle drone when gaia_mining_cave is placed in conflict scenario")
+		return false
+	var before_gaia_u: int = units_ctx.get_child_count()
+	ctx_sc.emit_signal("produce_unit_requested", "gaia_trooper")
+	await process_frame
+	if units_ctx.get_child_count() <= before_gaia_u:
+		sc.queue_free()
+		_fail("GAIA unit_factory production failed for gaia_trooper")
+		return false
+
 	sc.call("set_factions", "prometheus", "ares")
 	await process_frame
 	eco_ctx.set("alloys", 2000.0)
+	var bm_prom: Node2D = sc.get("building_manager") as Node2D
+	var s0_prom: Dictionary = (iso_map.call("get_pentagon_sectors") as Array)[0] as Dictionary
+	var prom_uf_res: Resource = CATALOG.load_building_data("prometheus", "unit_factory")
+	for sl_v: Variant in (s0_prom.get("build_slots", []) as Array):
+		var cp: Vector2i = sl_v as Vector2i
+		if bool(bm_prom.call("can_place_at", prom_uf_res, cp)):
+			bm_prom.call("place_building", prom_uf_res, cp, false)
+			break
 	var before_prom_u: int = units_ctx.get_child_count()
 	ctx_sc.emit_signal("produce_unit_requested", "prometheus_trooper")
 	await process_frame

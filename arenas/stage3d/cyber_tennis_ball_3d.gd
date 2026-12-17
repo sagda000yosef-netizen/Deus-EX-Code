@@ -141,7 +141,9 @@ func get_intercept_x_for_team(team_id: int) -> float:
 	var default_x: float = -8.6 if team_id == 0 else 8.6
 	if absf(move_dir.x) < 0.05:
 		return default_x
-	var est_time: float = clampf((vertical_vel + sqrt(maxf(vertical_vel * vertical_vel + 2.0 * GRAVITY * maxf(global_position.y - BALL_RADIUS, 0.0), 0.0))) / GRAVITY, 0.0, 1.5)
+	var fall_h: float = maxf(global_position.y - BALL_RADIUS, 0.0)
+	var disc: float = maxf(vertical_vel * vertical_vel + 2.0 * GRAVITY * fall_h, 0.0)
+	var est_time: float = clampf((vertical_vel + sqrt(disc)) / GRAVITY, 0.0, 1.5)
 	var bounce_x: float = global_position.x + move_dir.x * current_speed * est_time
 	var behind_bounce: float = bounce_x + (-1.6 if team_id == 0 else 1.6)
 	return clampf(behind_bounce, -11.2, -2.2) if team_id == 0 else clampf(behind_bounce, 2.2, 11.2)

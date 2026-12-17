@@ -446,6 +446,10 @@ func _on_dock_produce_unit_requested(unit_id: String) -> void:
 		return
 
 	if unit_id in ["deus_civilian_engineer", "deus_civilian_drone", "deus_maintenance_drone", "deus_medevac_helicopter"]:
+		var factory: Node2D = building_manager.call("get_first_factory") as Node2D if building_manager != null else null
+		if factory == null and unit_id in ["deus_maintenance_drone", "deus_medevac_helicopter"]:
+			_on_status_message("🏭 يجب بناء مصنع الوحدات أولاً! القلعة لا تنتج الوحدات.")
+			return
 		var is_maint: bool = (unit_id == "deus_civilian_engineer" or unit_id == "deus_maintenance_drone")
 		var a_cost: int = 40 if is_maint else 50
 		if not bool(economy.call("spend_alloys", a_cost)):
@@ -457,8 +461,14 @@ func _on_dock_produce_unit_requested(unit_id: String) -> void:
 		u.set("unit_data", UNIT_MAINT_RES if is_maint else UNIT_MEDEVAC_RES)
 		u.set("faction_id", "deus")
 		u.set("sprite_path", SPRITE_DEUS_MAINT if is_maint else SPRITE_DEUS_MEDEVAC)
-		var hq_pos: Vector2 = iso_map.call("cell_to_world", Vector2i(5, 5))
-		u.position = hq_pos + Vector2(randf_range(-40.0, 40.0), randf_range(-20.0, 35.0))
+		var spawn_pos: Vector2 = iso_map.call("cell_to_world", Vector2i(5, 5))
+		if factory != null and is_instance_valid(factory):
+			spawn_pos = factory.call("get_spawn_world_pos")
+			if iso_map != null:
+				spawn_pos = iso_map.call("clamp_world_position", spawn_pos)
+		else:
+			spawn_pos += Vector2(randf_range(-40.0, 40.0), randf_range(-20.0, 35.0))
+		u.position = spawn_pos
 		var br: Node = COMBAT_BRAIN_SCRIPT.new()
 		br.name = "RTSAvatarBrain"
 		u.add_child(br)
@@ -665,7 +675,9 @@ func _build_hud() -> void:
 	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
 	offscreen_indicators.call("set_auto_track_enemies", "ares", "موجة ARES", Color("#EF4444"), "⚔")
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, th, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "bottom_right", 48.0, false)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(
+		root, th, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "bottom_right", 48.0, false
+	)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)
@@ -687,6 +699,7 @@ func _build_hud() -> void:
 	building_context_menu.set("market_research", market_research)
 	building_context_menu.set("mining_system", mining_system)
 	building_context_menu.connect("produce_unit_requested", _on_dock_produce_unit_requested)
+	building_context_menu.connect("build_building_requested", _on_dock_build_requested)
 	building_context_menu.connect("skill_research_requested", _on_dock_skill_requested)
 	building_context_menu.connect("building_upgrade_requested", _on_dock_upgrade_requested)
 	building_context_menu.connect("bank_action_requested", _on_context_bank_action)
@@ -976,7 +989,8 @@ func _refresh_defense_hud() -> void:
 		else:
 			_def_drone_lbl.text = "درون الصيانة: غير نشط"
 	if _def_medevac_lbl != null:
-		var heli_st: String = str(_medevac_heli.call("get_status_text_ar")) if (_medevac_heli != null and is_instance_valid(_medevac_heli) and _medevac_heli.has_method("get_status_text_ar")) else "غير نشطة"
+		var heli_ok: bool = _medevac_heli != null and is_instance_valid(_medevac_heli) and _medevac_heli.has_method("get_status_text_ar")
+		var heli_st: String = str(_medevac_heli.call("get_status_text_ar")) if heli_ok else "غير نشطة"
 		_def_medevac_lbl.text = "مروحية الإسعاف: %s | ⭐ XP: %d | ♻️ %d" % [heli_st, _xp_total, _recycled_total]
 
 

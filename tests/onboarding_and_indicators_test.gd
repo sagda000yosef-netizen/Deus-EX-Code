@@ -98,8 +98,12 @@ func _test_offscreen_indicators_math() -> bool:
 	return true
 
 
+func _load_mission01_scene() -> PackedScene:
+	return load("res://scenes/battlefield/mission_01_system_reboot.tscn") as PackedScene
+
+
 func _test_mission01_onboarding_flow() -> bool:
-	var packed: PackedScene = load("res://scenes/battlefield/mission_01_system_reboot.tscn") as PackedScene
+	var packed: PackedScene = _load_mission01_scene()
 	if packed == null:
 		_fail("Failed to load mission_01_system_reboot.tscn")
 		return false
@@ -195,7 +199,7 @@ func _test_mission01_onboarding_flow() -> bool:
 
 
 func _test_mission01_skip() -> bool:
-	var packed: PackedScene = load("res://scenes/battlefield/mission_01_system_reboot.tscn") as PackedScene
+	var packed: PackedScene = _load_mission01_scene()
 	var m1: Node2D = packed.instantiate() as Node2D
 	root.add_child(m1)
 	await process_frame

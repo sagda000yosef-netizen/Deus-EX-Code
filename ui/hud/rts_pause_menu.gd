@@ -25,6 +25,7 @@ var _diff_lbl: Label = null
 var _resume_btn: Button = null
 var _restart_btn: Button = null
 var _options_btn: Button = null
+var _fullscreen_btn: Button = null
 var _controls_btn: Button = null
 var _map_btn: Button = null
 var _menu_btn: Button = null
@@ -119,10 +120,16 @@ func _build_overlay() -> void:
 	_resume_btn = _make_btn("ResumeButton", "", Color("#00FFA3"), close_pause)
 	_restart_btn = _make_btn("RestartStageButton", "", Color("#38BDF8"), _restart_stage)
 	_options_btn = _make_btn("PauseOptionsButton", "", Color("#FDE047"), _open_options)
+	_fullscreen_btn = _make_btn(
+		"PauseFullscreenButton", "", Color("#38BDF8"), _toggle_fullscreen
+	)
 	_controls_btn = _make_btn("PauseControlsButton", "", Color("#CBD5E1"), _toggle_controls)
 	_map_btn = _make_btn("PauseSectorMapButton", "", Color("#38BDF8"), _go_sector_map)
 	_menu_btn = _make_btn("PauseMainMenuButton", "", Color("#F8FAFC"), _go_main_menu)
-	for b: Button in [_resume_btn, _restart_btn, _options_btn, _controls_btn, _map_btn, _menu_btn]:
+	var menu_btns: Array[Button] = [
+		_resume_btn, _restart_btn, _options_btn, _fullscreen_btn, _controls_btn, _map_btn, _menu_btn
+	]
+	for b: Button in menu_btns:
 		vb.add_child(b)
 
 	_controls_box = PanelContainer.new()
@@ -177,6 +184,16 @@ func _apply_language_texts() -> void:
 		_restart_btn.text = LANG.pick("🔄 Restart Stage", "🔄 إعادة المرحلة")
 	if _options_btn != null:
 		_options_btn.text = LANG.pick("⚙️ Settings & Difficulty", "⚙️ الإعدادات والصعوبة")
+	if _fullscreen_btn != null:
+		var hub: Node = get_node_or_null("/root/PlayerInputHub")
+		var is_fs: bool = (
+			hub != null and hub.has_method("is_fullscreen") and bool(hub.call("is_fullscreen"))
+		)
+		_fullscreen_btn.text = (
+			LANG.pick("🖥️ Windowed [F11]", "🖥️ وضع النافذة [F11]")
+			if is_fs
+			else LANG.pick("🖥️ Fullscreen [F11]", "🖥️ ملء الشاشة [F11]")
+		)
 	if _controls_btn != null:
 		_controls_btn.text = LANG.pick("🎮 Controls Guide", "🎮 دليل التحكم")
 	if _map_btn != null:
@@ -184,10 +201,19 @@ func _apply_language_texts() -> void:
 	if _menu_btn != null:
 		_menu_btn.text = LANG.pick("🏠 Main Menu", "🏠 القائمة الرئيسية")
 	if _controls_lbl != null:
-		_controls_lbl.text = LANG.pick(
-			"• LMB / Drag: Select | RMB: Move/Attack (Double-Click: Sprint)\n• [A] + LMB: Attack-Move | [X]: Hold | [R]: Walk/Sprint | [1-5]: Squads\n• [F]: Faction Protocol | [M]: Toggle Radar | [Tab]: Objectives\n• [E]: Hero Direct Control (WASD + Space Jump + 1/2/3 Weapon + LMB Fire)",
-			"• يسار / سحب: تحديد | يمين: حركة/هجوم (مزدوج: جري)\n• [A] + يسار: هجوم-تحرك | [X]: ثبات | [R]: مشي/جري | [1-5]: المجموعات\n• [F]: البروتوكول التكتيكي | [M]: إظهار/إخفاء الرادار | [Tab]: الأهداف\n• [E]: قيادة البطل (WASD + Space قفز + 1/2/3 سلاح + كليك إطلاق)"
+		var controls_en: String = (
+			"• LMB / Drag: Select | RMB: Move/Attack (Double-Click: Sprint)\n"
+			+ "• [A] + LMB: Attack-Move | [X]: Hold | [R]: Walk/Sprint | [1-5]: Squads\n"
+			+ "• [F]: Faction Protocol | [M]: Toggle Radar | [Tab]: Objectives\n"
+			+ "• [E]: Hero Direct Control (WASD + Space Jump + 1/2/3 Weapon + LMB Fire)"
 		)
+		var controls_ar: String = (
+			"• يسار / سحب: تحديد | يمين: حركة/هجوم (مزدوج: جري)\n"
+			+ "• [A] + يسار: هجوم-تحرك | [X]: ثبات | [R]: مشي/جري | [1-5]: المجموعات\n"
+			+ "• [F]: البروتوكول التكتيكي | [M]: إظهار/إخفاء الرادار | [Tab]: الأهداف\n"
+			+ "• [E]: قيادة البطل (WASD + Space قفز + 1/2/3 سلاح + كليك إطلاق)"
+		)
+		_controls_lbl.text = LANG.pick(controls_en, controls_ar)
 	_refresh_difficulty_badge()
 
 
@@ -248,6 +274,13 @@ func _set_paused_safe(val: bool) -> void:
 func _open_options() -> void:
 	if _options_panel != null and _options_panel.has_method("open_panel"):
 		_options_panel.call("open_panel")
+
+
+func _toggle_fullscreen() -> void:
+	var hub: Node = get_node_or_null("/root/PlayerInputHub")
+	if hub != null and hub.has_method("toggle_fullscreen"):
+		hub.call("toggle_fullscreen")
+	_apply_language_texts()
 
 
 func _toggle_controls() -> void:

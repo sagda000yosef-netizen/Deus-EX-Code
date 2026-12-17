@@ -141,24 +141,72 @@ func get_unit_credit_cost(unit_id: String) -> int:
 
 func get_research_skills() -> Array[Dictionary]:
 	return [
-		{"id": "grid_overclock", "name_ar": "مهارة: هندسة الشبكة الكهربائية", "data_cost": 15, "rare_cost": 5, "effect_ar": "تفتح ترقية محطة الطاقة Lv.2 (+60 ⚡)"},
-		{"id": "deep_core_drill", "name_ar": "مهارة: حفّار الأعماق البلوري", "data_cost": 20, "rare_cost": 8, "effect_ar": "تفتح ترقية كهف التعدين Lv.2 (+50% نادر)"},
-		{"id": "rail_rifle", "name_ar": "مهارة: مدافع Rail Rifle", "data_cost": 25, "rare_cost": 10, "effect_ar": "تفتح ترقية مصنع الوحدات والدبابة المتقدمة"},
-		{"id": "quantum_ledger", "name_ar": "مهارة: السجل المالي الكمّي", "data_cost": 25, "rare_cost": 10, "effect_ar": "تفتح ترقية بنك DEUS Lv.2 (مضاعفة العائد)"},
-		{"id": "shield_matrix", "name_ar": "مهارة: مصفوفة التزامن والدروع", "data_cost": 30, "rare_cost": 12, "effect_ar": "تفتح ترقية مركز الأبحاث Lv.2 (مضاعفة DATA)"},
-		{"id": "oracle_forecast", "name_ar": "مهارة: التنبؤ الاستراتيجي (ORACLE)", "data_cost": 35, "rare_cost": 14, "effect_ar": "تفتح ترقية السوق المالي وبرج الخارجية Lv.2"},
+		{
+			"id": "grid_overclock", "name_ar": "مهارة: هندسة الشبكة الكهربائية",
+			"data_cost": 15, "rare_cost": 5, "effect_ar": "تفتح ترقية محطة الطاقة Lv.2 (+60 ⚡)",
+		},
+		{
+			"id": "deep_core_drill", "name_ar": "مهارة: حفّار الأعماق البلوري",
+			"data_cost": 20, "rare_cost": 8, "effect_ar": "تفتح ترقية كهف التعدين Lv.2 (+50% نادر)",
+		},
+		{
+			"id": "rail_rifle", "name_ar": "مهارة: مدافع Rail Rifle",
+			"data_cost": 25, "rare_cost": 10, "effect_ar": "تفتح ترقية مصنع الوحدات والدبابة المتقدمة",
+		},
+		{
+			"id": "quantum_ledger", "name_ar": "مهارة: السجل المالي الكمّي",
+			"data_cost": 25, "rare_cost": 10, "effect_ar": "تفتح ترقية بنك DEUS Lv.2 (مضاعفة العائد)",
+		},
+		{
+			"id": "shield_matrix", "name_ar": "مهارة: مصفوفة التزامن والدروع",
+			"data_cost": 30, "rare_cost": 12,
+			"effect_ar": "تفتح ترقية مركز الأبحاث Lv.2 (مضاعفة DATA)",
+		},
+		{
+			"id": "oracle_forecast", "name_ar": "مهارة: التنبؤ الاستراتيجي (ORACLE)",
+			"data_cost": 35, "rare_cost": 14,
+			"effect_ar": "تفتح ترقية السوق المالي وبرج الخارجية Lv.2",
+		},
 	]
 
 
 func get_upgrade_rules() -> Array[Dictionary]:
 	return [
-		{"building_id": "deus_power_plant", "name_ar": "ترقية محطة الطاقة", "req_skill": "grid_overclock", "alloy_cost": 100, "credit_cost": 100, "effect_ar": "+60 سعة طاقة ⚡"},
-		{"building_id": "deus_mining_cave", "name_ar": "ترقية كهف التعدين", "req_skill": "deep_core_drill", "alloy_cost": 120, "credit_cost": 120, "effect_ar": "+50% إنتاج عناصر نادرة 💎"},
-		{"building_id": "deus_unit_factory", "name_ar": "ترقية مصنع الوحدات", "req_skill": "rail_rifle", "alloy_cost": 140, "credit_cost": 130, "effect_ar": "+25% قوة النبضات القتالية ⚔️"},
-		{"building_id": "deus_bank", "name_ar": "ترقية بنك DEUS", "req_skill": "quantum_ledger", "alloy_cost": 130, "credit_cost": 160, "effect_ar": "مضاعفة عوائد البنك الدورية 💵"},
-		{"building_id": "deus_research_center", "name_ar": "ترقية مركز الأبحاث", "req_skill": "shield_matrix", "alloy_cost": 130, "credit_cost": 150, "effect_ar": "مضاعفة توليد DATA 💾"},
-		{"building_id": "deus_financial_market", "name_ar": "ترقية السوق المالي", "req_skill": "oracle_forecast", "alloy_cost": 160, "credit_cost": 180, "effect_ar": "+25% أرباح بيع العناصر النادرة 📈"},
-		{"building_id": "deus_diplomatic_tower", "name_ar": "ترقية برج الخارجية", "req_skill": "oracle_forecast", "alloy_cost": 180, "credit_cost": 200, "effect_ar": "تعزيز النفوذ والعلاقات الدبلوماسية 🏛️"},
+		{
+			"building_id": "deus_power_plant", "name_ar": "ترقية محطة الطاقة",
+			"req_skill": "grid_overclock", "alloy_cost": 100, "credit_cost": 100,
+			"effect_ar": "+60 سعة طاقة ⚡",
+		},
+		{
+			"building_id": "deus_mining_cave", "name_ar": "ترقية كهف التعدين",
+			"req_skill": "deep_core_drill", "alloy_cost": 120, "credit_cost": 120,
+			"effect_ar": "+50% إنتاج عناصر نادرة 💎",
+		},
+		{
+			"building_id": "deus_unit_factory", "name_ar": "ترقية مصنع الوحدات",
+			"req_skill": "rail_rifle", "alloy_cost": 140, "credit_cost": 130,
+			"effect_ar": "+25% قوة النبضات القتالية ⚔️",
+		},
+		{
+			"building_id": "deus_bank", "name_ar": "ترقية بنك DEUS",
+			"req_skill": "quantum_ledger", "alloy_cost": 130, "credit_cost": 160,
+			"effect_ar": "مضاعفة عوائد البنك الدورية 💵",
+		},
+		{
+			"building_id": "deus_research_center", "name_ar": "ترقية مركز الأبحاث",
+			"req_skill": "shield_matrix", "alloy_cost": 130, "credit_cost": 150,
+			"effect_ar": "مضاعفة توليد DATA 💾",
+		},
+		{
+			"building_id": "deus_financial_market", "name_ar": "ترقية السوق المالي",
+			"req_skill": "oracle_forecast", "alloy_cost": 160, "credit_cost": 180,
+			"effect_ar": "+25% أرباح بيع العناصر النادرة 📈",
+		},
+		{
+			"building_id": "deus_diplomatic_tower", "name_ar": "ترقية برج الخارجية",
+			"req_skill": "oracle_forecast", "alloy_cost": 180, "credit_cost": 200,
+			"effect_ar": "تعزيز النفوذ والعلاقات الدبلوماسية 🏛️",
+		},
 	]
 
 

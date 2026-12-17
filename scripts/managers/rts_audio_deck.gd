@@ -10,6 +10,12 @@ const TRACKS: Array[Dictionary] = [
 	{"id": "dune_1999", "title": "🎵 1999 Desert Industrial", "path": "res://assets/sounds/rts_1999/bgm_dune_industrial_1999.wav"},
 	{"id": "recon_1999", "title": "🎵 1999 Sector Recon", "path": "res://assets/sounds/rts_1999/bgm_sector_recon_1999.wav"},
 	{"id": "synthwave", "title": "🎵 Cyber Synthwave", "path": "res://assets/sounds/bgm/cyber_olympics_synthwave.wav"},
+	{"id": "cyber_tactical", "title": "🎵 Cyber Tactical Combat", "path": "res://assets/sounds/bgm/bgm_cyber_tactical_combat.ogg"},
+	{"id": "action_assault", "title": "🎵 Action Assault Anthem", "path": "res://assets/sounds/bgm/bgm_action_assault_anthem.ogg"},
+	{"id": "command_briefing", "title": "🎵 Command Briefing Tension", "path": "res://assets/sounds/bgm/bgm_command_briefing_tension.ogg"},
+	{"id": "boss_showdown", "title": "🎵 Boss Final Showdown", "path": "res://assets/sounds/bgm/bgm_boss_final_showdown.ogg"},
+	{"id": "aerial_dogfight", "title": "🎵 Aerial Dogfight Rush", "path": "res://assets/sounds/bgm/bgm_aerial_dogfight_rush.ogg"},
+	{"id": "victory_fanfare", "title": "🎵 Victory Heroic Fanfare", "path": "res://assets/sounds/bgm/bgm_victory_heroic_fanfare.ogg"},
 ]
 
 const SFX_MAP: Dictionary = {
@@ -112,6 +118,22 @@ const SFX_GROUPS: Dictionary = {
 	},
 	"light_barrier": {"paths": ["res://assets/sounds/gadgets/sfx_light_barrier.wav"], "bus": "SFX", "pitch_min": 0.97, "pitch_max": 1.04},
 	"logic_scramble": {"paths": ["res://assets/sounds/gadgets/sfx_logic_scramble.wav"], "bus": "SFX", "pitch_min": 0.96, "pitch_max": 1.06},
+	"plasma_burst": {"paths": ["res://assets/sounds/tactical_pack/sfx_plasma_rifle_burst.wav"], "bus": "Weapons", "pitch_min": 0.95, "pitch_max": 1.05},
+	"heavy_cannon": {"paths": ["res://assets/sounds/tactical_pack/sfx_heavy_cannon_fire.wav"], "bus": "Weapons", "pitch_min": 0.94, "pitch_max": 1.04},
+	"shield_impact": {"paths": ["res://assets/sounds/tactical_pack/sfx_energy_shield_impact.wav"], "bus": "Weapons", "pitch_min": 0.95, "pitch_max": 1.06},
+	"emp_blast": {"paths": ["res://assets/sounds/tactical_pack/sfx_tactical_emp_blast.wav"], "bus": "Weapons", "pitch_min": 0.96, "pitch_max": 1.04},
+	"missile_launch": {"paths": ["res://assets/sounds/tactical_pack/sfx_missile_launch_whoosh.wav"], "bus": "Weapons", "pitch_min": 0.95, "pitch_max": 1.05},
+	"sniper_railgun": {"paths": ["res://assets/sounds/tactical_pack/sfx_sniper_railgun_shot.wav"], "bus": "Weapons", "pitch_min": 0.96, "pitch_max": 1.04},
+	"jet_flyby": {"paths": ["res://assets/sounds/tactical_pack/sfx_fighter_jet_flyby.wav"], "bus": "SFX", "pitch_min": 0.96, "pitch_max": 1.04},
+	"drone_hover": {"paths": ["res://assets/sounds/tactical_pack/sfx_recon_drone_hover.wav"], "bus": "SFX", "pitch_min": 0.97, "pitch_max": 1.03},
+	"dropship_land": {"paths": ["res://assets/sounds/tactical_pack/sfx_dropship_landing.wav"], "bus": "SFX", "pitch_min": 0.97, "pitch_max": 1.03},
+	"heli_pass": {"paths": ["res://assets/sounds/tactical_pack/sfx_helicopter_rotor_pass.wav"], "bus": "SFX", "pitch_min": 0.96, "pitch_max": 1.04},
+	"hover_tank": {"paths": ["res://assets/sounds/tactical_pack/sfx_hover_tank_glide.wav"], "bus": "SFX", "pitch_min": 0.96, "pitch_max": 1.04},
+	"mech_step": {"paths": ["res://assets/sounds/tactical_pack/sfx_mech_heavy_footstep.wav"], "bus": "SFX", "pitch_min": 0.92, "pitch_max": 1.06},
+	"vo_ar_attack": {"paths": ["res://assets/sounds/tactical_pack/vo_ar_commander_attack.wav"], "bus": "Voice", "pitch_min": 0.99, "pitch_max": 1.01},
+	"vo_ar_sync": {"paths": ["res://assets/sounds/tactical_pack/vo_ar_ai_sync_complete.wav"], "bus": "Voice", "pitch_min": 0.99, "pitch_max": 1.01},
+	"vo_en_advance": {"paths": ["res://assets/sounds/tactical_pack/vo_commander_move_out.wav"], "bus": "Voice", "pitch_min": 0.99, "pitch_max": 1.01},
+	"vo_en_online": {"paths": ["res://assets/sounds/tactical_pack/vo_ai_system_online.wav"], "bus": "Voice", "pitch_min": 0.99, "pitch_max": 1.01},
 }
 
 const SFX_POOL_SIZE: int = 12

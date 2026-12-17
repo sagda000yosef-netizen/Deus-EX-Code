@@ -28,6 +28,9 @@ PlayerInputHub="*res://core/player_input_hub.gd"
 
 [display]
 
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

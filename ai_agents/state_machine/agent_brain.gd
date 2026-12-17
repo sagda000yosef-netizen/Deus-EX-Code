@@ -128,10 +128,41 @@ func get_state_name(state: TacticalState = current_state) -> String:
 	return TacticalState.keys()[int(state)]
 
 
+func _handle_forced_order() -> bool:
+	if _forced_order_timer <= 0.0 or _forced_order.is_empty():
+		return false
+	match _forced_order:
+		"RECHARGE_SYNC":
+			_execute_recharge_sync()
+			return true
+		"CONTROL_MIRROR":
+			var ordered_prism: Node2D = _find_best_prism_mirror()
+			if ordered_prism == null:
+				ordered_prism = _find_nearest_node(_get_all_prism_mirrors())
+			if ordered_prism != null:
+				_execute_control_prism(ordered_prism)
+				return true
+		"COLLECT_DATA":
+			var ordered_data: Node2D = _find_nearest_data_node()
+			if ordered_data != null:
+				_execute_seek_data_node(ordered_data)
+				return true
+	return false
+
+
+func _should_skip_direct_control_tick() -> bool:
+	if _bot.get("direct_player_control") != true:
+		return false
+	var m_vec: Variant = _bot.get("_manual_move_input")
+	if m_vec is Vector2 and (m_vec as Vector2).length_squared() > 0.01:
+		_forced_order_timer = 0.0
+		_forced_order = ""
+		return true
+	return _forced_order_timer <= 0.0
+
+
 func _on_tick() -> void:
-	if not brain_enabled or _bot == null or not is_instance_valid(_bot):
-		return
-	if _bot.is_benched:
+	if not brain_enabled or _bot == null or not is_instance_valid(_bot) or _bot.is_benched:
 		return
 
 	if _gather_cooldown > 0.0:
@@ -144,15 +175,8 @@ func _on_tick() -> void:
 	if _bot.is_in_standby:
 		_set_state(TacticalState.STANDBY)
 		return
-
-	if _bot.get("direct_player_control") == true:
-		var m_vec: Variant = _bot.get("_manual_move_input")
-		if m_vec is Vector2 and (m_vec as Vector2).length_squared() > 0.01:
-			_forced_order_timer = 0.0
-			_forced_order = ""
-			return
-		if _forced_order_timer <= 0.0:
-			return
+	if _should_skip_direct_control_tick():
+		return
 
 	if avatar_profile == null:
 		avatar_profile = AvatarProfile.load_from_json(archetypes_json_path, archetype_key)
@@ -182,24 +206,8 @@ func _on_tick() -> void:
 	# Respect active player manual orders unless sync drops below critical threshold.
 	if _manual_override_active and _bot.get_sync_ratio() >= retreat_ratio:
 		return
-
-	if _forced_order_timer > 0.0 and not _forced_order.is_empty():
-		match _forced_order:
-			"RECHARGE_SYNC":
-				_execute_recharge_sync()
-				return
-			"CONTROL_MIRROR":
-				var ordered_prism: Node2D = _find_best_prism_mirror()
-				if ordered_prism == null:
-					ordered_prism = _find_nearest_node(_get_all_prism_mirrors())
-				if ordered_prism != null:
-					_execute_control_prism(ordered_prism)
-					return
-			"COLLECT_DATA":
-				var ordered_data: Node2D = _find_nearest_data_node()
-				if ordered_data != null:
-					_execute_seek_data_node(ordered_data)
-					return
+	if _handle_forced_order():
+		return
 
 	var sync_ratio := _bot.get_sync_ratio()
 	var energy_weight := avatar_profile.get_weight("maintain_energy_balance", 0.75)
@@ -242,13 +250,12 @@ func _on_tick() -> void:
 		if dist_to_rival <= min_safe_distance or evade_score >= objective_score or (nearest_data == null and nearest_prism == null):
 			_execute_evade_hazard(nearest_rival, can_use_gadget)
 			return
-		elif can_use_gadget and disrupt_weight >= 0.6:
+		if can_use_gadget and disrupt_weight >= 0.6:
 			_try_preferred_gadget(nearest_rival)
 
 	if nearest_prism != null and (prism_score >= seek_score or nearest_data == null):
 		_execute_control_prism(nearest_prism)
 		return
-
 	if nearest_data != null:
 		_execute_seek_data_node(nearest_data)
 		return

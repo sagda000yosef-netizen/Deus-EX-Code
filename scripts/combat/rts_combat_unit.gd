@@ -107,6 +107,15 @@ var _collision_shape: CollisionShape2D = null
 var _cached_y_bounds: Vector2 = Vector2.ZERO
 var _has_cached_y_bounds: bool = false
 var _redraw_accum: float = 0.0
+var _last_shader_flash: float = -1.0
+var _last_shader_standby: float = -1.0
+var _last_depth_y: float = INF
+var _idle_anim_accum: float = 0.0
+var _cached_data_ref: Resource = null
+var _cached_move_speed: float = 170.0
+var _cached_accel: float = 950.0
+var _cached_unit_class: String = "infantry_robot"
+var _did_initial_slide: bool = false
 
 
 class TankShellFX:
@@ -238,9 +247,10 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 2
 	if unit_data != null:
+		_refresh_unit_data_cache()
 		max_sync = float(unit_data.get("max_sync"))
 		standby_duration = float(unit_data.get("standby_duration"))
-		var u_class: String = str(unit_data.get("unit_class"))
+		var u_class: String = _cached_unit_class
 		if u_class == "medium_tank":
 			sprite_scale = 0.11
 			attack_range = 285.0
@@ -377,12 +387,28 @@ func get_display_name_ar() -> String:
 	return str(unit_data.get("display_name_ar")) if unit_data != null else "وحدة"
 
 
+func _refresh_unit_data_cache() -> void:
+	_cached_data_ref = unit_data
+	if unit_data == null:
+		_cached_move_speed = 170.0
+		_cached_accel = 950.0
+		_cached_unit_class = "infantry_robot"
+		return
+	_cached_move_speed = float(unit_data.get("move_speed"))
+	_cached_accel = float(unit_data.get("acceleration"))
+	_cached_unit_class = str(unit_data.get("unit_class"))
+
+
 func get_unit_class() -> String:
-	return str(unit_data.get("unit_class")) if unit_data != null else "infantry_robot"
+	if unit_data != _cached_data_ref:
+		_refresh_unit_data_cache()
+	return _cached_unit_class
 
 
 func get_move_speed() -> float:
-	return float(unit_data.get("move_speed")) if unit_data != null else 170.0
+	if unit_data != _cached_data_ref:
+		_refresh_unit_data_cache()
+	return _cached_move_speed
 
 
 func get_effective_move_speed() -> float:
@@ -408,7 +434,9 @@ func get_gait_name() -> String:
 
 
 func get_acceleration() -> float:
-	return float(unit_data.get("acceleration")) if unit_data != null else 950.0
+	if unit_data != _cached_data_ref:
+		_refresh_unit_data_cache()
+	return _cached_accel
 
 
 func get_collision_radius() -> float:
@@ -734,8 +762,14 @@ func _exit_standby() -> void:
 func _sync_shader_params() -> void:
 	if _fx_mat == null:
 		return
-	_fx_mat.set_shader_parameter("hit_flash", clampf(_hit_flash_timer / 0.18, 0.0, 1.0))
-	_fx_mat.set_shader_parameter("standby_amount", 1.0 if is_in_standby else 0.0)
+	var flash_v: float = clampf(_hit_flash_timer / 0.18, 0.0, 1.0)
+	var sb_v: float = 1.0 if is_in_standby else 0.0
+	if not is_equal_approx(flash_v, _last_shader_flash):
+		_last_shader_flash = flash_v
+		_fx_mat.set_shader_parameter("hit_flash", flash_v)
+	if not is_equal_approx(sb_v, _last_shader_standby):
+		_last_shader_standby = sb_v
+		_fx_mat.set_shader_parameter("standby_amount", sb_v)
 
 
 func _physics_process(delta: float) -> void:
@@ -797,68 +831,100 @@ func _physics_process(delta: float) -> void:
 			else:
 				_burst_shots_left = 0
 
-	velocity = velocity.move_toward(_desired_velocity, get_acceleration() * delta)
-	move_and_slide()
+	var is_moving_now: bool = (
+		not _did_initial_slide
+		or velocity.length_squared() > 0.01
+		or _desired_velocity.length_squared() > 0.01
+	)
+	_did_initial_slide = true
+	if is_moving_now:
+		velocity = velocity.move_toward(_desired_velocity, get_acceleration() * delta)
+		move_and_slide()
+	else:
+		velocity = Vector2.ZERO
 
-	if _locomotion == null:
-		_locomotion = LOCOMOTION_SCRIPT.new()
-	var prev_gait: int = current_gait
-	_loc_state = _locomotion.call("step", delta, velocity.length(), get_move_speed(), is_running, _facing.x, get_unit_class()) as Dictionary
-	current_gait = int(_loc_state.get("gait", 0))
-	if current_gait != prev_gait:
-		gait_changed.emit(self, current_gait)
+	var spd_now: float = velocity.length()
+	var is_active_motion: bool = spd_now > 1.0 or not _step_puffs.is_empty() or not _sprint_trail.is_empty()
+	_idle_anim_accum += delta
+	var run_locomotion: bool = is_active_motion or _idle_anim_accum >= 0.08 or _loc_state.is_empty()
+	if run_locomotion:
+		var loc_dt: float = delta if is_active_motion else _idle_anim_accum
+		_idle_anim_accum = 0.0
+		if _locomotion == null:
+			_locomotion = LOCOMOTION_SCRIPT.new()
+		var prev_gait: int = current_gait
+		_locomotion.call("step_into", _loc_state, loc_dt, spd_now, get_move_speed(), is_running, _facing.x, get_unit_class())
+		current_gait = int(_loc_state.get("gait", 0))
+		if current_gait != prev_gait:
+			gait_changed.emit(self, current_gait)
 
-	if bool(_loc_state.get("footstep_triggered", false)):
-		_step_puffs.append({
-			"world": global_position + Vector2(-_facing.x * 4.0, 6.0),
-			"age": 0.0,
-			"max_age": 0.34 if current_gait == 2 else 0.24,
-			"run": current_gait == 2,
-		})
-	for i: int in range(_step_puffs.size() - 1, -1, -1):
-		var p: Dictionary = _step_puffs[i]
-		p["age"] = float(p["age"]) + delta
-		if float(p["age"]) >= float(p["max_age"]):
-			_step_puffs.remove_at(i)
+		if bool(_loc_state.get("footstep_triggered", false)):
+			_step_puffs.append({
+				"world": global_position + Vector2(-_facing.x * 4.0, 6.0),
+				"age": 0.0,
+				"max_age": 0.34 if current_gait == 2 else 0.24,
+				"run": current_gait == 2,
+			})
+		for i: int in range(_step_puffs.size() - 1, -1, -1):
+			var p: Dictionary = _step_puffs[i]
+			p["age"] = float(p["age"]) + loc_dt
+			if float(p["age"]) >= float(p["max_age"]):
+				_step_puffs.remove_at(i)
 
-	if current_gait == 2:
-		_trail_timer -= delta
-		if _trail_timer <= 0.0:
-			_trail_timer = 0.045
-			_sprint_trail.append(global_position + Vector2(0.0, -10.0))
-			if _sprint_trail.size() > 6:
-				_sprint_trail.remove_at(0)
-	elif not _sprint_trail.is_empty():
-		_sprint_trail.remove_at(0)
+		if current_gait == 2:
+			_trail_timer -= loc_dt
+			if _trail_timer <= 0.0:
+				_trail_timer = 0.045
+				_sprint_trail.append(global_position + Vector2(0.0, -10.0))
+				if _sprint_trail.size() > 6:
+					_sprint_trail.remove_at(0)
+		elif not _sprint_trail.is_empty():
+			_sprint_trail.remove_at(0)
 
-	var bob_y: float = float(_loc_state.get("bob_y", 0.0))
-	var sway_x: float = float(_loc_state.get("sway_x", 0.0))
-	var gait_rot: float = float(_loc_state.get("rotation_rad", 0.0))
-	var sm: Vector2 = _loc_state.get("scale_mult", Vector2.ONE) as Vector2
-	var anim_spd: float = float(_loc_state.get("anim_speed_scale", 1.0))
+		var bob_y: float = float(_loc_state.get("bob_y", 0.0))
+		var sway_x: float = float(_loc_state.get("sway_x", 0.0))
+		var gait_rot: float = float(_loc_state.get("rotation_rad", 0.0))
+		var sm: Vector2 = _loc_state.get("scale_mult", Vector2.ONE) as Vector2
+		var anim_spd: float = float(_loc_state.get("anim_speed_scale", 1.0))
 
-	if not _has_cached_y_bounds and is_inside_tree():
-		_cached_y_bounds = DEPTH_PERSP.resolve_stage_y_bounds(self)
-		_has_cached_y_bounds = true
-	var stage_min_y: float = _cached_y_bounds.x if _has_cached_y_bounds else -60.0
-	var stage_max_y: float = _cached_y_bounds.y if _has_cached_y_bounds else 2300.0
+		if not _has_cached_y_bounds and is_inside_tree():
+			_cached_y_bounds = DEPTH_PERSP.resolve_stage_y_bounds(self)
+			_has_cached_y_bounds = true
+		var stage_min_y: float = _cached_y_bounds.x if _has_cached_y_bounds else -60.0
+		var stage_max_y: float = _cached_y_bounds.y if _has_cached_y_bounds else 2300.0
+		var y_moved: bool = absf(global_position.y - _last_depth_y) > 0.5
+		if y_moved:
+			_last_depth_y = global_position.y
 
-	if _sprite != null:
-		DEPTH_PERSP.apply_to_visual(_sprite, _active_norm_scale, global_position.y, stage_min_y, stage_max_y)
-		_sprite.scale = Vector2(_sprite.scale.x * sm.x, _sprite.scale.y * sm.y)
-		_sprite.position = Vector2(sway_x, sprite_offset_y + bob_y) + _recoil_offset
-		var base_tilt: float = _target_tilt_rad if velocity.length_squared() > 9.0 else 0.0
-		_sprite.rotation = lerpf(_sprite.rotation, base_tilt * 0.4 + gait_rot, clampf(14.0 * delta, 0.0, 1.0))
-	if _anim_sprite != null:
-		_base_anim_scale = 0.41 if max_sync > 110.0 else 0.35
-		DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y, stage_min_y, stage_max_y)
-		_anim_sprite.scale = Vector2(_anim_sprite.scale.x * sm.x, _anim_sprite.scale.y * sm.y)
-		_anim_sprite.position = Vector2(sway_x, -24.0 + bob_y)
-		_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, clampf(14.0 * delta, 0.0, 1.0))
-		_anim_sprite.speed_scale = anim_spd
-		_update_sentinel_animation()
+		if _sprite != null:
+			if y_moved or sm != Vector2.ONE:
+				DEPTH_PERSP.apply_to_visual(_sprite, _active_norm_scale, global_position.y, stage_min_y, stage_max_y)
+				_sprite.scale = Vector2(_sprite.scale.x * sm.x, _sprite.scale.y * sm.y)
+			_sprite.position = Vector2(sway_x, sprite_offset_y + bob_y) + _recoil_offset
+			var base_tilt: float = _target_tilt_rad if velocity.length_squared() > 9.0 else 0.0
+			_sprite.rotation = lerpf(_sprite.rotation, base_tilt * 0.4 + gait_rot, clampf(14.0 * loc_dt, 0.0, 1.0))
+		if _anim_sprite != null:
+			_base_anim_scale = 0.41 if max_sync > 110.0 else 0.35
+			if y_moved or sm != Vector2.ONE:
+				DEPTH_PERSP.apply_to_visual(_anim_sprite, _base_anim_scale, global_position.y, stage_min_y, stage_max_y)
+				_anim_sprite.scale = Vector2(_anim_sprite.scale.x * sm.x, _anim_sprite.scale.y * sm.y)
+			_anim_sprite.position = Vector2(sway_x, -24.0 + bob_y)
+			_anim_sprite.rotation = lerpf(_anim_sprite.rotation, gait_rot, clampf(14.0 * loc_dt, 0.0, 1.0))
+			_anim_sprite.speed_scale = anim_spd
+			_update_sentinel_animation()
+
 	_redraw_accum += delta
-	if is_selected or velocity.length_squared() > 1.0 or _beam_timer > 0.0 or _muzzle_flash_timer > 0.0 or _hit_flash_timer > 0.0 or not _step_puffs.is_empty() or not _sprint_trail.is_empty() or _redraw_accum >= 0.16:
+	var need_redraw: bool = (
+		is_selected
+		or spd_now > 1.0
+		or _beam_timer > 0.0
+		or _muzzle_flash_timer > 0.0
+		or _hit_flash_timer > 0.0
+		or not _step_puffs.is_empty()
+		or not _sprint_trail.is_empty()
+		or _redraw_accum >= 0.35
+	)
+	if need_redraw:
 		_redraw_accum = 0.0
 		queue_redraw()
 
@@ -964,7 +1030,12 @@ func _draw() -> void:
 
 	# شعاع الليزر ثنائي النواة
 	if _beam_timer > 0.0:
-		var beam_col: Color = _get_accent_color() if not visual_faction_id.is_empty() else (Color("#00FFA3") if (_beam_is_laser and faction_id == "deus") else (Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D")))
+		var beam_col: Color = _get_accent_color()
+		if visual_faction_id.is_empty():
+			if _beam_is_laser and faction_id == "deus":
+				beam_col = Color("#00FFA3")
+			else:
+				beam_col = Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D")
 		var p_start := Vector2(0.0, -10.0)
 		var p_end: Vector2 = to_local(_beam_target_world) + Vector2(0.0, -10.0)
 		draw_line(p_start, p_end, Color(beam_col.r, beam_col.g, beam_col.b, 0.45), 6.5, true)
@@ -978,5 +1049,10 @@ func _draw() -> void:
 	var bar_y: float = -34.0
 	var ratio: float = clampf(sync_level / maxf(max_sync, 1.0), 0.0, 1.0)
 	draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w, 4.0), Color(0.05, 0.08, 0.14, 0.85), true)
-	var bar_col: Color = Color("#F59E0B") if is_in_standby else (_get_accent_color() if not visual_faction_id.is_empty() else (Color("#00FFA3") if faction_id == "deus" else Color("#EF4444")))
+	var bar_col: Color = Color("#F59E0B")
+	if not is_in_standby:
+		if not visual_faction_id.is_empty():
+			bar_col = _get_accent_color()
+		else:
+			bar_col = Color("#00FFA3") if faction_id == "deus" else Color("#EF4444")
 	draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w * ratio, 4.0), bar_col, true)

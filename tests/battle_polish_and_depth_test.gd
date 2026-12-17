@@ -247,7 +247,11 @@ func _test_cross_stage_systems() -> bool:
 		if mm != null and mm.visible:
 			_fail("TacticalMinimapPanel must start collapsed in %s" % sp)
 			return false
-		for coll_name: String in ["ObjectivesPanel", "CyberWarfareBar", "MissionCommandDrawer", "GaiaProductionDock", "ArenaInfoBar", "BottomCommandBar", "ScenarioControlsDrawer", "SquadDetailsBox"]:
+		var collapsible_panels: Array[String] = [
+			"ObjectivesPanel", "CyberWarfareBar", "MissionCommandDrawer", "GaiaProductionDock",
+			"ArenaInfoBar", "BottomCommandBar", "ScenarioControlsDrawer", "SquadDetailsBox",
+		]
+		for coll_name: String in collapsible_panels:
 			var cn: Control = inst.find_child(coll_name, true, false) as Control
 			if cn != null and cn.visible:
 				_fail("%s must start collapsed in %s" % [coll_name, sp])

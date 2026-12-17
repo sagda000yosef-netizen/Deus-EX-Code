@@ -71,7 +71,11 @@ func _get_mission_config() -> Dictionary:
 		"victory_panel_name": "UnknownCodeVictoryPanel",
 		"victory_half_size": Vector2(300.0, 165.0),
 		"victory_title": "✅ MISSION COMPLETE — UNKNOWN CODE",
-		"victory_desc": "تم فك شيفرة UNKNOWN CODE الكاملة، وانتهى الفصل الأول: THE AWAKENING.\nعهد الأنظمة الخمسة يبدأ الآن: DEUS · ARES · GAIA · ORACLE · PROMETHEUS.\nالمرحلة التالية: الفصل الثاني — الاقتصاد والدبلوماسية.",
+		"victory_desc": (
+			"تم فك شيفرة UNKNOWN CODE الكاملة، وانتهى الفصل الأول: THE AWAKENING.\n"
+			+ "عهد الأنظمة الخمسة يبدأ الآن: DEUS · ARES · GAIA · ORACLE · PROMETHEUS.\n"
+			+ "المرحلة التالية: الفصل الثاني — الاقتصاد والدبلوماسية."
+		),
 		"victory_next_btn_name": "VictoryNextChapterTwoButton",
 		"victory_next_btn_text": "▶ الانتقال إلى الفصل الثاني: الاقتصاد والدبلوماسية",
 		"victory_btn_width": 380.0,

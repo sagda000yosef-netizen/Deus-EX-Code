@@ -222,12 +222,18 @@ func _on_attack_move_mode_changed(active: bool) -> void:
 
 
 func _rebuild_pills() -> void:
+	var valid_units: Array[Node2D] = []
+	for item: Variant in _selected_units:
+		if typeof(item) == TYPE_OBJECT and is_instance_valid(item) and item is Node2D:
+			valid_units.append(item as Node2D)
+	_selected_units = valid_units
 	_update_toggle_text()
 	if _count_lbl != null:
 		_count_lbl.text = LANG.pick("Squad (%d)", "الفرقة (%d)") % _selected_units.size()
 	if _unit_pills_box == null:
 		return
 	for ch: Node in _unit_pills_box.get_children():
+		_unit_pills_box.remove_child(ch)
 		ch.queue_free()
 
 	var shown: int = mini(5, _selected_units.size())
@@ -276,12 +282,18 @@ func _process(delta: float) -> void:
 	_refresh_timer = 0.25
 	if _unit_pills_box == null:
 		return
+	var has_freed: bool = false
 	for ch: Node in _unit_pills_box.get_children():
 		if not ch.has_meta("unit_ref") or not ch.has_meta("sync_bar"):
 			continue
-		var u: Node2D = ch.get_meta("unit_ref") as Node2D
-		var bar: ProgressBar = ch.get_meta("sync_bar") as ProgressBar
-		if u != null and is_instance_valid(u) and bar != null:
-			var cur_v: Variant = u.get("sync_level")
+		var u_v: Variant = ch.get_meta("unit_ref")
+		var bar_v: Variant = ch.get_meta("sync_bar")
+		if typeof(u_v) != TYPE_OBJECT or not is_instance_valid(u_v) or not (u_v is Node2D):
+			has_freed = true
+			continue
+		if typeof(bar_v) == TYPE_OBJECT and is_instance_valid(bar_v) and bar_v is ProgressBar:
+			var cur_v: Variant = (u_v as Node2D).get("sync_level")
 			if cur_v != null:
-				bar.value = float(cur_v)
+				(bar_v as ProgressBar).value = float(cur_v)
+	if has_freed:
+		_rebuild_pills()

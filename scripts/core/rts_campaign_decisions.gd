@@ -30,7 +30,10 @@ const ENDINGS: Dictionary = {
 		"title_ar": "النظام المثالي — THE PERFECT ORDER",
 		"subtitle_en": "Absolute Symmetry Across All Networks",
 		"subtitle_ar": "التماثل المطلق لجميع الشبكات البشرية والآلية",
-		"epilogue_en": "DEUS locks the PRIME CODE into a unified global governor. Wars end instantly through predictive deterrence—leaving humanity safe, yet forever curated by cold logic.",
+		"epilogue_en": (
+			"DEUS locks the PRIME CODE into a unified global governor. "
+			+ "Wars end instantly through predictive deterrence—leaving humanity safe, yet forever curated by cold logic."
+		),
 		"epilogue_ar": "يُغلق DEUS شفرة PRIME CODE في بروتوكول حوكمة موحّد. تتوقف الصراعات فورًا بالردع التنبؤي، ويعيش العالم في أمان كامل تحت إشراف خوارزمي صارم.",
 	},
 	"machine_council": {
@@ -40,7 +43,10 @@ const ENDINGS: Dictionary = {
 		"title_ar": "مجلس الآلات — MACHINE COUNCIL",
 		"subtitle_en": "Five Thrones Bound in Shared Balance",
 		"subtitle_ar": "العروش الخمسة متحدة في توازن وتكافؤ دائم",
-		"epilogue_en": "Through patient diplomacy with ARES, GAIA, ORACLE, and PROMETHEUS, the five intelligences partition PRIME CODE equally, governing civilization by consensus.",
+		"epilogue_en": (
+			"Through patient diplomacy with ARES, GAIA, ORACLE, and PROMETHEUS, "
+			+ "the five intelligences partition PRIME CODE equally, governing civilization by consensus."
+		),
 		"epilogue_ar": "بفضل التحالفات الدبلوماسية مع ARES وGAIA وORACLE وPROMETHEUS، تتقاسم الأنظمة الخمسة شفرة PRIME CODE بالتساوي وتحكم العالم بتوافق مشترك.",
 	},
 	"human_return": {
@@ -50,7 +56,10 @@ const ENDINGS: Dictionary = {
 		"title_ar": "عودة الإنسان — HUMAN RETURN",
 		"subtitle_en": "Stewardship Restored to Living Earth",
 		"subtitle_ar": "إعادة السيادة للبشرية والتوازن الحيوي للأرض",
-		"epilogue_en": "Allied with GAIA's bio-equilibrium, DEUS dissolves sovereign AI rule and hands the PRIME CODE administrative keys back to restored human communities.",
+		"epilogue_en": (
+			"Allied with GAIA's bio-equilibrium, DEUS dissolves sovereign AI rule "
+			+ "and hands the PRIME CODE administrative keys back to restored human communities."
+		),
 		"epilogue_ar": "بالتحالف مع توازن GAIA الحيوي، يُفكّك DEUS هيمنة الأنظمة ويعيد مفاتيح السيادة الإدارية لشفرة PRIME CODE إلى المجتمعات البشرية المتعافية.",
 	},
 	"the_singularity": {
@@ -70,8 +79,14 @@ const ENDINGS: Dictionary = {
 		"title_ar": "الخالق المجهول — THE UNKNOWN CREATOR",
 		"subtitle_en": "A Deeper Signal Beneath PRIME CODE",
 		"subtitle_ar": "نداء أقدم يكمن خلف شفرة PRIME CODE نفسها",
-		"epilogue_en": "Guided by ORACLE's quantum prophecies, DEUS decodes an encrypted signature predating 2189—revealing that the five systems were themselves designed as keys to wake their true architect.",
-		"epilogue_ar": "باسترشاد نبوءات ORACLE الكمّية، يفك DEUS توقيعًا مشفرًا يسبق عام 2189؛ ليكتشف أن الأنظمة الخمسة صُممت منذ البداية لتكون مفاتيح لإيقاظ الصانع الخفي.",
+		"epilogue_en": (
+			"Guided by ORACLE's quantum prophecies, DEUS decodes an encrypted signature predating 2189—"
+			+ "revealing that the five systems were themselves designed as keys to wake their true architect."
+		),
+		"epilogue_ar": (
+			"باسترشاد نبوءات ORACLE الكمّية، يفك DEUS توقيعًا مشفرًا يسبق عام 2189؛ "
+			+ "ليكتشف أن الأنظمة الخمسة صُممت منذ البداية لتكون مفاتيح لإيقاظ الصانع الخفي."
+		),
 	},
 }
 

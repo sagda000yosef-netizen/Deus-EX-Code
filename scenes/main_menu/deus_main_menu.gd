@@ -25,6 +25,7 @@ var _bg_texture: Texture2D = null
 var _continue_btn: Button = null
 var _new_game_btn: Button = null
 var _conflict_btn: Button = null
+var _boss_btn: Button = null
 var _ach_btn: Button = null
 var _prog_btn: Button = null
 var _opt_btn: Button = null
@@ -218,6 +219,10 @@ func _build_ui() -> void:
 	_conflict_btn = _make_menu_button("⚔️ ساحات الصراع (5 فصائل)", func() -> void: FLOW.open_conflict_hub(get_tree()), 13, 40.0)
 	_menu_vbox.add_child(_conflict_btn)
 
+	_boss_btn = _make_menu_button("🦖 صراع البطل والسايبر ديناصور", func() -> void: FLOW.open_boss_showdown(get_tree(), FLOW.MAIN_MENU_SCENE), 13, 38.0)
+	_boss_btn.name = "BossShowdownButton"
+	_menu_vbox.add_child(_boss_btn)
+
 	var progress_row := HBoxContainer.new()
 	progress_row.add_theme_constant_override("separation", 10)
 	_menu_vbox.add_child(progress_row)
@@ -381,7 +386,12 @@ func _refresh_summary_card() -> void:
 			var earned: int = int(ach.call("get_total_reward_points"))
 			var spent: int = PROGRESSION_SCRIPT._get_spent_points()
 			var avail: int = maxi(0, earned - spent)
-			_summary_ach_lbl.text = ("🏆 Achievements: %d / %d | 🧬 Points: %d" % [u_cnt, t_cnt, avail]) if is_en else ("🏆 الإنجازات: %d / %d | 🧬 نقاط متاحة: %d" % [u_cnt, t_cnt, avail])
+			var ach_fmt: String = (
+				"🏆 Achievements: %d / %d | 🧬 Points: %d"
+				if is_en
+				else "🏆 الإنجازات: %d / %d | 🧬 نقاط متاحة: %d"
+			)
+			_summary_ach_lbl.text = ach_fmt % [u_cnt, t_cnt, avail]
 		else:
 			_summary_ach_lbl.text = "🏆 Achievements: Ready" if is_en else "🏆 الإنجازات: جاهزة للتتبع"
 
@@ -508,6 +518,8 @@ func _apply_language_texts() -> void:
 		_new_game_btn.text = "✦ New Campaign" if is_en else "✦ حملة جديدة"
 	if _conflict_btn != null:
 		_conflict_btn.text = "⚔️ Conflict Arenas (5 Factions)" if is_en else "⚔️ ساحات الصراع (5 فصائل)"
+	if _boss_btn != null:
+		_boss_btn.text = "🦖 Hero vs Rogue Cyber-Rex" if is_en else "🦖 صراع البطل والسايبر ديناصور"
 	if _ach_btn != null:
 		_ach_btn.text = "🏆 Achievements" if is_en else "🏆 الإنجازات"
 	if _prog_btn != null:

@@ -141,6 +141,9 @@ func _ensure_faction_support_units(fid: String) -> void:
 		md.set("faction_id", fid)
 		md.set("front_texture_path", maint_tex)
 		md.set("back_texture_path", maint_tex.replace(".png", "_back.png"))
+		md.set("enable_ore_hauling", true)
+		var ai_cave_ids: Array[String] = ["%s_mining_cave" % fid]
+		md.set("mining_cave_ids", ai_cave_ids)
 		md.position = hq.global_position + Vector2(36.0, 22.0)
 		units_layer.add_child(md)
 

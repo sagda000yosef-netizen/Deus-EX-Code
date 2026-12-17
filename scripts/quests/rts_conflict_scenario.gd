@@ -22,6 +22,7 @@ const RTS_CAMERA_SCRIPT := preload("res://scripts/managers/rts_camera.gd")
 const SELECTION_MGR_SCRIPT := preload("res://scripts/managers/rts_selection_manager.gd")
 const ECONOMY_SCRIPT := preload("res://scripts/economy/rts_economy_manager.gd")
 const BUILDING_MGR_SCRIPT := preload("res://scripts/managers/rts_building_manager.gd")
+const MINING_SCRIPT := preload("res://scripts/economy/rts_mining_system.gd")
 const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd")
 const COMBAT_UNIT_SCRIPT := preload("res://scripts/combat/rts_combat_unit.gd")
 const COMBAT_BRAIN_SCRIPT := preload("res://scripts/ai/rts_combat_brain.gd")
@@ -42,6 +43,9 @@ const CYBER_WARFARE_SCRIPT := preload("res://scripts/managers/rts_cyber_warfare.
 const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
 const MAINT_DRONE_SCRIPT := preload("res://scripts/units/rts_maintenance_drone.gd")
 const MEDEVAC_HELI_SCRIPT := preload("res://scripts/units/rts_medevac_helicopter.gd")
+const SCENARIO_NODES := preload("res://scripts/quests/rts_scenario_nodes.gd")
+const VICTORY_EVAL := preload("res://scripts/quests/rts_scenario_victory_evaluator.gd")
+const PENTAGON_UI := preload("res://scripts/quests/rts_scenario_pentagon_ui.gd")
 
 const CONSTRUCTIBLE_KEYS: Array[String] = [
 	"power_plant",
@@ -78,6 +82,7 @@ var buildings_layer: Node2D = null
 var units_layer: Node2D = null
 var selection_manager: Node2D = null
 var building_manager: Node2D = null
+var mining_system: Node2D = null
 var building_context_menu: Control = null
 var theater_diplomacy: Node = null
 var multi_faction_director: Node = null
@@ -126,11 +131,9 @@ var _selection_lbl: Label = null
 var _produce_btns: Array[Button] = []
 var _build_dock_panel: PanelContainer = null
 var _build_dock_grid: HFlowContainer = null
-var _build_dock_toggle: Button = null
 var _bottom_build_btn: Button = null
 var _build_dock_dirty: bool = true
 var _pentagon_panel: PanelContainer = null
-var _pentagon_toggle: Button = null
 var _bottom_pentagon_btn: Button = null
 var _prod_toggle_btn: Button = null
 var _controls_toggle_btn: Button = null
@@ -149,107 +152,6 @@ var _flashpoint_lbl: Label = null
 var _victory_panel: PanelContainer = null
 var _victory_desc_lbl: Label = null
 var _next_arena_btn: Button = null
-
-
-class FactionHQNode:
-	extends Node2D
-
-	signal sync_changed(hq: Node2D, cur_sync: float, max_s: float)
-	signal hq_standby_reached(hq: Node2D)
-
-	var faction_id: String = "deus"
-	var visual_faction_id: String = "deus"
-	var display_name_ar: String = "المقر"
-	var accent_color: Color = Color("#00D4FF")
-	var sprite_path: String = ""
-	var sprite_tint: Color = Color.WHITE
-	var max_sync: float = 420.0
-	var sync_level: float = 420.0
-	var sprite_scale_base: float = 0.22
-	var is_in_standby: bool = false
-	var _sprite: Sprite2D = null
-	var _hit_flash: float = 0.0
-
-	func _ready() -> void:
-		add_to_group("faction_" + faction_id)
-		add_to_group("rts_buildings")
-		if not sprite_path.is_empty() and ResourceLoader.exists(sprite_path):
-			var tex: Texture2D = load(sprite_path) as Texture2D
-			if tex != null:
-				_sprite = Sprite2D.new()
-				_sprite.texture = tex
-				_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				_sprite.position = Vector2(0.0, -30.0)
-				_sprite.modulate = sprite_tint
-				var role: String = "building_hq" if max_sync > 300.0 else "building_standard"
-				var norm_s: float = DEPTH_PERSP.compute_role_scale(tex, role)
-				DEPTH_PERSP.apply_to_visual_in_stage(_sprite, norm_s, global_position.y, self)
-				add_child(_sprite)
-		queue_redraw()
-
-	func _process(delta: float) -> void:
-		if _hit_flash > 0.0:
-			_hit_flash = maxf(0.0, _hit_flash - delta)
-			if _sprite != null:
-				_sprite.modulate = Color(1.0, 0.45, 0.45) if _hit_flash > 0.0 else (Color(0.55, 0.62, 0.72, 0.72) if is_in_standby else sprite_tint)
-
-	func get_building_id() -> String:
-		return "%s_hq" % faction_id
-
-	func get_display_name_ar() -> String:
-		return display_name_ar
-
-	func apply_sync_disruption(amount: float) -> void:
-		if is_in_standby or amount <= 0.0:
-			return
-		sync_level = maxf(0.0, sync_level - amount)
-		_hit_flash = 0.18
-		sync_changed.emit(self, sync_level, max_sync)
-		if sync_level <= 0.0:
-			is_in_standby = true
-			hq_standby_reached.emit(self)
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_set_transform(Vector2(0.0, 12.0), 0.0, Vector2(1.0, 0.5))
-		draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 36, Color(accent_color.r, accent_color.g, accent_color.b, 0.68), 2.8)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if _sprite == null:
-			draw_rect(Rect2(-24.0, -34.0, 48.0, 34.0), accent_color.darkened(0.35), true)
-			draw_rect(Rect2(-24.0, -34.0, 48.0, 34.0), accent_color, false, 2.0)
-		var bar_w: float = 68.0
-		var bar_y: float = -66.0
-		var ratio: float = clampf(sync_level / maxf(max_sync, 1.0), 0.0, 1.0)
-		draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w, 6.0), Color(0.04, 0.08, 0.16, 0.90), true)
-		var col: Color = Color("#F59E0B") if is_in_standby else accent_color
-		draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w * ratio, 6.0), col, true)
-
-
-class ObjectiveNodesDrawer:
-	extends Node2D
-
-	var nodes_ref: Array[Dictionary] = []
-	var player_col: Color = Color("#00FFA3")
-	var phase: float = 0.0
-
-	func _process(delta: float) -> void:
-		phase = fmod(phase + delta * 3.0, TAU)
-		queue_redraw()
-
-	func _draw() -> void:
-		for item: Dictionary in nodes_ref:
-			var wp: Vector2 = item.get("world", Vector2.ZERO) as Vector2
-			var prog: float = float(item.get("progress", 0.0))
-			var cap: bool = bool(item.get("captured", false))
-			var col: Color = player_col if cap else Color("#FBBF24")
-			draw_set_transform(wp, 0.0, Vector2(1.0, 0.5))
-			draw_circle(Vector2.ZERO, 54.0, Color(col.r, col.g, col.b, 0.14 if not cap else 0.24))
-			draw_arc(Vector2.ZERO, 56.0, 0.0, TAU, 36, Color(col.r, col.g, col.b, 0.55), 2.2)
-			draw_arc(Vector2.ZERO, 42.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(prog, 0.0, 1.0), 32, col, 3.6)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			var bob: float = sin(phase) * 3.0
-			draw_circle(wp + Vector2(0.0, -22.0 + bob), 7.5, col)
-			draw_circle(wp + Vector2(0.0, -22.0 + bob), 3.2, Color.WHITE)
 
 
 func _ready() -> void:
@@ -313,7 +215,13 @@ func _setup_core_systems() -> void:
 	buildings_layer.y_sort_enabled = true
 	add_child(buildings_layer)
 
-	_objective_visuals = ObjectiveNodesDrawer.new()
+	mining_system = MINING_SCRIPT.new() as Node2D
+	mining_system.name = "RTSMiningSystem"
+	mining_system.set("spawn_own_shuttles", true)
+	mining_system.connect("shipment_delivered", _on_mining_shipment_delivered)
+	add_child(mining_system)
+
+	_objective_visuals = SCENARIO_NODES.ObjectiveNodesDrawer.new()
 	_objective_visuals.name = "ObjectiveNodesDrawer"
 	_objective_visuals.z_index = 3
 	add_child(_objective_visuals)
@@ -402,7 +310,9 @@ func _build_hud() -> void:
 	# قائمة النقر المزدوج الديناميكية للمنشآت (معمّمة للفصائل الخمسة)
 	building_context_menu = CONTEXT_MENU_SCRIPT.new() as Control
 	building_context_menu.name = "RTSBuildingContextMenu"
+	building_context_menu.set("mining_system", mining_system)
 	building_context_menu.connect("produce_unit_requested", _on_context_produce_unit_requested)
+	building_context_menu.connect("build_building_requested", _on_context_build_building_requested)
 	building_context_menu.connect("open_diplomacy_requested", func() -> void:
 		if _pentagon_panel != null:
 			_pentagon_panel.visible = true
@@ -514,20 +424,6 @@ func _build_hud() -> void:
 	_top_hbox.add_child(ctrl_toggle_btn)
 	_controls_toggle_btn = ctrl_toggle_btn
 
-	_build_dock_toggle = Button.new()
-	_build_dock_toggle.name = "ToggleBuildDockButton"
-	_build_dock_toggle.text = "🏗️ بناء [B] ▾"
-	_build_dock_toggle.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(_build_dock_toggle, 11)
-	_top_hbox.add_child(_build_dock_toggle)
-
-	_pentagon_toggle = Button.new()
-	_pentagon_toggle.name = "TogglePentagonMatrixButton"
-	_pentagon_toggle.text = "🌐 الـ 5 [V] ▾"
-	_pentagon_toggle.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(_pentagon_toggle, 11)
-	_top_hbox.add_child(_pentagon_toggle)
-
 	var info_toggle_btn := Button.new()
 	info_toggle_btn.name = "ToggleArenaInfoButton"
 	info_toggle_btn.text = "ℹ️ الساحة ▾"
@@ -546,7 +442,9 @@ func _build_hud() -> void:
 	offscreen_indicators.name = "RTSOffscreenIndicators"
 	_hud_root.add_child(offscreen_indicators)
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(_hud_root, _top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 58.0, false)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(
+		_hud_root, _top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 58.0, false
+	)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	_hud_root.add_child(squad_bar)
@@ -695,8 +593,6 @@ func _build_hud() -> void:
 				_info_toggle_btn.text = "ℹ️ الساحة ▾"
 		ctrl_toggle_btn.text = "⚙️ الفصائل ▴" if next_v else "⚙️ الفصائل ▾"
 	)
-	_build_dock_toggle.pressed.connect(_toggle_build_dock)
-	_pentagon_toggle.pressed.connect(_toggle_pentagon_panel)
 	info_toggle_btn.pressed.connect(func() -> void:
 		var next_v: bool = not info_bar.visible
 		info_bar.visible = next_v
@@ -749,9 +645,9 @@ func _build_hud() -> void:
 	bot_bar.name = "BottomCommandBar"
 	bot_bar.visible = false
 	bot_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bot_bar.offset_left = -360.0
-	bot_bar.offset_top = -124.0
-	bot_bar.offset_right = 360.0
+	bot_bar.offset_left = -400.0
+	bot_bar.offset_top = -146.0
+	bot_bar.offset_right = 400.0
 	bot_bar.offset_bottom = -52.0
 	bot_bar.add_theme_stylebox_override("panel", bar_style)
 	_hud_root.add_child(bot_bar)
@@ -807,21 +703,25 @@ func _build_hud() -> void:
 	row1.add_theme_constant_override("separation", 8)
 	bot_v.add_child(row1)
 
-	for slot_idx: int in range(5):
+	for slot_idx: int in range(6):
 		var p_btn := Button.new()
 		p_btn.name = "ProduceBtn_%d" % slot_idx
 		p_btn.focus_mode = Control.FOCUS_NONE
-		p_btn.custom_minimum_size = Vector2(126.0, 28.0)
+		p_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p_btn.custom_minimum_size = Vector2(114.0, 28.0)
 		DeusUiKit.style_button(p_btn, 10)
 		p_btn.pressed.connect(func() -> void: _produce_unit(slot_idx))
 		row1.add_child(p_btn)
 		_produce_btns.append(p_btn)
 
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 8)
+	bot_v.add_child(row2)
+
 	_selection_lbl = Label.new()
 	_selection_lbl.text = "المحدد: 0"
-	_selection_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	DeusUiKit.style_label(_selection_lbl, 12, DeusUiKit.C_OK)
-	row1.add_child(_selection_lbl)
+	DeusUiKit.style_label(_selection_lbl, 11, DeusUiKit.C_OK)
+	row2.add_child(_selection_lbl)
 
 	var gait_btn := Button.new()
 	gait_btn.name = "ToggleRunButton"
@@ -829,15 +729,16 @@ func _build_hud() -> void:
 	gait_btn.focus_mode = Control.FOCUS_NONE
 	DeusUiKit.style_button(gait_btn, 11)
 	gait_btn.pressed.connect(_on_toggle_run_pressed)
-	row1.add_child(gait_btn)
+	row2.add_child(gait_btn)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = "المسرح الخماسي نشط — ابنِ قاعدتك، تحالف مع الفصائل، أو احسم عبر Prime Nexus!"
-	DeusUiKit.style_label(_status_lbl, 12, DeusUiKit.C_TEXT_DIM)
-	row1.add_child(_status_lbl)
+	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	DeusUiKit.style_label(_status_lbl, 11, DeusUiKit.C_TEXT_DIM)
+	row2.add_child(_status_lbl)
 
 	var hint_lbl := Label.new()
-	hint_lbl.text = "[B] البناء | [V] الفصائل الخمسة والنصر | [M] الخريطة | [E] البطل القائد | نقر مزدوج على أي منشأة: قائمة الإنتاج"
+	hint_lbl.text = "[B] البناء | [V] الفصائل الخمسة والنصر | [M] الخريطة | [E] البطل القائد | نقر مزدوج على مصنع الوحدات: إنتاج"
 	DeusUiKit.style_label(hint_lbl, 11, DeusUiKit.C_TEXT_DIM)
 	bot_v.add_child(hint_lbl)
 
@@ -873,8 +774,6 @@ func _set_build_dock_visible(show_dock: bool) -> void:
 			_prod_toggle_btn.text = "🏭 إنتاج الوحدات ▴"
 		if _build_dock_dirty:
 			_refresh_build_dock()
-	if _build_dock_toggle != null:
-		_build_dock_toggle.text = "🏗️ بناء [B] ▴" if show_dock else "🏗️ بناء [B] ▾"
 	if _bottom_build_btn != null:
 		_bottom_build_btn.text = "🏗️ الإنشاءات [B] ▾" if show_dock else "🏗️ الإنشاءات [B] ▴"
 
@@ -891,8 +790,6 @@ func _set_pentagon_panel_visible(show_panel: bool) -> void:
 	_pentagon_panel.visible = show_panel
 	if show_panel:
 		_refresh_pentagon_panel()
-	if _pentagon_toggle != null:
-		_pentagon_toggle.text = "🌐 الـ 5 [V] ▴" if show_panel else "🌐 الـ 5 [V] ▾"
 	if _bottom_pentagon_btn != null:
 		_bottom_pentagon_btn.text = "🌐 الفصائل والنصر [V] ▾" if show_panel else "🌐 الفصائل والنصر [V] ▴"
 
@@ -904,67 +801,15 @@ func _toggle_pentagon_panel() -> void:
 
 
 func _build_victory_panel() -> void:
-	_victory_panel = PanelContainer.new()
-	_victory_panel.name = "VictoryPanel"
-	_victory_panel.visible = false
-	_victory_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_victory_panel.offset_left = -260.0
-	_victory_panel.offset_top = -135.0
-	_victory_panel.offset_right = 260.0
-	_victory_panel.offset_bottom = 135.0
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.03, 0.07, 0.14, 0.97)
-	st.border_color = DeusUiKit.C_OK
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(12)
-	st.content_margin_left = 20.0
-	st.content_margin_right = 20.0
-	st.content_margin_top = 18.0
-	st.content_margin_bottom = 18.0
-	_victory_panel.add_theme_stylebox_override("panel", st)
-	_hud_root.add_child(_victory_panel)
-
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_victory_panel.add_child(v)
-
-	var ttl := Label.new()
-	ttl.text = "✅ حُسمت السيطرة التكتيكية على المسرح الخماسي!"
-	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	DeusUiKit.style_label(ttl, 18, DeusUiKit.C_OK)
-	v.add_child(ttl)
-
-	_victory_desc_lbl = Label.new()
-	_victory_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_victory_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	DeusUiKit.style_label(_victory_desc_lbl, 13, DeusUiKit.C_TEXT)
-	v.add_child(_victory_desc_lbl)
-
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 10)
-	v.add_child(h)
-
-	_next_arena_btn = Button.new()
-	_next_arena_btn.text = "▶ الانتقال للساحة المقابلة"
-	_next_arena_btn.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(_next_arena_btn, 12)
-	_next_arena_btn.pressed.connect(func() -> void: switch_arena(1 - active_arena_index))
-	h.add_child(_next_arena_btn)
-
-	var rot_btn := Button.new()
-	rot_btn.text = "🎲 إعادة بتوزيع فصائل جديد"
-	rot_btn.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(rot_btn, 12)
-	rot_btn.pressed.connect(rotate_factions)
-	h.add_child(rot_btn)
-
-	var hub_btn := Button.new()
-	hub_btn.text = "⚔️ مركز السيناريوهات"
-	hub_btn.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(hub_btn, 12)
-	hub_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
-	h.add_child(hub_btn)
+	var built: Dictionary = PENTAGON_UI.build_victory_panel(
+		_hud_root,
+		func() -> void: switch_arena(1 - active_arena_index),
+		rotate_factions,
+		func() -> void: FLOW.open_conflict_hub(get_tree())
+	)
+	_victory_panel = built.get("panel") as PanelContainer
+	_victory_desc_lbl = built.get("desc_lbl") as Label
+	_next_arena_btn = built.get("next_btn") as Button
 
 	if cyber_warfare != null:
 		cyber_warfare.call("mount_ui", _hud_root, -118.0)
@@ -1073,6 +918,9 @@ func _rebuild_match() -> void:
 
 	_clear_layer_immediately(units_layer)
 	_clear_layer_immediately(buildings_layer)
+	if mining_system != null:
+		mining_system.call("reset_system")
+		mining_system.call("configure_for_faction", player_faction_id)
 	_player_hq = null
 	_rival_hq = null
 	_ai_hq_nodes.clear()
@@ -1131,6 +979,8 @@ func _rebuild_match() -> void:
 		_player_hq = building_manager.call("place_building", p_hq_res, s0["hq_cell"] as Vector2i, false) as Node2D
 	if _player_hq == null:
 		_player_hq = _spawn_hq(p_fac, player_faction_id, p_col, p_hq_cell, "PlayerHQ")
+	if mining_system != null and _player_hq != null:
+		mining_system.call("set_hq_node", _player_hq)
 	var p_pow_res: Resource = FACTION_CATALOG.load_building_data(player_faction_id, "power_plant")
 	if p_pow_res != null and building_manager != null:
 		building_manager.call("place_building", p_pow_res, s0.get("power_cell", Vector2i(6, 9)) as Vector2i, false)
@@ -1173,7 +1023,7 @@ func _rebuild_match() -> void:
 		var ai_fac: Dictionary = REGISTRY.get_faction(ai_fid)
 		var ai_col := Color.from_string(str(ai_fac.get("accent_color", "#FB923C")), Color("#FB923C"))
 		var ai_hq_name: String = "RivalHQ" if bool(entry["is_primary"]) else ("%sHQ" % ai_fid.to_upper())
-		var ai_hq: FactionHQNode = _spawn_hq(ai_fac, ai_fid, ai_col, sec["hq_cell"] as Vector2i, ai_hq_name)
+		var ai_hq: Node2D = _spawn_hq(ai_fac, ai_fid, ai_col, sec["hq_cell"] as Vector2i, ai_hq_name)
 		ai_hq.connect("hq_standby_reached", _on_any_ai_hq_standby.bind(ai_fid))
 		_ai_hq_nodes[ai_fid] = ai_hq
 		_ai_sector_map[ai_fid] = sec
@@ -1229,7 +1079,8 @@ func _rebuild_match() -> void:
 		offscreen_indicators.call("clear_objective_markers")
 		if _rival_hq != null:
 			offscreen_indicators.call("set_objective_marker", "rival_hq", _rival_hq, "مقر " + rival_faction_id.to_upper(), r_col, "🏛", 2)
-		offscreen_indicators.call("set_objective_marker", "prime_nexus", iso_map.cell_to_world(iso_map.call("get_prime_nexus_cell")), "Prime Nexus", Color("#FFD740"), "◈", 2)
+		var nexus_w: Vector2 = iso_map.cell_to_world(iso_map.call("get_prime_nexus_cell"))
+		offscreen_indicators.call("set_objective_marker", "prime_nexus", nexus_w, "Prime Nexus", Color("#FFD740"), "◈", 2)
 
 	if radar_widget != null:
 		radar_widget.set("iso_map", iso_map)
@@ -1280,6 +1131,10 @@ func _spawn_player_support_units(hq_cell: Vector2i) -> void:
 		md.set("faction_id", player_faction_id)
 		md.set("front_texture_path", maint_path)
 		md.set("back_texture_path", maint_path.replace(".png", "_back.png"))
+		md.set("enable_ore_hauling", true)
+		var cave_ids: Array[String] = ["%s_mining_cave" % player_faction_id]
+		md.set("mining_cave_ids", cave_ids)
+		md.connect("ore_delivered", _on_drone_ore_delivered)
 		md.position = hq_w + Vector2(-42.0, 24.0)
 		units_layer.add_child(md)
 	if ResourceLoader.exists(heli_path):
@@ -1294,8 +1149,8 @@ func _spawn_player_support_units(hq_cell: Vector2i) -> void:
 		units_layer.add_child(heli)
 
 
-func _spawn_hq(fac: Dictionary, logic_faction: String, accent: Color, cell: Vector2i, node_name: String) -> FactionHQNode:
-	var hq := FactionHQNode.new()
+func _spawn_hq(fac: Dictionary, logic_faction: String, accent: Color, cell: Vector2i, node_name: String) -> Node2D:
+	var hq: Node2D = SCENARIO_NODES.FactionHQNode.new() as Node2D
 	hq.name = node_name
 	hq.faction_id = logic_faction
 	hq.visual_faction_id = str(fac.get("id", logic_faction))
@@ -1351,6 +1206,9 @@ func _on_player_building_placed(building: Node2D, building_id: String, _cell: Ve
 		if building_id.ends_with("_" + bk) or (bk == "hq" and building_id == "deus_command_center"):
 			_player_built_keys[bk] = true
 			break
+	if building_id.ends_with("_mining_cave") and mining_system != null:
+		mining_system.call("register_mining_cave", building)
+		_on_mechanic_alert("⛏️ تم تشغيل كهف التعدين — انطلق درون التعدين الآلي لنقل الخامات إلى القلعة!")
 	if building_id.ends_with("_research_center") and economy != null:
 		economy.call("set_data_income", float(economy.get("data_income_per_sec")) + 2.5)
 	_build_dock_dirty = true
@@ -1364,13 +1222,53 @@ func _on_building_double_clicked(building: Node2D) -> void:
 		building_context_menu.call("open_for_building", building)
 
 
+func _on_context_build_building_requested(building_id: String) -> void:
+	if building_manager == null:
+		return
+	var bkey: String = building_id
+	var prefix: String = player_faction_id + "_"
+	if building_id.begins_with(prefix):
+		bkey = building_id.substr(prefix.length())
+	elif building_id.begins_with("deus_"):
+		bkey = "hq" if building_id == "deus_command_center" else building_id.substr(5)
+	var b_res: Resource = FACTION_CATALOG.load_building_data(player_faction_id, bkey)
+	if b_res != null:
+		building_manager.call("start_placement", b_res)
+
+
+func _get_factory_spawn_cell(factory: Node2D) -> Vector2i:
+	if iso_map == null or factory == null or not is_instance_valid(factory):
+		return Vector2i(8, 8)
+	var spawn_world: Vector2 = factory.call("get_spawn_world_pos") as Vector2
+	var base_cell: Vector2i = iso_map.call("world_to_cell", spawn_world) as Vector2i
+	if bool(iso_map.call("is_cell_walkable", base_cell)):
+		return base_cell
+	var offsets: Array[Vector2i] = [
+		Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1),
+		Vector2i(1, 1), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(0, 2),
+	]
+	for off: Vector2i in offsets:
+		var cand: Vector2i = base_cell + off
+		if bool(iso_map.call("is_cell_walkable", cand)):
+			return cand
+	var anchors: Dictionary = iso_map.get_arena_anchors()
+	return anchors.get("hero_spawn", base_cell) as Vector2i
+
+
 func _on_context_produce_unit_requested(unit_id: String) -> void:
+	var factory: Node2D = building_manager.call("get_first_factory") as Node2D if building_manager != null else null
+	if factory == null or not is_instance_valid(factory):
+		_on_mechanic_alert("🏭 يجب بناء مصنع الوحدات أولاً! القلعة لا تنتج الوحدات.")
+		return
 	var target_spec: Dictionary = {}
 	for sp: Dictionary in FACTION_CATALOG.get_unit_specs(player_faction_id):
 		var r_path: String = str(sp.get("res_path", ""))
 		var u_res: Resource = load(r_path) as Resource if not r_path.is_empty() and ResourceLoader.exists(r_path) else null
 		var res_uid: String = str(u_res.get("unit_id")) if u_res != null else ("%s_%s" % [player_faction_id, str(sp.get("slot", ""))])
-		if res_uid == unit_id or (unit_id == "deus_civilian_engineer" and str(sp.get("slot", "")) == "maintenance_drone") or (unit_id == "deus_civilian_drone" and str(sp.get("slot", "")) == "medevac_helicopter"):
+		var slot_s: String = str(sp.get("slot", ""))
+		var match_eng: bool = unit_id == "deus_civilian_engineer" and slot_s == "maintenance_drone"
+		var match_heli: bool = unit_id == "deus_civilian_drone" and slot_s == "medevac_helicopter"
+		if res_uid == unit_id or match_eng or match_heli:
 			target_spec = sp
 			break
 	if target_spec.is_empty():
@@ -1386,11 +1284,7 @@ func _on_context_produce_unit_requested(unit_id: String) -> void:
 	if not economy.spend_alloys(cost):
 		_on_mechanic_alert("🔩 يلزم %d ALLOYS لإنتاج %s." % [cost, disp_name])
 		return
-	var anchors: Dictionary = iso_map.get_arena_anchors()
-	var hq_cell: Vector2i = anchors["player_hq"] as Vector2i
-	var scell: Vector2i = hq_cell + Vector2i(1 + (randi() % 2), -1 + (randi() % 3))
-	if not iso_map.is_cell_walkable(scell):
-		scell = anchors["hero_spawn"] as Vector2i
+	var scell: Vector2i = _get_factory_spawn_cell(factory)
 	var slot_key: String = str(target_spec.get("slot", "trooper"))
 	var p_fac_d: Dictionary = REGISTRY.get_faction(player_faction_id)
 	var roster_match: Dictionary = {}
@@ -1420,11 +1314,15 @@ func _on_context_produce_unit_requested(unit_id: String) -> void:
 	var u: CharacterBody2D = _spawn_faction_unit(player_faction_id, player_faction_id, spec_dict, scell, "Ctx_%d" % Time.get_ticks_msec())
 	if audio_deck != null and u != null:
 		audio_deck.play_sfx_at("unit_ready", u.global_position)
-	_on_mechanic_alert("✅ تم نشر %s من منشأة %s." % [disp_name, player_faction_id.to_upper()])
+	_on_mechanic_alert("✅ تم نشر %s من مصنع الوحدات (%s)." % [disp_name, player_faction_id.to_upper()])
 
 
 func _produce_unit(slot_idx: int) -> void:
 	if _match_won or iso_map == null or economy == null:
+		return
+	var factory: Node2D = building_manager.call("get_first_factory") as Node2D if building_manager != null else null
+	if factory == null or not is_instance_valid(factory):
+		_on_mechanic_alert("🏭 يجب بناء مصنع الوحدات أولاً! القلعة لا تنتج الوحدات.")
 		return
 	var p_fac: Dictionary = REGISTRY.get_faction(player_faction_id)
 	var roster: Array = p_fac.get("roster", []) as Array
@@ -1437,15 +1335,11 @@ func _produce_unit(slot_idx: int) -> void:
 	if not economy.spend_alloys(cost):
 		_on_mechanic_alert("🔩 يلزم %d ALLOYS لإنتاج %s." % [cost, str(spec.get("label_ar", "الوحدة"))])
 		return
-	var anchors: Dictionary = iso_map.get_arena_anchors()
-	var hq_cell: Vector2i = anchors["player_hq"] as Vector2i
-	var spawn_cell: Vector2i = hq_cell + Vector2i(1 + (randi() % 2), -1 + (randi() % 3))
-	if not iso_map.is_cell_walkable(spawn_cell):
-		spawn_cell = anchors["hero_spawn"] as Vector2i
+	var spawn_cell: Vector2i = _get_factory_spawn_cell(factory)
 	var u: CharacterBody2D = _spawn_faction_unit(player_faction_id, player_faction_id, spec, spawn_cell, "Prod_%d_%d" % [slot_idx, Time.get_ticks_msec()])
 	if audio_deck != null:
 		audio_deck.play_sfx_at("unit_ready", u.global_position)
-	_on_mechanic_alert("✅ تم نشر %s (%s)." % [str(spec.get("label_ar", "")), str(p_fac.get("code", ""))])
+	_on_mechanic_alert("✅ تم نشر %s (%s) من مصنع الوحدات." % [str(spec.get("label_ar", "")), str(p_fac.get("code", ""))])
 
 
 func _process(delta: float) -> void:
@@ -1484,45 +1378,12 @@ func _process(delta: float) -> void:
 
 
 func _update_objectives(delta: float) -> void:
-	var p_units: Array[Node2D] = []
-	var hostile_units: Array[Node2D] = []
-	for ch: Node in units_layer.get_children():
-		if not (ch is Node2D) or not is_instance_valid(ch):
-			continue
-		var standby_v: Variant = ch.get("is_in_standby")
-		if standby_v == null or not (standby_v is bool) or bool(standby_v):
-			continue
-		var f_id: String = str(ch.get("faction_id"))
-		if f_id == player_faction_id or (theater_diplomacy != null and bool(theater_diplomacy.call("are_allied", player_faction_id, f_id))):
-			p_units.append(ch as Node2D)
-		elif theater_diplomacy == null or bool(theater_diplomacy.call("are_hostile", player_faction_id, f_id)):
-			hostile_units.append(ch as Node2D)
-
-	var captured_total: int = 0
-	for item_idx: int in range(_objective_nodes.size()):
-		var item: Dictionary = _objective_nodes[item_idx]
-		if bool(item.get("captured", false)):
-			captured_total += 1
-			continue
-		var wp: Vector2 = item.get("world", Vector2.ZERO) as Vector2
-		var p_near: bool = false
-		var r_near: bool = false
-		for pu: Node2D in p_units:
-			if pu.global_position.distance_to(wp) <= 84.0:
-				p_near = true
-				break
-		for ru: Node2D in hostile_units:
-			if ru.global_position.distance_to(wp) <= 84.0:
-				r_near = true
-				break
-		if p_near and not r_near:
-			var prog: float = minf(1.0, float(item.get("progress", 0.0)) + delta * 0.28)
-			item["progress"] = prog
-			if prog >= 1.0:
-				item["captured"] = true
-				captured_total += 1
-				economy.add_salvage_resources(55, 15)
-				_on_mechanic_alert("💠 تم تأمين محور استراتيجي في المسرح الخماسي (%d/%d)!" % [captured_total, _objective_nodes.size()])
+	var alerts: Array[String] = VICTORY_EVAL.update_objectives(
+		delta, units_layer, player_faction_id, theater_diplomacy, _objective_nodes
+	)
+	for msg: String in alerts:
+		economy.add_salvage_resources(55, 15)
+		_on_mechanic_alert(msg)
 
 
 func _count_player_built_facilities() -> int:
@@ -1530,43 +1391,9 @@ func _count_player_built_facilities() -> int:
 
 
 func evaluate_victory_paths() -> String:
-	# 1) مسار Prime Nexus Convergence
-	var cap: int = 0
-	for item: Dictionary in _objective_nodes:
-		if bool(item.get("captured", false)):
-			cap += 1
-	if not _objective_nodes.is_empty() and cap >= _objective_nodes.size():
-		return "نصر تفرّد النواة المركزية (Prime Nexus Convergence) — تأمين جميع المحاور!"
-
-	# 2) مسار هيمنة التزامن: تحييد جميع المقرات المعادية حاليًا إلى STANDBY
-	var hostile_hq_count: int = 0
-	var active_hostile_hqs: int = 0
-	for fid: String in _ai_hq_nodes.keys():
-		var hq_v: Variant = _ai_hq_nodes[fid]
-		if not is_instance_valid(hq_v) or not (hq_v is Node2D):
-			continue
-		var hq_n: Node2D = hq_v as Node2D
-		var is_host: bool = true
-		if theater_diplomacy != null:
-			is_host = bool(theater_diplomacy.call("are_hostile", player_faction_id, fid))
-		if is_host:
-			hostile_hq_count += 1
-			if not bool(hq_n.get("is_in_standby")):
-				active_hostile_hqs += 1
-	if hostile_hq_count > 0 and active_hostile_hqs == 0:
-		return "نصر هيمنة التزامن — تحييد كافة المقرات المعادية إلى وضع STANDBY!"
-
-	# 3) مسار التحالف الدبلوماسي الأعظم
-	if bool(_player_built_keys.get("diplomatic_tower", false)) and theater_diplomacy != null:
-		if int(theater_diplomacy.call("count_allies_for", player_faction_id)) >= 3:
-			return "نصر التحالف الدبلوماسي الأعظم — بناء برج الخارجية وتوحيد 3 فصائل حليفة!"
-
-	# 4) مسار التفوق العلمي والاقتصادي
-	if _count_player_built_facilities() >= 6 and economy != null:
-		if int(economy.get("alloys")) >= 1200 and int(economy.get("data_res")) >= 200:
-			return "نصر التفوق العلمي والاقتصادي — إعمار 6+ منشآت وبلوغ ذروة السبائك والبيانات!"
-
-	return ""
+	return VICTORY_EVAL.evaluate_victory_paths(
+		_objective_nodes, _ai_hq_nodes, theater_diplomacy, player_faction_id, _player_built_keys, economy
+	)
 
 
 func _evaluate_smart_victory_paths() -> void:
@@ -1639,132 +1466,33 @@ func _trigger_victory(reason_ar: String) -> void:
 
 
 func _refresh_build_dock() -> void:
-	if _build_dock_grid == null:
-		return
 	_build_dock_dirty = false
-	for ch: Node in _build_dock_grid.get_children():
-		ch.queue_free()
-	for bkey: String in CONSTRUCTIBLE_KEYS:
-		var b_res: Resource = FACTION_CATALOG.load_building_data(player_faction_id, bkey)
-		if b_res == null:
-			continue
-		var btn := Button.new()
-		btn.name = "DockBuildBtn_%s" % bkey
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(96.0, 92.0)
-		var b_cost: int = int(b_res.get("alloy_cost"))
-		var e_out: int = int(b_res.get("energy_output"))
-		var e_in: int = int(b_res.get("energy_consume"))
-		var built: bool = bool(_player_built_keys.get(bkey, false))
-		btn.pressed.connect(func() -> void:
-			if building_manager != null:
-				building_manager.call("start_placement", b_res)
-				_set_build_dock_visible(false)
-		)
-		var vb := VBoxContainer.new()
-		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 2)
-		btn.add_child(vb)
-		var s_path: String = str(b_res.get("sprite_path"))
-		if ResourceLoader.exists(s_path):
-			var icon_rect := TextureRect.new()
-			icon_rect.texture = load(s_path) as Texture2D
-			icon_rect.custom_minimum_size = Vector2(44.0, 44.0)
-			icon_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-			icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			vb.add_child(icon_rect)
-		var e_txt: String = "+%d⚡" % e_out if e_out > 0 else ("-%d⚡" % e_in if e_in > 0 else "")
-		var lbl := Label.new()
-		lbl.text = "%s%s\n%d 🔩 %s" % ["✅ " if built else "", str(BUILDING_LABELS_AR.get(bkey, bkey)), b_cost, e_txt]
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 9)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(lbl)
-		_build_dock_grid.add_child(btn)
-	CLASSIC_FRAME.style_hud_buttons(_build_dock_grid, Color("#C8A45D"))
+	PENTAGON_UI.refresh_build_dock(
+		_build_dock_grid,
+		CONSTRUCTIBLE_KEYS,
+		BUILDING_LABELS_AR,
+		player_faction_id,
+		_player_built_keys,
+		building_manager,
+		func() -> void: _set_build_dock_visible(false)
+	)
 
 
 func _refresh_pentagon_panel() -> void:
-	if _diplo_rows_box == null or theater_diplomacy == null:
-		return
-	for ch: Node in _diplo_rows_box.get_children():
-		ch.queue_free()
-
-	for fid: String in REGISTRY.get_faction_ids():
-		if fid == player_faction_id:
-			continue
-		var fac: Dictionary = REGISTRY.get_faction(fid)
-		var standing: int = int(theater_diplomacy.call("get_standing", player_faction_id, fid))
-		var st_id: String = str(theater_diplomacy.call("get_relation_state", player_faction_id, fid))
-		var st_lbl: String = str(THEATER_DIPLO_SCRIPT.state_label_ar(st_id))
-		var built_n: int = int(multi_faction_director.call("get_built_count", fid)) if multi_faction_director != null else 1
-		var col := Color.from_string(str(fac.get("accent_color", "#94A3B8")), Color("#94A3B8"))
-
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		_diplo_rows_box.add_child(row)
-
-		var l_info := Label.new()
-		l_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l_info.text = "● %s | منشآت: %d/8 | %s (%d)" % [fid.to_upper(), built_n, st_lbl, standing]
-		DeusUiKit.style_label(l_info, 11, col)
-		row.add_child(l_info)
-
-		var focus_btn := Button.new()
-		focus_btn.text = "👁️"
-		focus_btn.focus_mode = Control.FOCUS_NONE
-		DeusUiKit.style_button(focus_btn, 10)
-		focus_btn.pressed.connect(func() -> void:
-			var hq_v: Variant = _ai_hq_nodes.get(fid)
-			if is_instance_valid(hq_v) and hq_v is Node2D and rts_camera != null:
-				rts_camera.focus_on((hq_v as Node2D).global_position)
-		)
-		row.add_child(focus_btn)
-
-		var aid_btn := Button.new()
-		aid_btn.text = "🔩 معونة (+25)"
-		aid_btn.focus_mode = Control.FOCUS_NONE
-		DeusUiKit.style_button(aid_btn, 10)
-		aid_btn.pressed.connect(func() -> void:
-			if economy != null and bool(economy.call("spend_alloys", 40)):
-				theater_diplomacy.call("adjust_standing", player_faction_id, fid, 25)
-				_refresh_pentagon_panel()
-			else:
-				_on_mechanic_alert("🔩 يلزم 40 سبيكة لإرسال معونة دبلوماسية.")
-		)
-		row.add_child(aid_btn)
-
-		var pact_btn := Button.new()
-		pact_btn.text = "🤝 تحالف" if st_id != "allied" else "⚔️ خصومة"
-		pact_btn.focus_mode = Control.FOCUS_NONE
-		DeusUiKit.style_button(pact_btn, 10)
-		pact_btn.pressed.connect(func() -> void:
-			if st_id == "allied":
-				theater_diplomacy.call("declare_rivalry", player_faction_id, fid)
-			elif bool(_player_built_keys.get("diplomatic_tower", false)):
-				theater_diplomacy.call("form_alliance", player_faction_id, fid)
-			else:
-				theater_diplomacy.call("form_ceasefire", player_faction_id, fid)
-				_on_mechanic_alert("🏛️ تم توقيع هدنة! التحالف الكامل يتطلب بناء برج الخارجية.")
-			_refresh_pentagon_panel()
-		)
-		row.add_child(pact_btn)
-
-	if _victory_paths_lbl != null:
-		var cap_n: int = 0
-		for item: Dictionary in _objective_nodes:
-			if bool(item.get("captured", false)):
-				cap_n += 1
-		var allies_n: int = int(theater_diplomacy.call("count_allies_for", player_faction_id))
-		var b_cnt: int = _count_player_built_facilities()
-		var al_v: int = int(economy.get("alloys")) if economy != null else 0
-		var dt_v: int = int(economy.get("data_res")) if economy != null else 0
-		_victory_paths_lbl.text = "مسارات النصر الأربعة:\n1) المحاور و Prime Nexus: %d/%d  |  2) تحالف الفصائل (مع برج الخارجية): %d/3 حلفاء\n3) التفوق العلمي/الاقتصادي: %d/6 منشآت (%d/1200 🔩 | %d/200 💾)  |  4) هيمنة التزامن: تحييد المقرات المعادية" % [
-			cap_n, _objective_nodes.size(), allies_n, b_cnt, al_v, dt_v
-		]
+	PENTAGON_UI.refresh_pentagon_panel({
+		"diplo_rows_box": _diplo_rows_box,
+		"theater_diplomacy": theater_diplomacy,
+		"player_faction_id": player_faction_id,
+		"multi_faction_director": multi_faction_director,
+		"ai_hq_nodes": _ai_hq_nodes,
+		"rts_camera": rts_camera,
+		"economy": economy,
+		"player_built_keys": _player_built_keys,
+		"objective_nodes": _objective_nodes,
+		"victory_paths_lbl": _victory_paths_lbl,
+		"on_alert": _on_mechanic_alert,
+		"on_refresh": _refresh_pentagon_panel,
+	})
 
 
 func _on_diplomacy_changed(_a: String, _b: String, _st: String, _val: int) -> void:
@@ -1839,9 +1567,24 @@ func _refresh_live_labels() -> void:
 		_rival_hq_lbl.text = "🏛️ مقر %s: %d%%" % [rival_faction_id.to_upper(), pct]
 
 
+func _on_mining_shipment_delivered(amount: int, _cave: Node2D) -> void:
+	if economy != null:
+		economy.call("add_salvage_resources", amount * 2, 0)
+	_on_mechanic_alert("⛏️ درون التعدين سلّم شحنة للقلعة: +%d 💎 | +%d 🔩" % [amount, amount * 2])
+
+
+func _on_drone_ore_delivered(amount: int, _cave: Node2D) -> void:
+	if mining_system != null:
+		mining_system.call("add_rare_elements", amount)
+	if economy != null:
+		economy.call("add_salvage_resources", amount * 2, 0)
+	_on_mechanic_alert("🛸 درون الصيانة سلّم خامات للقلعة: +%d 💎 | +%d 🔩" % [amount, amount * 2])
+
+
 func _on_resources_changed(_e_used: int, _e_cap: int, alloys_val: int, data_val: int, _core: int) -> void:
 	if _res_lbl != null:
-		_res_lbl.text = "🔩 %d | 💾 %d" % [alloys_val, data_val]
+		var rare_val: int = int(mining_system.get("rare_elements")) if mining_system != null else 0
+		_res_lbl.text = "🔩 %d | 💎 %d | 💾 %d" % [alloys_val, rare_val, data_val]
 
 
 func _on_selection_updated(units: Array[Node2D]) -> void:

@@ -196,7 +196,10 @@ func _build_rts_hud() -> void:
 		_group_buttons[gid] = gb
 
 	var controls_lbl := Label.new()
-	controls_lbl.text = "WASD/الأسهم: تحريك الكاميرا | عجلة الماوس: تقريب | نقر/سحب يسار: تحديد (+Shift) | كليك يمين: تحريك بتشكيل | Ctrl+1..5: حفظ مجموعة | 1..5: استدعاء | X: إيقاف | Home: القاعدة"
+	controls_lbl.text = (
+		"WASD/الأسهم: تحريك الكاميرا | عجلة الماوس: تقريب | نقر/سحب يسار: تحديد (+Shift)"
+		+ " | كليك يمين: تحريك بتشكيل | Ctrl+1..5: حفظ مجموعة | 1..5: استدعاء | X: إيقاف | Home: القاعدة"
+	)
 	controls_lbl.add_theme_font_size_override("font_size", 11)
 	controls_lbl.add_theme_color_override("font_color", Color("#CBD5E1"))
 	bottom_vbox.add_child(controls_lbl)

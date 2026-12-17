@@ -1,4 +1,4 @@
-﻿extends Node2D
+extends Node2D
 
 ## المرحلة الثالثة: اقتحام غرفة Deus EX عبر جسر السماء الممطر (2.5D)
 ## تحكم كامل للاعب في نورا فينس (NR-07) بالتحرك والأسلحة غير المميتة لمواجهة سيناريوهات الخصم المفاجئة.
@@ -374,7 +374,14 @@ func cycle_next_background() -> String:
 	if apply_background_by_id(next_id):
 		var bus: Node = get_node_or_null("/root/TelemetryBus")
 		if bus != null and _player_unit != null:
-			bus.emit_signal("world_feedback_requested", _player_unit.global_position + Vector2(0.0, -52.0), "🖼️ " + str(next_entry.get("title_ar", next_id)), Color("#38BDF8"), "data_collect")
+			var bg_title: String = "🖼️ " + str(next_entry.get("title_ar", next_id))
+			bus.emit_signal(
+				"world_feedback_requested",
+				_player_unit.global_position + Vector2(0.0, -52.0),
+				bg_title,
+				Color("#38BDF8"),
+				"data_collect"
+			)
 	return _active_bg_id
 
 
@@ -409,7 +416,15 @@ func apply_faction_encounter(faction_id: String) -> bool:
 
 	var bus: Node = get_node_or_null("/root/TelemetryBus")
 	if bus != null and _player_unit != null:
-		bus.emit_signal("world_feedback_requested", _player_unit.global_position + Vector2(0.0, -56.0), "🏛️ " + str(faction.get("name_ar", faction_id)), Color(str(faction.get("accent_color", "#00F0FF"))), "data_collect")
+		var fac_title: String = "🏛️ " + str(faction.get("name_ar", faction_id))
+		var fac_col := Color(str(faction.get("accent_color", "#00F0FF")))
+		bus.emit_signal(
+			"world_feedback_requested",
+			_player_unit.global_position + Vector2(0.0, -56.0),
+			fac_title,
+			fac_col,
+			"data_collect"
+		)
 	return true
 
 
@@ -699,7 +714,11 @@ func _on_hub_primary_action() -> void:
 	if _match_concluded or _player_unit == null or not is_instance_valid(_player_unit):
 		return
 	var hub: Node = get_node_or_null("/root/PlayerInputHub")
-	var aim_vec: Vector2 = hub.call("get_aim_vector", _player_unit.facing_dir) as Vector2 if (hub != null and hub.has_method("get_aim_vector")) else _player_unit.facing_dir
+	var aim_vec: Vector2 = (
+		hub.call("get_aim_vector", _player_unit.facing_dir) as Vector2
+		if (hub != null and hub.has_method("get_aim_vector"))
+		else _player_unit.facing_dir
+	)
 	_player_unit.use_weapon(_player_unit.active_weapon_id, aim_vec)
 
 
@@ -708,7 +727,11 @@ func _on_hub_quick_slot(slot_idx: int) -> void:
 		return
 	var hub: Node = get_node_or_null("/root/PlayerInputHub")
 	var is_gamepad: bool = hub != null and str(hub.get("active_input_mode")) == "gamepad"
-	var aim_vec: Vector2 = hub.call("get_aim_vector", _player_unit.facing_dir) as Vector2 if (hub != null and hub.has_method("get_aim_vector")) else _player_unit.facing_dir
+	var aim_vec: Vector2 = (
+		hub.call("get_aim_vector", _player_unit.facing_dir) as Vector2
+		if (hub != null and hub.has_method("get_aim_vector"))
+		else _player_unit.facing_dir
+	)
 	match slot_idx:
 		1:
 			_player_unit.select_weapon("rapid_pulse_rifle")

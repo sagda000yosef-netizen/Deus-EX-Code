@@ -410,8 +410,14 @@ func _populate_report(winning_team_id: int, report: Dictionary) -> void:
 	var r_stability: int = maxi(100 - r_standby * 20, 0)
 
 	_update_metric_row("data_points", float(p_data), float(r_data), maxf(float(maxi(p_data, r_data)), 20.0), str(p_data), str(r_data), p_color, r_color)
-	_update_metric_row("mirror_points", float(p_mirror), float(r_mirror), maxf(float(maxi(p_mirror, r_mirror)), 20.0), str(p_mirror), str(r_mirror), p_color, r_color)
-	_update_metric_row("stability", float(p_stability), float(r_stability), 100.0, "%d%% (%d)" % [p_stability, p_standby], "%d%% (%d)" % [r_stability, r_standby], p_color, r_color)
+	_update_metric_row(
+		"mirror_points", float(p_mirror), float(r_mirror), maxf(float(maxi(p_mirror, r_mirror)), 20.0),
+		str(p_mirror), str(r_mirror), p_color, r_color
+	)
+	_update_metric_row(
+		"stability", float(p_stability), float(r_stability), 100.0,
+		"%d%% (%d)" % [p_stability, p_standby], "%d%% (%d)" % [r_stability, r_standby], p_color, r_color
+	)
 	_update_metric_row("ingenuity_score", float(p_ingenuity), float(r_ingenuity), 40.0, "+%d" % p_ingenuity, "+%d" % r_ingenuity, p_color, r_color)
 
 	_summary_metrics_label.text = (

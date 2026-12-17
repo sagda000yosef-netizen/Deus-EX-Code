@@ -74,13 +74,34 @@ var _notifications: Array[String] = []
 
 func _get_building_catalog() -> Array[Dictionary]:
 	return [
-		{"id": "gaia_power_plant", "res": GAIA_BLD_PP_RES, "label": "طاقة حيوية", "cost": "120🔩", "icon": "res://assets/processed/gaia/buildings/gaia_power_plant.png"},
-		{"id": "gaia_unit_factory", "res": GAIA_BLD_UF_RES, "label": "مصنع وحدات", "cost": "180🔩", "icon": "res://assets/processed/gaia/buildings/gaia_unit_factory.png"},
-		{"id": "gaia_mining_cave", "res": BLD_CAVE_RES, "label": "كهف تعدين", "cost": "150🔩", "icon": "res://assets/processed/gaia/buildings/gaia_mining_cave.png"},
-		{"id": "gaia_research_center", "res": BLD_LAB_RES, "label": "مركز أبحاث", "cost": "160🔩", "icon": "res://assets/processed/gaia/buildings/gaia_research_center.png"},
-		{"id": "gaia_diplomatic_tower", "res": BLD_TOWER_RES, "label": "برج علاقات", "cost": "200🔩", "icon": "res://assets/processed/gaia/buildings/gaia_diplomatic_tower.png"},
-		{"id": "gaia_bank", "res": BLD_BANK_RES, "label": "بنك بذور", "cost": "140🔩", "icon": "res://assets/processed/gaia/buildings/gaia_bank.png"},
-		{"id": "gaia_financial_market", "res": BLD_MARKET_RES, "label": "سوق حيوي", "cost": "180🔩", "icon": "res://assets/processed/gaia/buildings/gaia_financial_market.png"},
+		{
+			"id": "gaia_power_plant", "res": GAIA_BLD_PP_RES, "label": "طاقة حيوية",
+			"cost": "120🔩", "icon": "res://assets/processed/gaia/buildings/gaia_power_plant.png",
+		},
+		{
+			"id": "gaia_unit_factory", "res": GAIA_BLD_UF_RES, "label": "مصنع وحدات",
+			"cost": "180🔩", "icon": "res://assets/processed/gaia/buildings/gaia_unit_factory.png",
+		},
+		{
+			"id": "gaia_mining_cave", "res": BLD_CAVE_RES, "label": "كهف تعدين",
+			"cost": "150🔩", "icon": "res://assets/processed/gaia/buildings/gaia_mining_cave.png",
+		},
+		{
+			"id": "gaia_research_center", "res": BLD_LAB_RES, "label": "مركز أبحاث",
+			"cost": "160🔩", "icon": "res://assets/processed/gaia/buildings/gaia_research_center.png",
+		},
+		{
+			"id": "gaia_diplomatic_tower", "res": BLD_TOWER_RES, "label": "برج علاقات",
+			"cost": "200🔩", "icon": "res://assets/processed/gaia/buildings/gaia_diplomatic_tower.png",
+		},
+		{
+			"id": "gaia_bank", "res": BLD_BANK_RES, "label": "بنك بذور",
+			"cost": "140🔩", "icon": "res://assets/processed/gaia/buildings/gaia_bank.png",
+		},
+		{
+			"id": "gaia_financial_market", "res": BLD_MARKET_RES, "label": "سوق حيوي",
+			"cost": "180🔩", "icon": "res://assets/processed/gaia/buildings/gaia_financial_market.png",
+		},
 	]
 
 
@@ -112,8 +133,9 @@ func _setup_extra_world_systems() -> void:
 
 	mining_system = MINING_SCRIPT.new() as Node2D
 	mining_system.name = "RTSMiningSystem"
-	mining_system.set("spawn_own_shuttles", false)
-	mining_system.set("route_line_color", Color(0.0, 1.0, 0.64, 0.34))
+	mining_system.set("spawn_own_shuttles", true)
+	mining_system.call("configure_for_faction", "gaia")
+	mining_system.connect("shipment_delivered", _on_mining_shuttle_delivered)
 	add_child(mining_system)
 
 
@@ -273,7 +295,7 @@ func _on_building_placed(building: Node2D, building_id: String, _cell: Vector2i)
 	if building_id == "gaia_mining_cave":
 		if mining_system != null:
 			mining_system.call("register_mining_cave", building)
-		_on_status_message("⛏️ تم تشغيل كهف التعدين الحيوي — سينقل درون صيانة GAIA الخامات والمعادن إلى القلعة (مع أولوية الصيانة عند تضرر المنشآت)!")
+		_on_status_message("⛏️ تم تشغيل كهف التعدين الحيوي — انطلق درون تعدين GAIA الآلي لنقل الخامات إلى القلعة!")
 	if building_id == "gaia_research_center":
 		_research_center_node = building
 		for h: Node2D in _medevac_helis:
@@ -393,7 +415,7 @@ func _build_mission_hud() -> void:
 	var t_lbl := Label.new()
 	t_lbl.text = "GAIA — التوازن الحيوي (BIO-EQUILIBRIUM)"
 	t_lbl.add_theme_font_size_override("font_size", 13)
-	t_lbl.add_theme_color_override("font_color", Color("#FBBF24"))
+	t_lbl.add_theme_color_override("font_color", Color("#00FFA3"))
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hbox.add_child(t_lbl)
 
@@ -415,7 +437,9 @@ func _build_mission_hud() -> void:
 		true
 	)
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 50.0, false)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(
+		root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 50.0, false
+	)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)
@@ -423,7 +447,7 @@ func _build_mission_hud() -> void:
 
 	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
 	add_child(pause_menu)
-	pause_menu.call("mount", top_hbox, building_manager, "المرحلة 4: التوازن الحيوي GAIA")
+	pause_menu.call("mount", top_hbox, building_manager, "المرحلة 7: التوازن الحيوي GAIA")
 
 	mission_debrief = DEBRIEF_SCRIPT.new()
 	mission_debrief.name = "RTSMissionDebrief"
@@ -442,6 +466,22 @@ func _build_mission_hud() -> void:
 			_update_notif_ui()
 	)
 	top_hbox.add_child(_notif_btn)
+	var prev_btn := Button.new()
+	prev_btn.name = "PrevStage6Button"
+	prev_btn.text = "◀ مرحلة 6"
+	prev_btn.focus_mode = Control.FOCUS_NONE
+	prev_btn.pressed.connect(func() -> void:
+		_go_scene("res://scenes/battlefield/deus_mining_diplomacy_hub.tscn")
+	)
+	top_hbox.add_child(prev_btn)
+	var next_btn := Button.new()
+	next_btn.name = "NextStage8Button"
+	next_btn.text = "مرحلة 8 ▶"
+	next_btn.focus_mode = Control.FOCUS_NONE
+	next_btn.pressed.connect(func() -> void:
+		_go_scene("res://scenes/battlefield/mission_08_oracles_vision.tscn")
+	)
+	top_hbox.add_child(next_btn)
 	FLOW.make_map_button(top_hbox)
 
 	_obj_panel = PanelContainer.new()
@@ -462,7 +502,7 @@ func _build_mission_hud() -> void:
 	var obj_title := Label.new()
 	obj_title.text = "🌿 أهداف مهمة GAIA"
 	obj_title.add_theme_font_size_override("font_size", 12)
-	obj_title.add_theme_color_override("font_color", Color("#FBBF24"))
+	obj_title.add_theme_color_override("font_color", Color("#00FFA3"))
 	obj_vbox.add_child(obj_title)
 
 	_obj1_lbl = Label.new()
@@ -475,7 +515,9 @@ func _build_mission_hud() -> void:
 
 	_building_context_menu = CONTEXT_MENU_SCRIPT.new() as Control
 	_building_context_menu.name = "RTSBuildingContextMenu"
+	_building_context_menu.set("mining_system", mining_system)
 	_building_context_menu.connect("produce_unit_requested", produce_gaia_unit)
+	_building_context_menu.connect("build_building_requested", request_build_gaia_building)
 	root.add_child(_building_context_menu)
 
 	_notif_menu_panel = PanelContainer.new()
@@ -602,6 +644,16 @@ func _build_mission_hud() -> void:
 	v_desc.add_theme_font_size_override("font_size", 13)
 	v_box.add_child(v_desc)
 
+	var next_vic_btn := Button.new()
+	next_vic_btn.name = "NextStageVictoryButton"
+	next_vic_btn.text = "▶ المرحلة 8: رؤية ORACLE"
+	next_vic_btn.focus_mode = Control.FOCUS_NONE
+	next_vic_btn.custom_minimum_size = Vector2(260.0, 36.0)
+	next_vic_btn.pressed.connect(func() -> void:
+		_go_scene("res://scenes/battlefield/mission_08_oracles_vision.tscn")
+	)
+	v_box.add_child(next_vic_btn)
+
 	var back_map_btn := Button.new()
 	back_map_btn.name = "BackToMapVictoryButton"
 	back_map_btn.text = "🗺️ العودة إلى خريطة القطاعات"
@@ -660,6 +712,13 @@ func _refresh_objectives_ui() -> void:
 		var n_cnt: int = _count_neutralized_ares()
 		_obj3_lbl.text = "%s 3. تحييد دورية ARES (%d/%d)" % ["✅" if obj3_ares_neutralized else "⬜", n_cnt, _ares_units.size()]
 		_obj3_lbl.add_theme_color_override("font_color", Color("#00FFA3") if obj3_ares_neutralized else Color("#F8FAFC"))
+
+
+func _on_mining_shuttle_delivered(amount: int, _cave: Node2D) -> void:
+	var alloys_gain: int = amount * 2
+	if economy != null:
+		economy.call("add_salvage_resources", alloys_gain, 0)
+	_on_status_message("⛏️ درون تعدين GAIA سلّم شحنة خامات إلى القلعة: +%d 💎 | +%d 🔩" % [amount, alloys_gain])
 
 
 func _on_drone_ore_delivered(amount: int, _cave: Node2D) -> void:

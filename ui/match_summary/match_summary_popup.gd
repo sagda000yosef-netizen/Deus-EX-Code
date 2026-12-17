@@ -138,7 +138,10 @@ func _show_match_summary(winning_team: int, scores: Dictionary) -> void:
 	var score_team_0: int = int(scores.get(0, 0))
 	var score_team_1: int = int(scores.get(1, 0))
 
-	stats_text_label.text = "%s\n\nنقاط فريق المهندس: %d نقطة\nنقاط الخصم الآلي: %d نقطة\n\nتم تحديث السجل المهني بنجاح." % [winning_text, score_team_0, score_team_1]
+	stats_text_label.text = (
+		"%s\n\nنقاط فريق المهندس: %d نقطة\nنقاط الخصم الآلي: %d نقطة\n\nتم تحديث السجل المهني بنجاح."
+		% [winning_text, score_team_0, score_team_1]
+	)
 
 	# تحديث وحفظ الإحصائيات محلياً عبر LocalSaveManager
 	var save_data: Dictionary = LOCAL_SAVE_MANAGER.load_game_data()

@@ -100,6 +100,14 @@ func _build_ui() -> void:
 	DeusUiKit.style_label(title, 18, DeusUiKit.C_ACCENT)
 	top_row.add_child(title)
 
+	var boss_btn := Button.new()
+	boss_btn.name = "BossShowdownHubButton"
+	boss_btn.text = LANG.pick("🦖 Rogue Cyber-Rex", "🦖 صراع السايبر ديناصور")
+	boss_btn.focus_mode = Control.FOCUS_NONE
+	DeusUiKit.style_button(boss_btn, 12)
+	boss_btn.pressed.connect(func() -> void: FLOW.open_boss_showdown(get_tree(), FLOW.CONFLICT_HUB_SCENE))
+	top_row.add_child(boss_btn)
+
 	var back_btn := Button.new()
 	back_btn.name = "BackToMapButton"
 	back_btn.text = "🗺️ العودة لخريطة القطاعات"
@@ -271,7 +279,9 @@ func _make_scenario_card(sc: Dictionary) -> PanelContainer:
 	card.add_child(v)
 
 	var sub := Label.new()
-	sub.text = str(sc.get("subtitle_ar", ""))
+	var def_p: String = str(sc.get("default_player", "gaia")).to_upper()
+	var def_r: String = str(sc.get("default_rival", "oracle")).to_upper()
+	sub.text = "%s (%s × %s)" % [str(sc.get("subtitle_ar", "")), def_p, def_r]
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	DeusUiKit.style_label(sub, 12, accent)
 	v.add_child(sub)
@@ -330,18 +340,6 @@ func _make_scenario_card(sc: Dictionary) -> PanelContainer:
 		var sc_path: String = str(sc.get("scene_path", ""))
 		launch_btn.pressed.connect(func() -> void: _launch_scenario(sc_id, idx, sc_path, false))
 		bv.add_child(launch_btn)
-
-	var def_p: String = str(sc.get("default_player", "gaia")).to_upper()
-	var def_r: String = str(sc.get("default_rival", "oracle")).to_upper()
-	var def_btn := Button.new()
-	def_btn.name = "LaunchDefault_%s" % str(sc.get("id", ""))
-	def_btn.text = "⚡ إطلاق المواجهة الافتراضية (%s ضد %s)" % [def_p, def_r]
-	def_btn.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(def_btn, 12)
-	var sc_id_d: String = str(sc.get("id", ""))
-	var sc_path_d: String = str(sc.get("scene_path", ""))
-	def_btn.pressed.connect(func() -> void: _launch_scenario(sc_id_d, 0, sc_path_d, true))
-	v.add_child(def_btn)
 
 	return card
 

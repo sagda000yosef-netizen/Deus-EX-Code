@@ -34,7 +34,6 @@ var _continue_btn: Button = null
 var _root_ctrl: Control = null
 var _hint_lbl: Label = null
 var _conflict_btn: Button = null
-var _gaia_btn: Button = null
 var _commander_btn: Button = null
 var _commander_panel: PanelContainer = null
 var _intro_btn: Button = null
@@ -235,15 +234,6 @@ func _build_ui() -> void:
 	_conflict_btn.pressed.connect(func() -> void: FLOW.open_conflict_hub(get_tree()))
 	footer_h.add_child(_conflict_btn)
 
-	_gaia_btn = Button.new()
-	_gaia_btn.name = "GaiaMissionButton"
-	_gaia_btn.text = LANG.pick("🌿 GAIA Mission", "🌿 مهمة GAIA")
-	_gaia_btn.focus_mode = Control.FOCUS_NONE
-	_gaia_btn.custom_minimum_size = Vector2(150.0, 36.0)
-	DeusUiKit.style_button(_gaia_btn, 12)
-	_gaia_btn.pressed.connect(func() -> void: FLOW.open_gaia_mission(get_tree()))
-	footer_h.add_child(_gaia_btn)
-
 	_commander_btn = Button.new()
 	_commander_btn.name = "CommanderRPGButton"
 	_commander_btn.text = LANG.pick("🧬 Commander & Diplomacy", "🧬 القائد والدبلوماسية")
@@ -359,8 +349,6 @@ func _refresh() -> void:
 		_hint_lbl.text = LANG.pick("Select an unlocked stage to begin. Progress saves automatically.", "اختر مرحلة مفتوحة للبدء. تُحفظ أي مرحلة تكملها تلقائيًا.")
 	if _conflict_btn != null:
 		_conflict_btn.text = LANG.pick("⚔️ Conflict Arenas (5 Factions)", "⚔️ ساحات الصراع (5 فصائل)")
-	if _gaia_btn != null:
-		_gaia_btn.text = LANG.pick("🌿 GAIA Mission", "🌿 مهمة GAIA")
 	if _commander_btn != null:
 		_commander_btn.text = LANG.pick("🧬 Commander & Diplomacy", "🧬 القائد والدبلوماسية")
 	if _intro_btn != null:

@@ -183,8 +183,6 @@ func trigger_light_barrier() -> void:
 	# تحميل كلاس الجدار الهولوجرامي الذي أنشأناه سابقاً
 	var barrier_script: Script = LIGHT_BARRIER_SCRIPT
 	if barrier_script == null:
-		barrier_script = load("res://units/gadgets/light_barrier.gd") as Script
-	if barrier_script == null:
 		push_error("GadgetController: Could not load LightBarrier script.")
 		return
 

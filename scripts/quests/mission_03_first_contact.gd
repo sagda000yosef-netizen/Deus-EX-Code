@@ -124,9 +124,18 @@ func _spawn_mission_entities() -> void:
 
 	# حراس ORACLE الأصليون من كتالوج ORACLE
 	var guard_specs: Array[Dictionary] = [
-		{"cell": alpha_cell + Vector2i(1, 1), "res": UNIT_ORACLE_TROOPER_RES, "sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Guard_01"},
-		{"cell": beta_cell + Vector2i(-1, 1), "res": UNIT_ORACLE_CHAMPION_RES, "sprite": SPRITE_ORACLE_CHAMPION, "scale": 0.145, "off_y": - 24.0, "name": "ORACLE_Seer_02"},
-		{"cell": jammer_cell + Vector2i(-1, 1), "res": UNIT_ORACLE_VEHICLE_RES, "sprite": SPRITE_ORACLE_VEHICLE, "scale": 0.17, "off_y": - 12.0, "name": "ORACLE_Carrier_03"},
+		{
+			"cell": alpha_cell + Vector2i(1, 1), "res": UNIT_ORACLE_TROOPER_RES,
+			"sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Guard_01",
+		},
+		{
+			"cell": beta_cell + Vector2i(-1, 1), "res": UNIT_ORACLE_CHAMPION_RES,
+			"sprite": SPRITE_ORACLE_CHAMPION, "scale": 0.145, "off_y": - 24.0, "name": "ORACLE_Seer_02",
+		},
+		{
+			"cell": jammer_cell + Vector2i(-1, 1), "res": UNIT_ORACLE_VEHICLE_RES,
+			"sprite": SPRITE_ORACLE_VEHICLE, "scale": 0.17, "off_y": - 12.0, "name": "ORACLE_Carrier_03",
+		},
 	]
 	for gs: Dictionary in guard_specs:
 		var g: CharacterBody2D = _spawn_combat_unit(

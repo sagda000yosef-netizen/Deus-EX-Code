@@ -4,6 +4,7 @@ extends Control
 ## قائمة مصغّرة بصور منتجات وترقية المنشأة تظهر عند النقر المزدوج (Double-Click) على أي منشأة على الخريطة.
 
 signal produce_unit_requested(unit_id: String)
+signal build_building_requested(building_id: String)
 signal skill_research_requested(skill_id: String)
 signal building_upgrade_requested(building_id: String)
 signal bank_action_requested(action_id: String)
@@ -176,10 +177,10 @@ func refresh_active() -> void:
 
 	match active_building_id:
 		"deus_command_center":
-			_subtitle_lbl.text = "🏛️ قلعة القيادة DEUS — إنتاج درونات الهندسة والإنقاذ والاستطلاع الإيزومترية:"
-			_add_unit_card("deus_civilian_engineer", "درون هندسة وتعدين DEUS", "40🔩 + 45$", TEX_DEUS_MAINT)
-			_add_unit_card("deus_civilian_drone", "مروحية إسناد وصيانة DEUS", "50🔩 + 55$", TEX_DEUS_MEDEVAC)
-			_add_unit_card("deus_recon_drone", "درون استطلاع DEUS", "60🔩 + 50$", TEX_RECON)
+			_subtitle_lbl.text = "🏛️ قلعة القيادة DEUS — إدارة القاعدة والإنشاءات (إنتاج الوحدات من مصنع الوحدات):"
+			_add_build_card("deus_power_plant", "محطة طاقة DEUS", "120🔩 + 80$", "res://assets/processed/deus/buildings/deus_power_plant.png")
+			_add_build_card("deus_unit_factory", "مصنع وحدات DEUS", "180🔩 + 140$", "res://assets/processed/deus/buildings/deus_unit_factory.png")
+			_add_build_card("deus_mining_cave", "كهف تعدين DEUS", "150🔩 + 110$", "res://assets/processed/deus/buildings/deus_mining_cave.png")
 		"deus_unit_factory":
 			_add_unit_card("deus_recon_drone", "طائرة استطلاع DEUS", "60🔩 + 50$", TEX_RECON)
 			_add_unit_card("deus_combat_bot", "روبوت قتالي DEUS", "90🔩 + 75$", TEX_BOT)
@@ -251,15 +252,17 @@ func _populate_generic_faction_building(building_id: String, fid: String) -> voi
 	var btype: String = building_id.substr(fid.length() + 1) if building_id.begins_with(fid + "_") else building_id
 	match btype:
 		"hq":
-			_subtitle_lbl.text = "🏛️ نواة قيادة %s — إطلاق الدعم الجوي والهندسي:" % f_upper
-			for sp: Dictionary in specs:
-				var slot: String = str(sp.get("slot", ""))
-				if slot in ["maintenance_drone", "medevac_helicopter", "recon_drone"]:
-					var u_res: Resource = load(str(sp.get("res_path", ""))) as Resource
-					var uid: String = str(u_res.get("unit_id")) if u_res != null else ("%s_%s" % [fid, slot])
-					var uname: String = str(u_res.get("display_name_ar")) if u_res != null else uid
-					var cost_a: int = int(u_res.get("alloy_cost")) if u_res != null else 85
-					_add_unit_card(uid, uname, "%d🔩" % cost_a, str(sp.get("sprite_path", "")))
+			_subtitle_lbl.text = "🏛️ قلعة قيادة %s — إدارة القاعدة والإنشاءات (إنتاج الوحدات من مصنع الوحدات):" % f_upper
+			var bld_specs: Array[Array] = [
+				["power_plant", "⚡ محطة الطاقة", "120🔩"],
+				["unit_factory", "⚔️ مصنع الوحدات", "180🔩"],
+				["mining_cave", "⛏️ كهف التعدين", "150🔩"],
+			]
+			for bs: Array in bld_specs:
+				var bk: String = str(bs[0])
+				var full_bid: String = "%s_%s" % [fid, bk]
+				var b_tex: String = "res://assets/processed/%s/buildings/%s.png" % [fid, full_bid]
+				_add_build_card(full_bid, str(bs[1]), str(bs[2]), b_tex)
 		"unit_factory":
 			_subtitle_lbl.text = "⚔️ مصنع وحدات %s — تدريب جميع الألوية والمركبات:" % f_upper
 			for sp: Dictionary in specs:
@@ -271,7 +274,9 @@ func _populate_generic_faction_building(building_id: String, fid: String) -> voi
 		"power_plant":
 			_subtitle_lbl.text = "⚡ محطة الطاقة %s — توفر +80 ⚡ لتشغيل منشآت الفصيل." % f_upper
 		"mining_cave":
-			_subtitle_lbl.text = "⛏️ كهف التعدين %s — يستخلص السبائك والعناصر النادرة باستمرار." % f_upper
+			var rare_f: int = int(mining_system.get("rare_elements")) if mining_system != null else 0
+			var ym_f: float = float(mining_system.get("yield_multiplier")) if mining_system != null else 1.0
+			_subtitle_lbl.text = "⛏️ كهف التعدين %s — الاحتياطي: %d 💎 | الكفاءة: %.0f%%" % [f_upper, rare_f, ym_f * 100.0]
 		"research_center":
 			_subtitle_lbl.text = "🔬 مركز أبحاث %s — يعزز تدفق DATA وتقنيات المزامنة." % f_upper
 		"diplomatic_tower":
@@ -285,6 +290,20 @@ func _populate_generic_faction_building(building_id: String, fid: String) -> voi
 			_subtitle_lbl.text = "🏦 بنك وخزينة %s — يدعم احتياطي السبائك والتمويل المستدام." % f_upper
 		"financial_market":
 			_subtitle_lbl.text = "📈 السوق التجاري %s — يعزّز تدفق الموارد والعائد التجاري." % f_upper
+
+
+func _add_build_card(building_id: String, title: String, cost_lbl: String, tex_path: String) -> void:
+	var locked: bool = false
+	var sub: String = cost_lbl
+	if progression_tree != null:
+		var chk: Dictionary = progression_tree.call("check_building_unlock", building_id)
+		if not bool(chk.get("unlocked", true)):
+			locked = true
+			sub = "🔒 " + str(chk.get("reason", ""))
+	_add_action_card(title, sub, tex_path, locked, func() -> void:
+		build_building_requested.emit(building_id)
+		close_menu()
+	)
 
 
 func _add_unit_card(unit_id: String, title: String, cost_lbl: String, tex_path: String) -> void:

@@ -161,7 +161,11 @@ func refresh() -> void:
 	var lvl: int = int(cs.call("get_commander_level")) if cs != null and cs.has_method("get_commander_level") else 1
 	var xp: int = int(cs.get("commander_xp")) if cs != null else 0
 	var pts: int = int(cs.get("commander_points")) if cs != null else 0
-	var tracks: Dictionary = cs.get("commander_tracks") as Dictionary if cs != null and cs.get("commander_tracks") is Dictionary else COMMANDER_RPG.default_tracks()
+	var tracks: Dictionary = (
+		cs.get("commander_tracks") as Dictionary
+		if cs != null and cs.get("commander_tracks") is Dictionary
+		else COMMANDER_RPG.default_tracks()
+	)
 	var skirm_w: int = int(cs.get("skirmish_wins")) if cs != null else 0
 
 	if _meta_lbl != null:
@@ -278,7 +282,11 @@ func _rebuild_diplomacy(cs: Node) -> void:
 			row.add_child(vlbl)
 
 	var choices_count: int = (cs.get("moral_choices") as Dictionary).size() if cs != null and cs.get("moral_choices") is Dictionary else 0
-	var ending: Dictionary = cs.call("evaluate_campaign_ending", false) as Dictionary if cs != null and cs.has_method("evaluate_campaign_ending") else DECISIONS.get_ending("the_perfect_order")
+	var ending: Dictionary = (
+		cs.call("evaluate_campaign_ending", false) as Dictionary
+		if cs != null and cs.has_method("evaluate_campaign_ending")
+		else DECISIONS.get_ending("the_perfect_order")
+	)
 	var eid: String = str(ending.get("id", "the_perfect_order"))
 	if _ending_title_lbl != null:
 		_ending_title_lbl.text = LANG.pick(

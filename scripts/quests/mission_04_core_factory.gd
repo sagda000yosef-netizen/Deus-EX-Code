@@ -68,7 +68,11 @@ func _get_mission_config() -> Dictionary:
 		"victory_panel_name": "CoreFactoryVictoryPanel",
 		"victory_half_size": Vector2(290.0, 155.0),
 		"victory_title": "✅ MISSION COMPLETE — THE CORE FACTORY",
-		"victory_desc": "تم كسر حصار ORACLE واستخراج أرشيف PRIME CODE من مصنع النواة.\nأُفشل الاختراق، وأصبحت شفرة النظام في حوزة DEUS.\nالمرحلة التالية: المهمة 5 — UNKNOWN CODE.",
+		"victory_desc": (
+			"تم كسر حصار ORACLE واستخراج أرشيف PRIME CODE من مصنع النواة.\n"
+			+ "أُفشل الاختراق، وأصبحت شفرة النظام في حوزة DEUS.\n"
+			+ "المرحلة التالية: المهمة 5 — UNKNOWN CODE."
+		),
 		"victory_next_btn_name": "VictoryNextUnknownCodeButton",
 		"victory_next_btn_text": "▶ الانتقال إلى المهمة 5: UNKNOWN CODE",
 		"victory_btn_width": 360.0,
@@ -134,10 +138,22 @@ func _spawn_mission_entities() -> void:
 
 	# حراس ORACLE + مركبة الحصار (أصول ORACLE الأصلية)
 	var siege_specs: Array[Dictionary] = [
-		{"cell": factory_cell + Vector2i(2, 0), "res": UNIT_ORACLE_CHAMPION_RES, "sprite": SPRITE_ORACLE_CHAMPION, "scale": 0.145, "off_y": - 24.0, "name": "ORACLE_Siege_Seer"},
-		{"cell": factory_cell + Vector2i(-2, 1), "res": UNIT_ORACLE_TROOPER_RES, "sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Siege_01"},
-		{"cell": jammer_cell + Vector2i(1, -1), "res": UNIT_ORACLE_VEHICLE_RES, "sprite": SPRITE_ORACLE_VEHICLE, "scale": 0.17, "off_y": - 12.0, "name": "ORACLE_Siege_Carrier"},
-		{"cell": jammer_cell + Vector2i(-1, 2), "res": UNIT_ORACLE_TROOPER_RES, "sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Siege_02"},
+		{
+			"cell": factory_cell + Vector2i(2, 0), "res": UNIT_ORACLE_CHAMPION_RES,
+			"sprite": SPRITE_ORACLE_CHAMPION, "scale": 0.145, "off_y": - 24.0, "name": "ORACLE_Siege_Seer",
+		},
+		{
+			"cell": factory_cell + Vector2i(-2, 1), "res": UNIT_ORACLE_TROOPER_RES,
+			"sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Siege_01",
+		},
+		{
+			"cell": jammer_cell + Vector2i(1, -1), "res": UNIT_ORACLE_VEHICLE_RES,
+			"sprite": SPRITE_ORACLE_VEHICLE, "scale": 0.17, "off_y": - 12.0, "name": "ORACLE_Siege_Carrier",
+		},
+		{
+			"cell": jammer_cell + Vector2i(-1, 2), "res": UNIT_ORACLE_TROOPER_RES,
+			"sprite": SPRITE_ORACLE_TROOPER, "scale": 0.125, "off_y": - 22.0, "name": "ORACLE_Siege_02",
+		},
 	]
 	for gs: Dictionary in siege_specs:
 		var g: CharacterBody2D = _spawn_combat_unit(

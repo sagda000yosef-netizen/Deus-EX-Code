@@ -109,6 +109,11 @@ func _run_test() -> void:
 			_fail("Missing HUD produce button: ProduceBtn_%s" % uid)
 			return
 
+	# التحقق من أن القلعة لا تنتج الوحدات قبل بناء مصنع الوحدات
+	if mission.call("produce_gaia_unit", "gaia_trooper") != null:
+		_fail("Citadel (gaia_hq) must NOT produce units before gaia_unit_factory is built")
+		return
+
 	# اختبار بناء جميع مباني GAIA الثمانية (HQ + 7 مبانٍ)
 	eco.call("setup_initial", 500, 5000)
 	var catalog: Array = mission.call("_get_building_catalog")
@@ -136,13 +141,16 @@ func _run_test() -> void:
 		_fail("Objectives 1 & 2 should be completed after building infrastructure and training units")
 		return
 
-	# اختبار نقل الخامات والمعادن عبر درون صيانة GAIA (بدلاً من المركبة الحربية) + أولوية الصيانة
+	# اختبار نقل الخامات والمعادن عبر درون التعدين الآلي لـ GAIA + أولوية الصيانة على درون الصيانة
 	var mining_sys: Node2D = mission.get("mining_system") as Node2D
 	if mining_sys == null:
 		_fail("RTSMiningSystem missing in GAIA mission")
 		return
-	if int(mining_sys.call("get_active_cave_count")) < 1 or int(mining_sys.call("get_shuttle_count")) != 0:
-		_fail("GAIA mining cave should register cave without spawning combat vehicle shuttles")
+	if int(mining_sys.call("get_active_cave_count")) < 1 or int(mining_sys.call("get_shuttle_count")) < 1:
+		_fail("GAIA mining cave should register cave and spawn GAIA mining drone shuttle")
+		return
+	if str(mining_sys.get("shuttle_texture_path")).find("gaia_maintenance_drone.png") == -1:
+		_fail("GAIA mining drone shuttle must use native GAIA maintenance drone sprite")
 		return
 	if not bool(maint_drone.get("enable_ore_hauling")):
 		_fail("GAIA maintenance drone must have enable_ore_hauling enabled")

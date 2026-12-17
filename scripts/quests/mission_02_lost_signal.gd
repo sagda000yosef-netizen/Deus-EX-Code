@@ -73,7 +73,11 @@ func _get_mission_config() -> Dictionary:
 		"victory_half_size": Vector2(280.0, 145.0),
 		"victory_icon_path": ICON_PRIME_CHIP,
 		"victory_title": "✅ MISSION COMPLETE — LOST SIGNAL",
-		"victory_desc": "تمت استعادة شبكة اتصالات DEUS وإنقاذ الوحدات المفقودة (ENG-12 و Shield Drone).\nتم فك تردد الإشارة الغامضة: [ THE PRIME CODE ]\nالمرحلة التالية: المهمة 3 — FIRST CONTACT (أول تواصل مباشر مع ORACLE).",
+		"victory_desc": (
+			"تمت استعادة شبكة اتصالات DEUS وإنقاذ الوحدات المفقودة (ENG-12 و Shield Drone).\n"
+			+ "تم فك تردد الإشارة الغامضة: [ THE PRIME CODE ]\n"
+			+ "المرحلة التالية: المهمة 3 — FIRST CONTACT (أول تواصل مباشر مع ORACLE)."
+		),
 		"victory_next_btn_name": "VictoryNextStage03Button",
 		"victory_next_btn_text": "▶ الانتقال إلى المرحلة 3: FIRST CONTACT",
 		"victory_btn_width": 340.0,
@@ -182,7 +186,9 @@ func _spawn_mission_entities() -> void:
 	# 4. وحدات DEUS المفقودة (ENG-12 + درون الصيانة) تبدأ معزولة في حالة STANDBY
 	var strand_cell: Vector2i = MISSION_DATA_RES.get("stranded_squad_cell")
 	var eng_unit: CharacterBody2D = _spawn_combat_unit(UNIT_BOT_RES, "deus", SPRITE_ENG12, strand_cell, "DEUS_Lost_ENG12")
-	var shd_unit: CharacterBody2D = _spawn_combat_unit(UNIT_RECON_RES, "deus", SPRITE_SHIELD_DRN, strand_cell + Vector2i(-1, 1), "DEUS_Lost_ShieldDrone", 0.10, -20.0, true)
+	var shd_unit: CharacterBody2D = _spawn_combat_unit(
+		UNIT_RECON_RES, "deus", SPRITE_SHIELD_DRN, strand_cell + Vector2i(-1, 1), "DEUS_Lost_ShieldDrone", 0.10, -20.0, true
+	)
 	for su: CharacterBody2D in [eng_unit, shd_unit]:
 		su.set("permanent_neutralize_on_zero", true)
 		su.call("apply_sync_disruption", 200.0) # معزولة تمامًا حتى استعادة الشبكة
@@ -208,7 +214,7 @@ func _get_fog_tracked_enemies() -> Array[Node2D]:
 	return _ares_units
 
 
-func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, style: StyleBoxFlat) -> void:
+func _mount_radar_widget(hud_root: Control, top_hbox: HBoxContainer, _style: StyleBoxFlat) -> void:
 	# لوحة الرادار المصغّر التفاعلية (أعلى اليمين — كليك يسار: تحريك الكاميرا | كليك يمين: تحريك الوحدات)
 	var radar_panel := PanelContainer.new()
 	radar_panel.name = "TacticalMinimapPanel"

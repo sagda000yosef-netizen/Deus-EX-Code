@@ -176,7 +176,7 @@ func _physics_process(delta: float) -> void:
 			global_position = _clamp_pos_to_bounds(global_position)
 			_update_visual_rotation(delta)
 			return
-		elif not _has_navigation_order:
+		if not _has_navigation_order:
 			velocity = velocity.move_toward(_repulsion_velocity, maxf(acceleration * 5.0, 1000.0) * delta)
 			move_and_slide()
 			global_position = _clamp_pos_to_bounds(global_position)

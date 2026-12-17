@@ -366,7 +366,9 @@ func _build_mission_hud() -> void:
 		"protocol_btn": top_hbox.get_node_or_null("FactionProtocolButton"),
 	})
 
-	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 48.0, false)
+	radar_widget = RADAR_SCRIPT.mount_collapsible_radar(
+		root, top_hbox, iso_map, units_layer, buildings_layer, rts_camera, selection_manager, null, "top_right", 48.0, false
+	)
 
 	squad_bar = SQUAD_BAR_SCRIPT.new() as PanelContainer
 	root.add_child(squad_bar)

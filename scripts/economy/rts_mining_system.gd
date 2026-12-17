@@ -10,6 +10,13 @@ signal shipment_delivered(amount: int, cave_node: Node2D)
 
 const DRONE_TEX_PATH: String = "res://assets/cyberforge/assets/DRN-Q02_recon_quad.png"
 const DEPTH_PERSP := preload("res://scripts/core/rts_depth_perspective.gd")
+const FACTION_ROUTE_COLORS: Dictionary = {
+	"deus": Color(0.0, 0.85, 1.0, 0.28),
+	"ares": Color(0.98, 0.57, 0.24, 0.30),
+	"gaia": Color(0.0, 1.0, 0.64, 0.34),
+	"oracle": Color(0.70, 0.53, 1.0, 0.30),
+	"prometheus": Color(0.98, 0.75, 0.14, 0.30),
+}
 
 var rare_elements: int = 0
 var shipment_size: int = 12
@@ -35,6 +42,29 @@ func _ready() -> void:
 
 func set_hq_node(hq: Node2D) -> void:
 	_hq_node = hq
+
+
+func configure_for_faction(fid: String) -> void:
+	var low: String = fid.to_lower()
+	var front_p: String = "res://assets/processed/%s/units/%s_maintenance_drone.png" % [low, low]
+	var back_p: String = front_p.replace(".png", "_back.png")
+	shuttle_texture_path = front_p if ResourceLoader.exists(front_p) else DRONE_TEX_PATH
+	shuttle_back_texture_path = back_p if ResourceLoader.exists(back_p) else ""
+	route_line_color = FACTION_ROUTE_COLORS.get(low, Color(0.0, 0.85, 1.0, 0.28)) as Color
+
+
+func reset_system() -> void:
+	for sh: Dictionary in _shuttles:
+		var sp_v: Variant = sh.get("sprite")
+		if is_instance_valid(sp_v) and sp_v is Sprite2D:
+			var sp := sp_v as Sprite2D
+			if sp.get_parent() == self:
+				remove_child(sp)
+			sp.queue_free()
+	_shuttles.clear()
+	_caves.clear()
+	rare_elements = 0
+	queue_redraw()
 
 
 func register_mining_cave(cave: Node2D) -> void:
@@ -77,9 +107,14 @@ func _spawn_shuttle_drone(cave: Node2D) -> void:
 	var sp := Sprite2D.new()
 	sp.name = "MiningShuttle_%d" % _shuttles.size()
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var front_path: String = shuttle_texture_path if (not shuttle_texture_path.is_empty() and ResourceLoader.exists(shuttle_texture_path)) else DRONE_TEX_PATH
+	var front_path: String = (
+		shuttle_texture_path
+		if (not shuttle_texture_path.is_empty() and ResourceLoader.exists(shuttle_texture_path))
+		else DRONE_TEX_PATH
+	)
 	var front_tex: Texture2D = load(front_path) as Texture2D if ResourceLoader.exists(front_path) else null
-	var back_tex: Texture2D = load(shuttle_back_texture_path) as Texture2D if (not shuttle_back_texture_path.is_empty() and ResourceLoader.exists(shuttle_back_texture_path)) else null
+	var has_back: bool = not shuttle_back_texture_path.is_empty() and ResourceLoader.exists(shuttle_back_texture_path)
+	var back_tex: Texture2D = load(shuttle_back_texture_path) as Texture2D if has_back else null
 	if front_tex != null:
 		sp.texture = front_tex
 		var max_d: float = float(maxi(front_tex.get_width(), front_tex.get_height()))

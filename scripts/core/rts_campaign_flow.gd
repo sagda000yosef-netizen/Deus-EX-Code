@@ -41,7 +41,10 @@ const STAGES: Array[Dictionary] = [
 		"chapter_en": "Chapter 1 — THE AWAKENING",
 		"chapter_ar": "الفصل الأول — THE AWAKENING",
 		"brief_en": "Establish direct comms with ORACLE in a silent violet valley: scout, secure both relays, and clear quantum jamming.",
-		"brief_ar": "أقِم أول قناة تواصل مباشر مع نظام ORACLE في وادٍ بنفسجي صامت: استطلع، ثم أمّن نُذُر الاتصال المركزية والطرفية، وكسر التشويش الكمّي لتفتح القناة الرسمية.",
+		"brief_ar": (
+			"أقِم أول قناة تواصل مباشر مع نظام ORACLE في وادٍ بنفسجي صامت: "
+			+ "استطلع، ثم أمّن نُذُر الاتصال المركزية والطرفية، وكسر التشويش الكمّي لتفتح القناة الرسمية."
+		),
 		"faction_ar": "ORACLE",
 		"accent": "#B388FF",
 		"scene_path": "res://scenes/battlefield/mission_03_first_contact.tscn",
@@ -67,7 +70,10 @@ const STAGES: Array[Dictionary] = [
 		"chapter_en": "Chapter 1 — THE AWAKENING",
 		"chapter_ar": "الفصل الأول — THE AWAKENING",
 		"brief_en": "PRIME CODE fragments surface beneath an ancient city. Recover all 3 fragments, repel ORACLE's wave, and decode the cipher.",
-		"brief_ar": "رموز PRIME CODE تظهر في منشأة مدفونة تحت مدينة قديمة. استعد الأجزاء الثلاثة، صُدّ موجة ORACLE الدفاعية، وفك الشيفرة الكاملة لتبدأ عهد الأنظمة الخمسة.",
+		"brief_ar": (
+			"رموز PRIME CODE تظهر في منشأة مدفونة تحت مدينة قديمة. "
+			+ "استعد الأجزاء الثلاثة، صُدّ موجة ORACLE الدفاعية، وفك الشيفرة الكاملة لتبدأ عهد الأنظمة الخمسة."
+		),
 		"faction_ar": "ORACLE",
 		"accent": "#FDE047",
 		"scene_path": "res://scenes/battlefield/mission_05_unknown_code.tscn",
@@ -282,6 +288,9 @@ const CONFLICT_HUB_SCENE: String = "res://scenes/battlefield/conflict_scenarios_
 ## مسار مهمة فصيل GAIA المتكاملة (8 مبانٍ + 6 وحدات).
 const GAIA_MISSION_SCENE: String = "res://scenes/battlefield/mission_gaia_equilibrium.tscn"
 
+## مسار مرحلة مواجهة البطل مع التيريكس الآلي المتمرد (منقولة من DinoTycoon).
+const BOSS_SHOWDOWN_SCENE: String = "res://scenes/boss_showdown/rogue_rex_showdown.tscn"
+
 ## مسار المقدمة السينمائية (شاشة مستقلة بكاميرا/CanvasLayer خاصة بها).
 const INTRO_SCENE: String = "res://scenes/intro/deus_intro_screen.tscn"
 
@@ -386,6 +395,15 @@ static func open_gaia_mission(tree: SceneTree) -> bool:
 	if not ResourceLoader.exists(GAIA_MISSION_SCENE):
 		return false
 	tree.change_scene_to_file(GAIA_MISSION_SCENE)
+	return true
+
+
+## يفتح مرحلة صراع البطل مع السايبر ديناصور المتمرد.
+static func open_boss_showdown(tree: SceneTree, return_scene: String = MAIN_MENU_SCENE) -> bool:
+	if tree == null or not ResourceLoader.exists(BOSS_SHOWDOWN_SCENE):
+		return false
+	Engine.set_meta("boss_showdown_return_scene", return_scene)
+	tree.change_scene_to_file(BOSS_SHOWDOWN_SCENE)
 	return true
 
 

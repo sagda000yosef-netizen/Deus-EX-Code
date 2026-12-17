@@ -18,12 +18,36 @@ static var _cached_unlocks: Dictionary = {}
 ## مزايا دائمة (تُفحص من أي نظام عبر is_perk_unlocked()).
 ## التكلفة بنقاط PRIME CODE من الإنجازات.
 const PERKS: Array[Dictionary] = [
-	{"id": "hero_hp_20", "title_en": "Hero Frame Calibration +20%", "desc_en": "Raises Hero maximum sync capacity to 120", "title_ar": "معايرة هيكل البطل +20%", "desc_ar": "يرفع سعة التزامن القصوى للبطل إلى 120", "icon": "🛡️", "cost": 3},
-	{"id": "hero_speed_15", "title_en": "Hero Thrusters +15%", "desc_en": "Increases Hero base movement speed by 15%", "title_ar": "محركات البطل +15%", "desc_ar": "سرعة حركة البطل الأساسية ترتفع 15%", "icon": "⚡", "cost": 4},
-	{"id": "hero_cooldown_20", "title_en": "Weapon Cooling -20%", "desc_en": "Reduces Hero weapon firing cooldown by 20%", "title_ar": "تبريد السلاح -20%", "desc_ar": "تقليل زمن التبريد بين إطلاقات البطل", "icon": "🔫", "cost": 5},
-	{"id": "start_resources", "title_en": "Opening Grant", "desc_en": "Start each stage with +200 ⚡ and +150 🔩", "title_ar": "تمويل افتتاحي", "desc_ar": "ابدأ كل مرحلة بـ +200 ⚡ و +150 🔩", "icon": "💎", "cost": 6},
-	{"id": "unit_cost_10", "title_en": "Production Discount 10%", "desc_en": "Reduces DEUS unit production cost by 10%", "title_ar": "خصم إنتاج 10%", "desc_ar": "تكلفة وحدات DEUS أقل 10%", "icon": "🏗️", "cost": 8},
-	{"id": "hero_standby_fast", "title_en": "Rapid Recalibration", "desc_en": "Shortens Hero STANDBY recovery from 5s to 3s", "title_ar": "إعادة معايرة سريعة", "desc_ar": "STANDBY يقصر من 5 ثوانٍ إلى 3", "icon": "♻️", "cost": 10},
+	{
+		"id": "hero_hp_20", "title_en": "Hero Frame Calibration +20%",
+		"desc_en": "Raises Hero maximum sync capacity to 120", "title_ar": "معايرة هيكل البطل +20%",
+		"desc_ar": "يرفع سعة التزامن القصوى للبطل إلى 120", "icon": "🛡️", "cost": 3,
+	},
+	{
+		"id": "hero_speed_15", "title_en": "Hero Thrusters +15%",
+		"desc_en": "Increases Hero base movement speed by 15%", "title_ar": "محركات البطل +15%",
+		"desc_ar": "سرعة حركة البطل الأساسية ترتفع 15%", "icon": "⚡", "cost": 4,
+	},
+	{
+		"id": "hero_cooldown_20", "title_en": "Weapon Cooling -20%",
+		"desc_en": "Reduces Hero weapon firing cooldown by 20%", "title_ar": "تبريد السلاح -20%",
+		"desc_ar": "تقليل زمن التبريد بين إطلاقات البطل", "icon": "🔫", "cost": 5,
+	},
+	{
+		"id": "start_resources", "title_en": "Opening Grant",
+		"desc_en": "Start each stage with +200 ⚡ and +150 🔩", "title_ar": "تمويل افتتاحي",
+		"desc_ar": "ابدأ كل مرحلة بـ +200 ⚡ و +150 🔩", "icon": "💎", "cost": 6,
+	},
+	{
+		"id": "unit_cost_10", "title_en": "Production Discount 10%",
+		"desc_en": "Reduces DEUS unit production cost by 10%", "title_ar": "خصم إنتاج 10%",
+		"desc_ar": "تكلفة وحدات DEUS أقل 10%", "icon": "🏗️", "cost": 8,
+	},
+	{
+		"id": "hero_standby_fast", "title_en": "Rapid Recalibration",
+		"desc_en": "Shortens Hero STANDBY recovery from 5s to 3s", "title_ar": "إعادة معايرة سريعة",
+		"desc_ar": "STANDBY يقصر من 5 ثوانٍ إلى 3", "icon": "♻️", "cost": 10,
+	},
 ]
 
 var _rows_vbox: VBoxContainer = null
@@ -92,7 +116,10 @@ func _build_panel() -> void:
 	v.add_child(_points_label)
 
 	_hint_label = Label.new()
-	_hint_label.text = LANG.pick("Earn points from Achievements 🏆 to unlock permanent perks across all stages.", "اكسب النقاط من الإنجازات 🏆 واجعل مزاياك دائمة في كل المراحل.")
+	_hint_label.text = LANG.pick(
+		"Earn points from Achievements 🏆 to unlock permanent perks across all stages.",
+		"اكسب النقاط من الإنجازات 🏆 واجعل مزاياك دائمة في كل المراحل."
+	)
 	DeusUiKit.style_label(_hint_label, 11, DeusUiKit.C_TEXT_DIM)
 	v.add_child(_hint_label)
 	v.add_child(HSeparator.new())
@@ -136,7 +163,10 @@ func _refresh() -> void:
 	if _title_label != null:
 		_title_label.text = LANG.pick("🧬 Progression Tree — PRIME CODE Store", "🧬 شجرة التقدم — متجر PRIME CODE")
 	if _hint_label != null:
-		_hint_label.text = LANG.pick("Earn points from Achievements 🏆 to unlock permanent perks across all stages.", "اكسب النقاط من الإنجازات 🏆 واجعل مزاياك دائمة في كل المراحل.")
+		_hint_label.text = LANG.pick(
+			"Earn points from Achievements 🏆 to unlock permanent perks across all stages.",
+			"اكسب النقاط من الإنجازات 🏆 واجعل مزاياك دائمة في كل المراحل."
+		)
 	if _close_btn != null:
 		_close_btn.text = LANG.pick("✔ Close", "✔ إغلاق")
 
