@@ -1,5 +1,5 @@
 param(
-	[string]$GodotExe = "C:\godot\Godot_v4.7.2-stable_win64_console.exe"
+	[string]$GodotExe = "E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe"
 )
 
 if (-not (Test-Path $GodotExe)) {

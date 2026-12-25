@@ -46,6 +46,8 @@ const MEDEVAC_HELI_SCRIPT := preload("res://scripts/units/rts_medevac_helicopter
 const SCENARIO_NODES := preload("res://scripts/quests/rts_scenario_nodes.gd")
 const VICTORY_EVAL := preload("res://scripts/quests/rts_scenario_victory_evaluator.gd")
 const PENTAGON_UI := preload("res://scripts/quests/rts_scenario_pentagon_ui.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
+const MOBILE_OVERLAY_SCRIPT := preload("res://ui/hud/rts_mobile_touch_overlay.gd")
 
 const CONSTRUCTIBLE_KEYS: Array[String] = [
 	"power_plant",
@@ -98,6 +100,7 @@ var radar_widget: Control = null
 var mission_debrief: Node = null
 var commander_ai: Node = null
 var cyber_warfare: Node2D = null
+var mobile_touch_overlay: CanvasLayer = null
 
 var _player_hq: Node2D = null
 var _rival_hq: Node2D = null
@@ -814,6 +817,25 @@ func _build_victory_panel() -> void:
 	if cyber_warfare != null:
 		cyber_warfare.call("mount_ui", _hud_root, -118.0)
 
+	PLATFORM.apply_window_ui_scale(get_tree())
+	if mobile_touch_overlay == null or not is_instance_valid(mobile_touch_overlay):
+		mobile_touch_overlay = MOBILE_OVERLAY_SCRIPT.new() as CanvasLayer
+		add_child(mobile_touch_overlay)
+	mobile_touch_overlay.call("mount", {
+		"camera": rts_camera,
+		"selection_manager": selection_manager,
+		"building_manager": building_manager,
+		"hero_node": hero_bridge.get("hero_node") if hero_bridge != null else null,
+	})
+	call_deferred("_apply_mobile_hud_polish")
+
+
+func _apply_mobile_hud_polish() -> void:
+	if not is_inside_tree() or _hud_root == null:
+		return
+	var top_bar: Control = _top_hbox.get_parent() as Control if _top_hbox != null else null
+	PLATFORM.apply_hud_mobile_readability(_hud_root, top_bar)
+
 	CLASSIC_FRAME.style_hud_buttons(_hud_root, Color("#C8A45D"))
 
 
@@ -1054,6 +1076,13 @@ func _rebuild_match() -> void:
 		reactive_bg.bind_targets(rts_camera, hero_node)
 	if audio_deck != null:
 		audio_deck.bind_stage_signals(null, selection_manager, null, hero_node)
+	if mobile_touch_overlay != null and is_instance_valid(mobile_touch_overlay):
+		mobile_touch_overlay.call("mount", {
+			"camera": rts_camera,
+			"selection_manager": selection_manager,
+			"building_manager": building_manager,
+			"hero_node": hero_node,
+		})
 
 	# وحدات البداية للاعب
 	var p_roster: Array = p_fac.get("roster", []) as Array

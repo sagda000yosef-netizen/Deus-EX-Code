@@ -1,5 +1,5 @@
 param(
-    [string]$GodotExe = "C:\godot\Godot_v4.7.2-stable_win64_console.exe",
+    [string]$GodotExe = "E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe",
     [string]$Preset = "Windows Desktop",
     [string]$OutExe = "build\windows\DeusExCode.exe"
 )
@@ -16,13 +16,13 @@ if (-not (Test-Path $GodotExe)) {
     exit 1
 }
 
-$tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+$tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
 $tplExe = Join-Path $tplDir "windows_release_x86_64.exe"
 $tplFiles = if (Test-Path $tplDir) { Get-ChildItem $tplDir -File -ErrorAction SilentlyContinue } else { @() }
 if (-not (Test-Path $tplDir) -or $tplFiles.Count -eq 0 -or -not (Test-Path $tplExe)) {
-    Write-Warning "Godot 4.7.2.stable export templates are missing or empty at: $tplDir"
+    Write-Warning "Godot 4.8.stable export templates are missing or empty at: $tplDir"
     Write-Output "To export the Windows EXE:"
-    Write-Output "1. Open Godot 4.7.2 Editor -> Editor -> Manage Export Templates -> Download and Install."
+    Write-Output "1. Open Godot 4.8 Editor -> Editor -> Manage Export Templates -> Download and Install."
     Write-Output "2. Re-run: powershell -ExecutionPolicy Bypass -File tools\build_release_windows.ps1"
     exit 2
 }

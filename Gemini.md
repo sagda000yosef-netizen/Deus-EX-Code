@@ -2,7 +2,7 @@
 
 ## Project Identity
 - Game: DEUS EX CODE – CODE OF GODS
-- Engine: Godot 4.7.2
+- Engine: Godot 4.8
 - Language: GDScript
 - Game Type: 2D Isometric RTS + RPG
 - Initial Faction: DEUS
@@ -45,7 +45,7 @@
 - `data/`
 
 ## Godot Integration
-- Use Godot 4.7.2 compatible resources.
+- Use Godot 4.8 compatible resources.
 - Use res:// paths.
 - Use Sprite2D for static sprites.
 - Use AnimatedSprite2D or SpriteFrames for animations when needed.

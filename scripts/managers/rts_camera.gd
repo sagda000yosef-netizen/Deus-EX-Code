@@ -6,10 +6,12 @@ extends Camera2D
 ## - تقريب نحو مؤشر الماوس (Zoom-to-Cursor) وتنعيم الحركة + تقييد حسب حجم الشاشة
 ## - إشارات مرجعية (Ctrl+F1..F4 للحفظ و F1..F4 للاستدعاء) وإعادة التمركز بـ Home.
 
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
+
 @export var pan_speed: float = 1180.0
 @export var zoom_step: float = 0.12
 @export var min_zoom: float = 0.36
-@export var max_zoom: float = 1.65
+@export var max_zoom: float = 2.10
 @export var zoom_smoothing: float = 16.0
 @export var pan_smoothing: float = 22.0
 @export var fast_pan_multiplier: float = 1.65
@@ -27,6 +29,10 @@ var _desired_position: Vector2 = Vector2.ZERO
 var _is_dragging: bool = false
 var _last_mouse_pos: Vector2 = Vector2.ZERO
 var _bookmarks: Dictionary = {}
+var _touch_points: Dictionary = {}
+var _pinch_active: bool = false
+var _last_pinch_dist: float = 0.0
+var _last_pinch_center: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -44,10 +50,24 @@ func configure_bounds(bounds: Rect2, focus_pos: Vector2) -> void:
 			_target_zoom = 0.84
 		else:
 			_target_zoom = 0.72
+		_target_zoom = clampf(
+			_target_zoom * PLATFORM.get_recommended_camera_zoom_mult(),
+			min_zoom,
+			max_zoom
+		)
 		zoom = Vector2(_target_zoom, _target_zoom)
 	home_position = _clamp_pos(focus_pos)
 	_desired_position = home_position
 	global_position = home_position
+
+
+func zoom_by_step(direction: float) -> void:
+	var zm: float = clampf(float(Engine.get_meta("deus_camera_zoom_mult", 1.0)), 0.5, 2.0)
+	_apply_zoom_delta(zoom_step * direction * zm)
+
+
+func is_multi_touch_active() -> bool:
+	return _touch_points.size() >= 2 or _pinch_active
 
 
 func focus_on(world_pos: Vector2) -> void:
@@ -57,12 +77,57 @@ func focus_on(world_pos: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			_touch_points[st.index] = st.position
+			if _touch_points.size() == 2:
+				var keys: Array = _touch_points.keys()
+				var p0: Vector2 = _touch_points[keys[0]] as Vector2
+				var p1: Vector2 = _touch_points[keys[1]] as Vector2
+				_pinch_active = true
+				_last_pinch_dist = maxf(p0.distance_to(p1), 1.0)
+				_last_pinch_center = (p0 + p1) * 0.5
+				follow_target = null
+				var vp_t: Viewport = get_viewport()
+				if vp_t != null:
+					vp_t.set_input_as_handled()
+		else:
+			_touch_points.erase(st.index)
+			if _touch_points.size() < 2:
+				_pinch_active = false
+		return
+	if event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		_touch_points[sd.index] = sd.position
+		if _touch_points.size() >= 2:
+			var d_keys: Array = _touch_points.keys()
+			var dp0: Vector2 = _touch_points[d_keys[0]] as Vector2
+			var dp1: Vector2 = _touch_points[d_keys[1]] as Vector2
+			var cur_dist: float = maxf(dp0.distance_to(dp1), 1.0)
+			var cur_center: Vector2 = (dp0 + dp1) * 0.5
+			if _pinch_active and _last_pinch_dist > 1.0:
+				var ratio_delta: float = (cur_dist / _last_pinch_dist) - 1.0
+				_apply_zoom_delta_at(ratio_delta * _target_zoom, cur_center)
+				var pan_delta: Vector2 = (cur_center - _last_pinch_center) / maxf(zoom.x, 0.1)
+				_desired_position = _clamp_pos(_desired_position - pan_delta)
+				global_position = _desired_position
+				follow_target = null
+			_pinch_active = true
+			_last_pinch_dist = cur_dist
+			_last_pinch_center = cur_center
+			var vp_d: Viewport = get_viewport()
+			if vp_d != null:
+				vp_d.set_input_as_handled()
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
-			_apply_zoom_delta(zoom_step)
+			var zm_up: float = clampf(float(Engine.get_meta("deus_camera_zoom_mult", 1.0)), 0.5, 2.0)
+			_apply_zoom_delta(zoom_step * zm_up)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_apply_zoom_delta(-zoom_step)
+			var zm_dn: float = clampf(float(Engine.get_meta("deus_camera_zoom_mult", 1.0)), 0.5, 2.0)
+			_apply_zoom_delta(-zoom_step * zm_dn)
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
 			_is_dragging = mb.pressed
 			_last_mouse_pos = mb.position
@@ -89,15 +154,29 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _apply_zoom_delta(step: float) -> void:
+	var anchor := Vector2.ZERO
+	var use_anchor: bool = false
+	if zoom_to_cursor and is_inside_tree():
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			anchor = vp.get_mouse_position()
+			use_anchor = true
+	if use_anchor:
+		_apply_zoom_delta_at(step, anchor)
+	else:
+		_target_zoom = clampf(_target_zoom + step, min_zoom, max_zoom)
+
+
+func _apply_zoom_delta_at(step: float, screen_pos: Vector2) -> void:
 	var old_z: float = _target_zoom
 	var new_z: float = clampf(old_z + step, min_zoom, max_zoom)
 	if is_equal_approx(old_z, new_z):
 		return
-	if zoom_to_cursor and is_inside_tree():
+	if is_inside_tree():
 		var vp: Viewport = get_viewport()
 		if vp != null:
-			var mouse_offset: Vector2 = vp.get_mouse_position() - vp.get_visible_rect().size * 0.5
-			var shift: Vector2 = mouse_offset * (1.0 / old_z - 1.0 / new_z)
+			var offset: Vector2 = screen_pos - vp.get_visible_rect().size * 0.5
+			var shift: Vector2 = offset * (1.0 / old_z - 1.0 / new_z)
 			_desired_position = _clamp_pos(_desired_position + shift)
 	_target_zoom = new_z
 
@@ -112,7 +191,9 @@ func _bookmark_index(keycode: int) -> int:
 
 
 func _get_edge_scroll_vector() -> Vector2:
-	if not edge_scroll_enabled or _is_dragging or not is_inside_tree():
+	if not edge_scroll_enabled or _is_dragging or is_multi_touch_active() or not is_inside_tree():
+		return Vector2.ZERO
+	if PLATFORM.is_mobile():
 		return Vector2.ZERO
 	if DisplayServer.get_name().to_lower().contains("headless"):
 		return Vector2.ZERO
@@ -156,7 +237,8 @@ func _process(delta: float) -> void:
 
 	if move_vec != Vector2.ZERO:
 		follow_target = null
-		var speed_adj: float = pan_speed / maxf(zoom.x, 0.35)
+		var pan_mult: float = clampf(float(Engine.get_meta("deus_camera_pan_mult", 1.0)), 0.5, 2.0)
+		var speed_adj: float = (pan_speed * pan_mult) / maxf(zoom.x, 0.35)
 		if Input.is_key_pressed(KEY_SHIFT):
 			speed_adj *= fast_pan_multiplier
 		_desired_position = _clamp_pos(_desired_position + move_vec.normalized() * speed_adj * delta)

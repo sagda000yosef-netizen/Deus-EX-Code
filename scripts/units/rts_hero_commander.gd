@@ -91,12 +91,20 @@ func _connect_input_hub() -> void:
 		hub.connect("primary_action_triggered", _on_hub_primary_action)
 	if hub.has_signal("quick_slot_triggered") and not hub.is_connected("quick_slot_triggered", _on_hub_quick_slot):
 		hub.connect("quick_slot_triggered", _on_hub_quick_slot)
+	if hub.has_signal("jump_triggered") and not hub.is_connected("jump_triggered", _on_hub_jump_triggered):
+		hub.connect("jump_triggered", _on_hub_jump_triggered)
 
 
 ## [A] / زر الهجوم اللمسي: إطلاق السلاح النشط
 func _on_hub_primary_action() -> void:
 	if direct_control_active and not is_in_standby:
 		fire_active_weapon()
+
+
+## زر القفز اللمسي على الهواتف
+func _on_hub_jump_triggered() -> void:
+	if direct_control_active and not is_in_standby:
+		trigger_jump()
 
 
 ## شرائح السلاح على يد التحكم / الموبايل
@@ -227,10 +235,20 @@ func select_weapon(idx: int) -> void:
 	attack_cooldown = float(WEAPONS[active_weapon_index]["cooldown"]) * _weapon_cooldown_mult
 	attack_range = float(WEAPONS[active_weapon_index]["range"]) if direct_control_active else 360.0
 	_weapon_banner_timer = 1.6
-	if changed:
+	if changed and not _is_audio_deck_connected(weapon_changed):
 		_play_hero_sfx("weapon_switch")
 	weapon_changed.emit(active_weapon_index, str(WEAPONS[active_weapon_index]["name_ar"]))
 	queue_redraw()
+
+
+func _is_audio_deck_connected(sig: Signal) -> bool:
+	for conn: Dictionary in sig.get_connections():
+		var cb: Variant = conn.get("callable", null)
+		if cb is Callable:
+			var target: Object = (cb as Callable).get_object()
+			if target is Node and (target as Node).is_in_group("rts_audio_deck"):
+				return true
+	return false
 
 
 func trigger_jump() -> bool:
@@ -305,7 +323,8 @@ func fire_active_weapon() -> bool:
 
 	_beam_timer = 0.18 if _last_fired_weapon_id == "laser" else 0.14
 	var sfx_key: String = "baton" if _last_fired_weapon_id == "baton" else ("rifle" if _last_fired_weapon_id == "rifle" else "laser_beam")
-	_play_hero_sfx(sfx_key)
+	if not _is_audio_deck_connected(weapon_fired):
+		_play_hero_sfx(sfx_key)
 	weapon_fired.emit(_last_fired_weapon_id, global_position, best_enemy != null)
 	queue_redraw()
 	return true
@@ -451,23 +470,16 @@ func _physics_process(delta: float) -> void:
 				hero_landed.emit(global_position)
 
 	if direct_control_active:
-		# وضعية الانخفاض (Shift) والزحف (Ctrl)
+		var hub: Node = get_node_or_null("/root/PlayerInputHub")
+		# وضعية الانخفاض (Shift) والزحف (Ctrl) مع دعم زر الوضعية على الهاتف
 		if Input.is_key_pressed(KEY_CTRL):
 			current_stance = Stance.CRAWL
 		elif Input.is_key_pressed(KEY_SHIFT):
 			current_stance = Stance.CROUCH
+		elif hub != null and hub.has_method("get_virtual_stance"):
+			current_stance = clampi(int(hub.call("get_virtual_stance")), Stance.STAND, Stance.CRAWL)
 		else:
 			current_stance = Stance.STAND
-
-		# التصويب 360° نحو الماوس (مع دعم عصا التصويب على يد التحكم)
-		var to_mouse: Vector2 = get_global_mouse_position() - global_position
-		if to_mouse.length_squared() > 4.0:
-			aim_direction = to_mouse.normalized()
-		var hub: Node = get_node_or_null("/root/PlayerInputHub")
-		if hub != null and hub.has_method("get_aim_vector"):
-			var pad_aim: Vector2 = hub.call("get_aim_vector", aim_direction) as Vector2
-			if pad_aim.length_squared() > 0.01 and pad_aim != aim_direction:
-				aim_direction = pad_aim.normalized()
 
 		# الحركة: مركز الإدخال (Keyboard + Gamepad + عصا اللمس) ثم كيبورد كاحتياطي
 		var move_in := Vector2.ZERO
@@ -483,12 +495,36 @@ func _physics_process(delta: float) -> void:
 			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 				move_in.x += 1.0
 
+		var v_fire: bool = (
+			hub != null
+			and hub.has_method("is_virtual_fire_held")
+			and bool(hub.call("is_virtual_fire_held"))
+		)
+		var mobile_mode: bool = (
+			hub != null
+			and hub.has_method("should_show_mobile_controls")
+			and bool(hub.call("should_show_mobile_controls"))
+		)
+
+		# التصويب 360° نحو الماوس أو عصا اللمس/التحكم
+		if mobile_mode and not _fire_held:
+			if move_in.length_squared() > 0.04:
+				aim_direction = move_in.normalized()
+		else:
+			var to_mouse: Vector2 = get_global_mouse_position() - global_position
+			if to_mouse.length_squared() > 4.0:
+				aim_direction = to_mouse.normalized()
+		if hub != null and hub.has_method("get_aim_vector"):
+			var pad_aim: Vector2 = hub.call("get_aim_vector", aim_direction) as Vector2
+			if pad_aim.length_squared() > 0.01 and pad_aim != aim_direction:
+				aim_direction = pad_aim.normalized()
+
 		var sprint_now: bool = (is_running or Input.is_key_pressed(KEY_ALT)) and current_stance == Stance.STAND
 		var stance_mult: float = 1.0 if current_stance == Stance.STAND else (0.62 if current_stance == Stance.CROUCH else 0.36)
 		var run_mult: float = run_speed_multiplier if sprint_now else 1.0
 		var air_mult: float = 1.22 if jump_height > 0.5 else 1.0
 		velocity = move_in.normalized() * base_move_speed * stance_mult * run_mult * air_mult if move_in != Vector2.ZERO else Vector2.ZERO
-		if _fire_held and _fire_cooldown <= 0.0:
+		if (_fire_held or v_fire) and _fire_cooldown <= 0.0:
 			fire_active_weapon()
 		else:
 			_auto_react_to_nearby_enemies()

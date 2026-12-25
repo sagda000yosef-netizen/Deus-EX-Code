@@ -1,7 +1,7 @@
 # DEUS EX CODE
 
 > The Code Decides... and You Choose.
-> استراتيجية إيزومترية في الزمن الحقيقي + RPG خيال علمي — Godot 4.7.2 / GDScript.
+> استراتيجية إيزومترية في الزمن الحقيقي + RPG خيال علمي — Godot 4.8 / GDScript.
 
 ---
 
@@ -9,10 +9,10 @@
 
 ```powershell
 # 1) افتح المحرر على المشروع
-C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-code" --editor
+E:\Godot_v4.8-stable\Godot_v4.8-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-code" --editor
 
 # 2) أو شغّل المشهد الرئيسي مباشرة
-C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-code"
+E:\Godot_v4.8-stable\Godot_v4.8-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-code"
 ```
 
 المشهد الرئيسي: `res://scenes/main_menu/deus_main_menu.tscn` (القائمة الرئيسية ← المقدمة السينمائية ← خريطة القطاعات `res://scenes/campaign/sector_map_screen.tscn` والمهام 1–7)
@@ -21,10 +21,10 @@ C:\godot\Godot_v4.7.2-stable_win64.exe --path "e:\Godot_Projects\art\deus-ex-cod
 
 ```powershell
 # تشغيل المشهد الرئيسي 200 إطار والبحث عن أخطاء
-C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --quit-after 200
+E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe --headless --path . --fixed-fps 60 --quit-after 200
 
 # تشغيل اختبار منفرد
-C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script "res://tests/audio_system_test.gd"
+E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe --headless --path . --script "res://tests/audio_system_test.gd"
 ```
 
 ---
@@ -89,7 +89,7 @@ C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script "res
 ### التقاط إطار حقيقي للنافذة (فحص بصري)
 
 ```powershell
-& C:\godot\Godot_v4.7.2-stable_win64_console.exe --path . --resolution 1600x900 `
+& E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe --path . --resolution 1600x900 `
   --script res://tools/capture_frame.gd `
   -- --scene=res://scenes/intro/deus_intro_screen.tscn --after=5 --out=intro.png
 # الصورة تُكتب إلى user:// ثم: %APPDATA%\Godot\app_userdata\Deus Ex Code\intro.png
@@ -101,7 +101,7 @@ C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script "res
 
 إعداد التصدير [export_presets.cfg](export_presets.cfg) جاهز لنسخة **Windows Desktop (`x86_64`)** مع أيقونة `assets/icons/deus_app.ico` واستبعاد أصول التطوير (`assets/originals/*`, `tests/*`, `tools/*`, `docs/*`, `addons/*`). قبل أول تصدير:
 
-1. تأكد من تنزيل قوالب التصدير الفعلية لنسخة `4.7.2.stable` عبر: `Editor → Manage Export Templates → Download and Install` (يجب أن يحتوي `%APPDATA%\Godot\export_templates\4.7.2.stable` على ملفات القوالب وليس مجلدًا فارغًا).
+1. تأكد من تنزيل قوالب التصدير الفعلية لنسخة `4.8.stable` عبر: `Editor → Manage Export Templates → Download and Install` (يجب أن يحتوي `%APPDATA%\Godot\export_templates\4.8.stable` على ملفات القوالب وليس مجلدًا فارغًا).
 2. شغّل أتمتة التصدير:
    ```powershell
    powershell -ExecutionPolicy Bypass -File tools\build_release_windows.ps1

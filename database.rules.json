@@ -11,6 +11,23 @@
         ".read": "auth != null",
         ".write": "auth != null && auth.uid == $uid"
       }
+    },
+    "telemetry": {
+      ".read": false,
+      "sessions": {
+        "$uid": {
+          "$sessionId": {
+            ".write": "auth != null && auth.uid == $uid",
+            ".validate": "newData.hasChildren(['platform', 'demo_version', 'started_at']) && newData.child('platform').isString() && newData.child('platform').val().length <= 16 && newData.child('demo_version').isString() && newData.child('demo_version').val().length <= 24 && (!newData.hasChild('host') || (newData.child('host').isString() && newData.child('host').val().length <= 80)) && (!newData.hasChild('referrer') || (newData.child('referrer').isString() && newData.child('referrer').val().length <= 120)) && (!newData.hasChild('screen') || (newData.child('screen').isString() && newData.child('screen').val().length <= 24)) && (!newData.hasChild('loaded_game') || newData.child('loaded_game').isBoolean())"
+          }
+        }
+      },
+      "unique_players": {
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.hasChildren(['platform', 'demo_version', 'last_seen']) && newData.child('platform').isString() && newData.child('platform').val().length <= 16 && newData.child('demo_version').isString() && newData.child('demo_version').val().length <= 24"
+        }
+      }
     }
   }
 }

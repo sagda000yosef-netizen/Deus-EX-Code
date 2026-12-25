@@ -17,6 +17,7 @@ signal save_failed(reason: String)
 signal commander_rpg_changed()
 signal diplomacy_changed()
 signal ending_unlocked(ending_id: String)
+signal autosave_status_changed(state: String, message: String)
 
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const LOCAL_SAVE_SCRIPT := preload("res://core/local_save_manager.gd")
@@ -56,6 +57,34 @@ var _loaded: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_progress()
+
+
+## يعيد تحميل حالة الحملة بالكامل من القرص (يُستخدم عند تحميل Save Slot).
+func reload_from_disk() -> void:
+	_loaded = false
+	LOCAL_SAVE_SCRIPT.invalidate_cache()
+	completed_stages.clear()
+	stage_stars.clear()
+	stage_best_times.clear()
+	unlocked_factions = {
+		"deus": true,
+		"ares": false,
+		"gaia": false,
+		"oracle": false,
+		"prometheus": false,
+	}
+	last_played_stage_id = ""
+	commander_xp = 0
+	commander_points = 0
+	commander_tracks = COMMANDER_RPG.default_tracks()
+	faction_standing = {"ares": 0, "gaia": 0, "oracle": 0, "prometheus": 0}
+	moral_choices.clear()
+	unlocked_endings.clear()
+	skirmish_wins = 0
+	load_progress()
+	commander_rpg_changed.emit()
+	diplomacy_changed.emit()
+	progress_changed.emit()
 
 
 # === التحميل والحفظ ===
@@ -208,6 +237,15 @@ func complete_stage(stage_id: String) -> bool:
 	mission_completed_global.emit(stage_id, _index_of(stage_id))
 	commander_rpg_changed.emit()
 	progress_changed.emit()
+	if not DisplayServer.get_name().to_lower().contains("headless"):
+		autosave_status_changed.emit("saving", "")
+		var slots_script: GDScript = load("res://core/save_slots_manager.gd") as GDScript
+		if slots_script != null:
+			var res: Dictionary = slots_script.call("save_to_slot", 0, get_viewport(), "Auto-Save — " + stage_id) as Dictionary
+			if bool(res.get("ok", false)):
+				autosave_status_changed.emit("saved", "")
+			else:
+				autosave_status_changed.emit("error", str(res.get("error", "")))
 	return true
 
 
@@ -301,6 +339,7 @@ func _apply_unlocks_for(stage_id: String) -> void:
 			unlock_faction("ares")
 		"mission_05_unknown_code":
 			unlock_faction("oracle")
+			unlock_faction("ares")
 			unlock_faction("gaia")
 			unlock_faction("prometheus")
 		"stage_03_economy_diplomacy":

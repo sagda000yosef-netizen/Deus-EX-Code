@@ -38,13 +38,13 @@ if (-not $SkipTests) {
     Write-Host "=== Step 1: Skipping tests (-SkipTests) ==="
 }
 
-$tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+$tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
 $tplExe = Join-Path $tplDir "windows_release_x86_64.exe"
 $hasTemplates = (Test-Path $tplDir) -and (Test-Path $tplExe)
 
 $zipPath = "build\DeusExCode-$Version-win64.zip"
 if ($DryRun -and -not $hasTemplates) {
-    Write-Warning "Godot 4.7.2.stable export templates are missing at: $tplDir"
+    Write-Warning "Godot 4.8.stable export templates are missing at: $tplDir"
     Write-Host "[DRY-RUN] Would run: powershell -ExecutionPolicy Bypass -File tools\build_release_windows.ps1"
     Write-Host "[DRY-RUN] Would package: build\windows\* -> $zipPath"
 } else {

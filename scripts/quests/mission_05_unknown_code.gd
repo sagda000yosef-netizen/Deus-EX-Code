@@ -12,7 +12,7 @@ const MISSION_DATA_RES := preload("res://data/missions/mission_05_unknown_code_d
 
 const STAGE_ID: String = "mission_05_unknown_code"
 const NEXT_STAGE_SCENE: String = "res://scenes/battlefield/deus_mining_diplomacy_hub.tscn"
-const PREV_STAGE_SCENE: String = "res://scenes/battlefield/mission_04_core_factory.tscn"
+const PREV_STAGE_SCENE: String = "res://scenes/battlefield/mission_02_lost_signal.tscn"
 const FRAGMENTS_REQUIRED: int = 3
 
 var fragments: Array[Node2D] = []
@@ -52,10 +52,10 @@ func _get_mission_config() -> Dictionary:
 		"initial_res_text": "⚡ ENERGY: 0 / 130   |   🔩 ALLOYS: 620",
 		"prev_scene": PREV_STAGE_SCENE,
 		"back_btn_name": "BackCoreFactoryButton",
-		"back_btn_text": "◀ المرحلة 4",
+		"back_btn_text": "◀ المرحلة 2",
 		"next_scene": NEXT_STAGE_SCENE,
 		"next_btn_name": "NextChapterTwoButton",
-		"next_btn_text": "🏦 الفصل الثاني: الاقتصاد والدبلوماسية ▶",
+		"next_btn_text": "🏦 المرحلة 4: الاقتصاد والدبلوماسية ▶",
 		"hero_spawn_cell": Vector2i(5, 6),
 		"default_bg_id": "oracle_signal_sanctum",
 		"protocol_faction": "oracle",
@@ -63,7 +63,7 @@ func _get_mission_config() -> Dictionary:
 		"start_credits": 1200,
 		"obj_panel_size": Vector2(300.0, 200.0),
 		"objectives_header": "أهداف UNKNOWN CODE (Tab للإخفاء)",
-		"pause_title": "المهمة 5: UNKNOWN CODE",
+		"pause_title": "المهمة 3: UNKNOWN CODE",
 		"debrief_par_time": 420.0,
 		"quick_unit_res": UNIT_TANK_RES,
 		"quick_unit_sprite": SPRITE_TANK,

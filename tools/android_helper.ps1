@@ -7,7 +7,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$sdkRoot = Join-Path $env:LOCALAPPDATA "Android\Sdk"
+$sdkRoot = $env:ANDROID_HOME
+if (-not $sdkRoot -or -not (Test-Path $sdkRoot)) { $sdkRoot = $env:ANDROID_SDK_ROOT }
+if (-not $sdkRoot -or -not (Test-Path $sdkRoot)) { $sdkRoot = "E:\Android\Sdk" }
+if (-not (Test-Path $sdkRoot)) { $sdkRoot = Join-Path $env:LOCALAPPDATA "Android\Sdk" }
 $adbExe = Join-Path $sdkRoot "platform-tools\adb.exe"
 if (-not (Test-Path $adbExe)) {
     $adbCmd = Get-Command adb -ErrorAction SilentlyContinue
@@ -20,7 +23,7 @@ if (-not (Test-Path $keytoolExe)) {
     if ($ktCmd) { $keytoolExe = $ktCmd.Source }
 }
 
-$tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+$tplDir = Join-Path $env:APPDATA "Godot\export_templates\4.8.stable"
 
 switch ($Action) {
     "check" {

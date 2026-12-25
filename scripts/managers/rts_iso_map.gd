@@ -1,7 +1,7 @@
 class_name RTSIsoMap
 extends Node2D
 
-## خريطة إيزومترية 2D مبنية على TileMapLayer (Godot 4.7.2) مع تضاريس خيال علمي،
+## خريطة إيزومترية 2D مبنية على TileMapLayer (Godot 4.8) مع تضاريس خيال علمي،
 ## قاعدة DEUS، عقد الموارد، وعوائق فيزيائية للوحدات.
 
 const ISO_GRID := preload("res://scripts/core/iso_grid.gd")

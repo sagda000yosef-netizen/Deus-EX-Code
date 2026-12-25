@@ -1,590 +1,590 @@
 {
-    "res://assets/processed/ares/buildings/ares_bank.png":  [
-                                                                0,
-                                                                0,
-                                                                512,
-                                                                509
-                                                            ],
-    "res://assets/processed/ares/buildings/ares_diplomatic_tower.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            409,
-                                                                            512
-                                                                        ],
-    "res://assets/processed/ares/buildings/ares_financial_market.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            511,
-                                                                            512
-                                                                        ],
-    "res://assets/processed/ares/buildings/ares_hq.png":  [
-                                                              0,
-                                                              0,
-                                                              512,
-                                                              437
-                                                          ],
-    "res://assets/processed/ares/buildings/ares_mining_cave.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       512,
-                                                                       425
-                                                                   ],
-    "res://assets/processed/ares/buildings/ares_power_plant.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       512,
-                                                                       444
-                                                                   ],
-    "res://assets/processed/ares/buildings/ares_research_center.png":  [
-                                                                           0,
-                                                                           0,
-                                                                           512,
-                                                                           446
-                                                                       ],
-    "res://assets/processed/ares/buildings/ares_unit_factory.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        512,
-                                                                        452
-                                                                    ],
-    "res://assets/processed/ares/units/ares_assault_bot.png":  [
-                                                                   1,
-                                                                   1,
-                                                                   278,
-                                                                   510
-                                                               ],
-    "res://assets/processed/ares/units/ares_assault_bot_back.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        290,
-                                                                        512
-                                                                    ],
-    "res://assets/processed/ares/units/ares_heavy_mech.png":  [
-                                                                  1,
-                                                                  1,
-                                                                  423,
-                                                                  510
-                                                              ],
-    "res://assets/processed/ares/units/ares_heavy_mech_back.png":  [
-                                                                       1,
-                                                                       1,
-                                                                       434,
-                                                                       508
-                                                                   ],
-    "res://assets/processed/ares/units/ares_maintenance_drone.png":  [
-                                                                         0,
-                                                                         0,
-                                                                         472,
-                                                                         512
-                                                                     ],
-    "res://assets/processed/ares/units/ares_maintenance_drone_back.png":  [
-                                                                              0,
-                                                                              0,
-                                                                              512,
-                                                                              484
-                                                                          ],
-    "res://assets/processed/ares/units/ares_recon_drone.png":  [
-                                                                   0,
-                                                                   0,
-                                                                   512,
-                                                                   441
-                                                               ],
-    "res://assets/processed/ares/units/ares_recon_drone_back.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        512,
-                                                                        379
-                                                                    ],
-    "res://assets/processed/ares/vehicles/ares_assault_tank.png":  [
-                                                                       1,
-                                                                       1,
-                                                                       510,
-                                                                       366
-                                                                   ],
-    "res://assets/processed/ares/vehicles/ares_assault_tank_back.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            511,
-                                                                            368
-                                                                        ],
-    "res://assets/processed/ares/vehicles/ares_medevac_helicopter.png":  [
-                                                                             0,
-                                                                             0,
-                                                                             512,
-                                                                             466
-                                                                         ],
-    "res://assets/processed/ares/vehicles/ares_medevac_helicopter_back.png":  [
-                                                                                  0,
-                                                                                  0,
-                                                                                  512,
-                                                                                  403
-                                                                              ],
-    "res://assets/processed/deus/buildings/deus_bank.png":  [
-                                                                143,
-                                                                35,
-                                                                1001,
-                                                                781
-                                                            ],
-    "res://assets/processed/deus/buildings/deus_command_center.png":  [
-                                                                          21,
-                                                                          0,
-                                                                          1481,
-                                                                          1024
-                                                                      ],
-    "res://assets/processed/deus/buildings/deus_diplomatic_tower.png":  [
-                                                                            291,
-                                                                            27,
-                                                                            700,
-                                                                            788
-                                                                        ],
-    "res://assets/processed/deus/buildings/deus_financial_market.png":  [
-                                                                            120,
-                                                                            40,
-                                                                            1037,
-                                                                            775
-                                                                        ],
-    "res://assets/processed/deus/buildings/deus_mining_cave.png":  [
-                                                                       108,
-                                                                       29,
-                                                                       1063,
-                                                                       779
-                                                                   ],
-    "res://assets/processed/deus/buildings/deus_power_plant.png":  [
-                                                                       107,
-                                                                       34,
-                                                                       1064,
-                                                                       774
-                                                                   ],
-    "res://assets/processed/deus/buildings/deus_research_center.png":  [
-                                                                           108,
-                                                                           70,
-                                                                           1063,
-                                                                           738
-                                                                       ],
-    "res://assets/processed/deus/buildings/deus_unit_factory.png":  [
-                                                                        108,
-                                                                        31,
-                                                                        1063,
-                                                                        777
-                                                                    ],
-    "res://assets/processed/deus/units/deus_combat_bot.png":  [
-                                                                  446,
-                                                                  21,
-                                                                  528,
-                                                                  802
-                                                              ],
-    "res://assets/processed/deus/units/deus_combat_bot_back.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       460,
-                                                                       802
-                                                                   ],
-    "res://assets/processed/deus/units/deus_maintenance_drone.png":  [
-                                                                         2,
-                                                                         2,
-                                                                         447,
-                                                                         506
-                                                                     ],
-    "res://assets/processed/deus/units/deus_maintenance_drone_back.png":  [
-                                                                              1,
-                                                                              1,
-                                                                              475,
-                                                                              509
-                                                                          ],
-    "res://assets/processed/deus/units/deus_recon_drone.png":  [
-                                                                   125,
-                                                                   44,
-                                                                   969,
-                                                                   653
-                                                               ],
-    "res://assets/processed/deus/units/deus_recon_drone_back.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        969,
-                                                                        520
-                                                                    ],
-    "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png":  [
-                                                                             2,
-                                                                             1,
-                                                                             507,
-                                                                             439
-                                                                         ],
-    "res://assets/processed/deus/vehicles/deus_medevac_helicopter_back.png":  [
-                                                                                  1,
-                                                                                  1,
-                                                                                  508,
-                                                                                  363
-                                                                              ],
-    "res://assets/processed/deus/vehicles/deus_medium_tank.png":  [
-                                                                      68,
-                                                                      65,
-                                                                      1125,
-                                                                      730
-                                                                  ],
-    "res://assets/processed/deus/vehicles/deus_medium_tank_back.png":  [
-                                                                           0,
-                                                                           1,
-                                                                           1124,
-                                                                           823
-                                                                       ],
-    "res://assets/processed/gaia/buildings/gaia_bank.png":  [
-                                                                0,
-                                                                0,
-                                                                511,
-                                                                425
-                                                            ],
-    "res://assets/processed/gaia/buildings/gaia_diplomatic_tower.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            382,
-                                                                            512
-                                                                        ],
-    "res://assets/processed/gaia/buildings/gaia_financial_market.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            511,
-                                                                            486
-                                                                        ],
-    "res://assets/processed/gaia/buildings/gaia_hq.png":  [
-                                                              1,
-                                                              1,
-                                                              510,
-                                                              426
-                                                          ],
-    "res://assets/processed/gaia/buildings/gaia_mining_cave.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       510,
-                                                                       459
-                                                                   ],
-    "res://assets/processed/gaia/buildings/gaia_power_plant.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       511,
-                                                                       471
-                                                                   ],
-    "res://assets/processed/gaia/buildings/gaia_research_center.png":  [
-                                                                           0,
-                                                                           0,
-                                                                           511,
-                                                                           488
-                                                                       ],
-    "res://assets/processed/gaia/buildings/gaia_unit_factory.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        511,
-                                                                        445
-                                                                    ],
-    "res://assets/processed/gaia/units/gaia_champion.png":  [
-                                                                1,
-                                                                1,
-                                                                363,
-                                                                509
-                                                            ],
-    "res://assets/processed/gaia/units/gaia_champion_back.png":  [
-                                                                     0,
-                                                                     0,
-                                                                     457,
-                                                                     512
-                                                                 ],
-    "res://assets/processed/gaia/units/gaia_maintenance_drone.png":  [
-                                                                         0,
-                                                                         0,
-                                                                         510,
-                                                                         453
-                                                                     ],
-    "res://assets/processed/gaia/units/gaia_maintenance_drone_back.png":  [
-                                                                              0,
-                                                                              0,
-                                                                              486,
-                                                                              512
-                                                                          ],
-    "res://assets/processed/gaia/units/gaia_recon_drone.png":  [
-                                                                   0,
-                                                                   0,
-                                                                   511,
-                                                                   488
-                                                               ],
-    "res://assets/processed/gaia/units/gaia_recon_drone_back.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        512,
-                                                                        376
-                                                                    ],
-    "res://assets/processed/gaia/units/gaia_trooper.png":  [
-                                                               1,
-                                                               1,
-                                                               333,
-                                                               510
-                                                           ],
-    "res://assets/processed/gaia/units/gaia_trooper_back.png":  [
-                                                                    0,
-                                                                    0,
-                                                                    308,
-                                                                    512
-                                                                ],
-    "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png":  [
-                                                                             0,
-                                                                             0,
-                                                                             510,
-                                                                             418
-                                                                         ],
-    "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter_back.png":  [
-                                                                                  0,
-                                                                                  0,
-                                                                                  512,
-                                                                                  382
-                                                                              ],
-    "res://assets/processed/gaia/vehicles/gaia_vehicle.png":  [
-                                                                  1,
-                                                                  1,
-                                                                  509,
-                                                                  435
-                                                              ],
-    "res://assets/processed/gaia/vehicles/gaia_vehicle_back.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       511,
-                                                                       444
-                                                                   ],
-    "res://assets/processed/oracle/buildings/oracle_bank.png":  [
-                                                                    0,
-                                                                    0,
-                                                                    512,
-                                                                    406
-                                                                ],
-    "res://assets/processed/oracle/buildings/oracle_diplomatic_tower.png":  [
-                                                                                0,
-                                                                                0,
-                                                                                193,
-                                                                                512
-                                                                            ],
-    "res://assets/processed/oracle/buildings/oracle_financial_market.png":  [
-                                                                                0,
-                                                                                0,
-                                                                                512,
-                                                                                391
-                                                                            ],
-    "res://assets/processed/oracle/buildings/oracle_hq.png":  [
-                                                                  1,
-                                                                  1,
-                                                                  374,
-                                                                  510
-                                                              ],
-    "res://assets/processed/oracle/buildings/oracle_mining_cave.png":  [
-                                                                           0,
-                                                                           0,
-                                                                           511,
-                                                                           509
-                                                                       ],
-    "res://assets/processed/oracle/buildings/oracle_power_plant.png":  [
-                                                                           0,
-                                                                           0,
-                                                                           466,
-                                                                           511
-                                                                       ],
-    "res://assets/processed/oracle/buildings/oracle_research_center.png":  [
-                                                                               0,
-                                                                               0,
-                                                                               512,
-                                                                               366
-                                                                           ],
-    "res://assets/processed/oracle/buildings/oracle_unit_factory.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            456,
-                                                                            512
-                                                                        ],
-    "res://assets/processed/oracle/units/oracle_champion.png":  [
-                                                                    1,
-                                                                    1,
-                                                                    376,
-                                                                    509
-                                                                ],
-    "res://assets/processed/oracle/units/oracle_champion_back.png":  [
-                                                                         0,
-                                                                         0,
-                                                                         304,
-                                                                         512
-                                                                     ],
-    "res://assets/processed/oracle/units/oracle_maintenance_drone.png":  [
-                                                                             0,
-                                                                             0,
-                                                                             512,
-                                                                             512
-                                                                         ],
-    "res://assets/processed/oracle/units/oracle_maintenance_drone_back.png":  [
-                                                                                  0,
-                                                                                  0,
-                                                                                  512,
-                                                                                  456
-                                                                              ],
-    "res://assets/processed/oracle/units/oracle_recon_drone.png":  [
-                                                                       0,
-                                                                       0,
-                                                                       512,
-                                                                       461
-                                                                   ],
-    "res://assets/processed/oracle/units/oracle_recon_drone_back.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            512,
-                                                                            306
-                                                                        ],
-    "res://assets/processed/oracle/units/oracle_trooper.png":  [
-                                                                   1,
-                                                                   1,
-                                                                   354,
-                                                                   509
-                                                               ],
-    "res://assets/processed/oracle/units/oracle_trooper_back.png":  [
-                                                                        0,
-                                                                        0,
-                                                                        340,
-                                                                        512
-                                                                    ],
-    "res://assets/processed/oracle/vehicles/oracle_medevac_helicopter.png":  [
-                                                                                 0,
-                                                                                 0,
-                                                                                 512,
-                                                                                 342
-                                                                             ],
-    "res://assets/processed/oracle/vehicles/oracle_medevac_helicopter_back.png":  [
-                                                                                      0,
-                                                                                      0,
-                                                                                      512,
-                                                                                      333
-                                                                                  ],
-    "res://assets/processed/oracle/vehicles/oracle_vehicle.png":  [
-                                                                      1,
-                                                                      1,
-                                                                      507,
-                                                                      369
-                                                                  ],
-    "res://assets/processed/oracle/vehicles/oracle_vehicle_back.png":  [
-                                                                           0,
-                                                                           0,
-                                                                           512,
-                                                                           362
-                                                                       ],
-    "res://assets/processed/prometheus/buildings/prometheus_bank.png":  [
-                                                                            0,
-                                                                            0,
-                                                                            512,
-                                                                            419
-                                                                        ],
-    "res://assets/processed/prometheus/buildings/prometheus_diplomatic_tower.png":  [
-                                                                                        0,
-                                                                                        0,
-                                                                                        192,
-                                                                                        512
-                                                                                    ],
-    "res://assets/processed/prometheus/buildings/prometheus_financial_market.png":  [
-                                                                                        0,
-                                                                                        0,
-                                                                                        512,
-                                                                                        411
-                                                                                    ],
-    "res://assets/processed/prometheus/buildings/prometheus_hq.png":  [
-                                                                          1,
-                                                                          2,
-                                                                          486,
-                                                                          506
-                                                                      ],
-    "res://assets/processed/prometheus/buildings/prometheus_mining_cave.png":  [
-                                                                                   0,
-                                                                                   0,
-                                                                                   512,
-                                                                                   463
-                                                                               ],
-    "res://assets/processed/prometheus/buildings/prometheus_power_plant.png":  [
-                                                                                   0,
-                                                                                   0,
-                                                                                   512,
-                                                                                   292
-                                                                               ],
-    "res://assets/processed/prometheus/buildings/prometheus_research_center.png":  [
-                                                                                       0,
-                                                                                       0,
-                                                                                       490,
-                                                                                       512
-                                                                                   ],
-    "res://assets/processed/prometheus/buildings/prometheus_unit_factory.png":  [
-                                                                                    0,
-                                                                                    0,
-                                                                                    512,
-                                                                                    448
-                                                                                ],
-    "res://assets/processed/prometheus/units/prometheus_champion.png":  [
-                                                                            1,
-                                                                            1,
-                                                                            418,
-                                                                            508
-                                                                        ],
-    "res://assets/processed/prometheus/units/prometheus_champion_back.png":  [
-                                                                                 0,
-                                                                                 0,
-                                                                                 438,
-                                                                                 512
-                                                                             ],
-    "res://assets/processed/prometheus/units/prometheus_maintenance_drone.png":  [
-                                                                                     0,
-                                                                                     0,
-                                                                                     512,
-                                                                                     365
-                                                                                 ],
-    "res://assets/processed/prometheus/units/prometheus_maintenance_drone_back.png":  [
-                                                                                          0,
-                                                                                          0,
-                                                                                          512,
-                                                                                          302
-                                                                                      ],
-    "res://assets/processed/prometheus/units/prometheus_recon_drone.png":  [
-                                                                               0,
-                                                                               0,
-                                                                               512,
-                                                                               333
-                                                                           ],
-    "res://assets/processed/prometheus/units/prometheus_recon_drone_back.png":  [
-                                                                                    0,
-                                                                                    0,
-                                                                                    512,
-                                                                                    323
-                                                                                ],
-    "res://assets/processed/prometheus/units/prometheus_trooper.png":  [
-                                                                           2,
-                                                                           2,
-                                                                           477,
-                                                                           507
-                                                                       ],
-    "res://assets/processed/prometheus/units/prometheus_trooper_back.png":  [
-                                                                                0,
-                                                                                0,
-                                                                                322,
-                                                                                512
-                                                                            ],
-    "res://assets/processed/prometheus/vehicles/prometheus_medevac_helicopter.png":  [
-                                                                                         0,
-                                                                                         0,
-                                                                                         512,
-                                                                                         341
-                                                                                     ],
-    "res://assets/processed/prometheus/vehicles/prometheus_medevac_helicopter_back.png":  [
-                                                                                              0,
-                                                                                              0,
-                                                                                              512,
-                                                                                              325
-                                                                                          ],
-    "res://assets/processed/prometheus/vehicles/prometheus_vehicle.png":  [
-                                                                              1,
-                                                                              1,
-                                                                              510,
-                                                                              338
-                                                                          ],
-    "res://assets/processed/prometheus/vehicles/prometheus_vehicle_back.png":  [
-                                                                                   0,
-                                                                                   0,
-                                                                                   512,
-                                                                                   300
-                                                                               ]
+  "res://assets/processed/ares/buildings/ares_bank.png": [
+    0,
+    0,
+    512,
+    509
+  ],
+  "res://assets/processed/ares/buildings/ares_diplomatic_tower.png": [
+    0,
+    0,
+    409,
+    512
+  ],
+  "res://assets/processed/ares/buildings/ares_financial_market.png": [
+    0,
+    0,
+    511,
+    512
+  ],
+  "res://assets/processed/ares/buildings/ares_hq.png": [
+    0,
+    0,
+    512,
+    437
+  ],
+  "res://assets/processed/ares/buildings/ares_mining_cave.png": [
+    0,
+    0,
+    512,
+    425
+  ],
+  "res://assets/processed/ares/buildings/ares_power_plant.png": [
+    0,
+    0,
+    512,
+    444
+  ],
+  "res://assets/processed/ares/buildings/ares_research_center.png": [
+    0,
+    0,
+    512,
+    446
+  ],
+  "res://assets/processed/ares/buildings/ares_unit_factory.png": [
+    0,
+    0,
+    512,
+    452
+  ],
+  "res://assets/processed/ares/units/ares_assault_bot.png": [
+    1,
+    1,
+    278,
+    510
+  ],
+  "res://assets/processed/ares/units/ares_assault_bot_back.png": [
+    0,
+    0,
+    290,
+    512
+  ],
+  "res://assets/processed/ares/units/ares_heavy_mech.png": [
+    1,
+    1,
+    423,
+    510
+  ],
+  "res://assets/processed/ares/units/ares_heavy_mech_back.png": [
+    1,
+    1,
+    434,
+    508
+  ],
+  "res://assets/processed/ares/units/ares_maintenance_drone.png": [
+    0,
+    0,
+    472,
+    512
+  ],
+  "res://assets/processed/ares/units/ares_maintenance_drone_back.png": [
+    0,
+    0,
+    512,
+    484
+  ],
+  "res://assets/processed/ares/units/ares_recon_drone.png": [
+    0,
+    0,
+    512,
+    441
+  ],
+  "res://assets/processed/ares/units/ares_recon_drone_back.png": [
+    0,
+    0,
+    512,
+    379
+  ],
+  "res://assets/processed/ares/vehicles/ares_assault_tank.png": [
+    1,
+    1,
+    510,
+    366
+  ],
+  "res://assets/processed/ares/vehicles/ares_assault_tank_back.png": [
+    0,
+    0,
+    511,
+    368
+  ],
+  "res://assets/processed/ares/vehicles/ares_medevac_helicopter.png": [
+    0,
+    0,
+    512,
+    466
+  ],
+  "res://assets/processed/ares/vehicles/ares_medevac_helicopter_back.png": [
+    0,
+    0,
+    512,
+    403
+  ],
+  "res://assets/processed/deus/buildings/deus_bank.png": [
+    113,
+    26,
+    816,
+    638
+  ],
+  "res://assets/processed/deus/buildings/deus_command_center.png": [
+    14,
+    0,
+    987,
+    683
+  ],
+  "res://assets/processed/deus/buildings/deus_diplomatic_tower.png": [
+    233,
+    19,
+    572,
+    644
+  ],
+  "res://assets/processed/deus/buildings/deus_financial_market.png": [
+    95,
+    30,
+    845,
+    633
+  ],
+  "res://assets/processed/deus/buildings/deus_mining_cave.png": [
+    85,
+    21,
+    866,
+    636
+  ],
+  "res://assets/processed/deus/buildings/deus_power_plant.png": [
+    84,
+    25,
+    867,
+    632
+  ],
+  "res://assets/processed/deus/buildings/deus_research_center.png": [
+    85,
+    54,
+    866,
+    603
+  ],
+  "res://assets/processed/deus/buildings/deus_unit_factory.png": [
+    85,
+    23,
+    866,
+    634
+  ],
+  "res://assets/processed/deus/units/deus_combat_bot.png": [
+    359,
+    15,
+    433,
+    654
+  ],
+  "res://assets/processed/deus/units/deus_combat_bot_back.png": [
+    0,
+    0,
+    460,
+    802
+  ],
+  "res://assets/processed/deus/units/deus_maintenance_drone.png": [
+    2,
+    2,
+    447,
+    506
+  ],
+  "res://assets/processed/deus/units/deus_maintenance_drone_back.png": [
+    1,
+    1,
+    475,
+    509
+  ],
+  "res://assets/processed/deus/units/deus_recon_drone.png": [
+    99,
+    33,
+    790,
+    534
+  ],
+  "res://assets/processed/deus/units/deus_recon_drone_back.png": [
+    0,
+    0,
+    969,
+    520
+  ],
+  "res://assets/processed/deus/vehicles/deus_medevac_helicopter.png": [
+    2,
+    1,
+    507,
+    439
+  ],
+  "res://assets/processed/deus/vehicles/deus_medevac_helicopter_back.png": [
+    1,
+    1,
+    508,
+    363
+  ],
+  "res://assets/processed/deus/vehicles/deus_medium_tank.png": [
+    53,
+    50,
+    916,
+    596
+  ],
+  "res://assets/processed/deus/vehicles/deus_medium_tank_back.png": [
+    0,
+    0,
+    1024,
+    751
+  ],
+  "res://assets/processed/gaia/buildings/gaia_bank.png": [
+    0,
+    0,
+    511,
+    425
+  ],
+  "res://assets/processed/gaia/buildings/gaia_diplomatic_tower.png": [
+    0,
+    0,
+    382,
+    512
+  ],
+  "res://assets/processed/gaia/buildings/gaia_financial_market.png": [
+    0,
+    0,
+    511,
+    486
+  ],
+  "res://assets/processed/gaia/buildings/gaia_hq.png": [
+    1,
+    1,
+    510,
+    426
+  ],
+  "res://assets/processed/gaia/buildings/gaia_mining_cave.png": [
+    0,
+    0,
+    510,
+    459
+  ],
+  "res://assets/processed/gaia/buildings/gaia_power_plant.png": [
+    0,
+    0,
+    511,
+    471
+  ],
+  "res://assets/processed/gaia/buildings/gaia_research_center.png": [
+    0,
+    0,
+    511,
+    488
+  ],
+  "res://assets/processed/gaia/buildings/gaia_unit_factory.png": [
+    0,
+    0,
+    511,
+    445
+  ],
+  "res://assets/processed/gaia/units/gaia_champion.png": [
+    1,
+    1,
+    363,
+    509
+  ],
+  "res://assets/processed/gaia/units/gaia_champion_back.png": [
+    0,
+    0,
+    457,
+    512
+  ],
+  "res://assets/processed/gaia/units/gaia_maintenance_drone.png": [
+    0,
+    0,
+    510,
+    453
+  ],
+  "res://assets/processed/gaia/units/gaia_maintenance_drone_back.png": [
+    0,
+    0,
+    486,
+    512
+  ],
+  "res://assets/processed/gaia/units/gaia_recon_drone.png": [
+    0,
+    0,
+    511,
+    488
+  ],
+  "res://assets/processed/gaia/units/gaia_recon_drone_back.png": [
+    0,
+    0,
+    512,
+    376
+  ],
+  "res://assets/processed/gaia/units/gaia_trooper.png": [
+    1,
+    1,
+    333,
+    510
+  ],
+  "res://assets/processed/gaia/units/gaia_trooper_back.png": [
+    0,
+    0,
+    308,
+    512
+  ],
+  "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter.png": [
+    0,
+    0,
+    510,
+    418
+  ],
+  "res://assets/processed/gaia/vehicles/gaia_medevac_helicopter_back.png": [
+    0,
+    0,
+    512,
+    382
+  ],
+  "res://assets/processed/gaia/vehicles/gaia_vehicle.png": [
+    1,
+    1,
+    509,
+    435
+  ],
+  "res://assets/processed/gaia/vehicles/gaia_vehicle_back.png": [
+    0,
+    0,
+    511,
+    444
+  ],
+  "res://assets/processed/oracle/buildings/oracle_bank.png": [
+    0,
+    0,
+    512,
+    406
+  ],
+  "res://assets/processed/oracle/buildings/oracle_diplomatic_tower.png": [
+    0,
+    0,
+    193,
+    512
+  ],
+  "res://assets/processed/oracle/buildings/oracle_financial_market.png": [
+    0,
+    0,
+    512,
+    391
+  ],
+  "res://assets/processed/oracle/buildings/oracle_hq.png": [
+    1,
+    1,
+    374,
+    510
+  ],
+  "res://assets/processed/oracle/buildings/oracle_mining_cave.png": [
+    0,
+    0,
+    511,
+    509
+  ],
+  "res://assets/processed/oracle/buildings/oracle_power_plant.png": [
+    0,
+    0,
+    466,
+    511
+  ],
+  "res://assets/processed/oracle/buildings/oracle_research_center.png": [
+    0,
+    0,
+    512,
+    366
+  ],
+  "res://assets/processed/oracle/buildings/oracle_unit_factory.png": [
+    0,
+    0,
+    456,
+    512
+  ],
+  "res://assets/processed/oracle/units/oracle_champion.png": [
+    1,
+    1,
+    376,
+    509
+  ],
+  "res://assets/processed/oracle/units/oracle_champion_back.png": [
+    0,
+    0,
+    304,
+    512
+  ],
+  "res://assets/processed/oracle/units/oracle_maintenance_drone.png": [
+    0,
+    0,
+    512,
+    512
+  ],
+  "res://assets/processed/oracle/units/oracle_maintenance_drone_back.png": [
+    0,
+    0,
+    512,
+    456
+  ],
+  "res://assets/processed/oracle/units/oracle_recon_drone.png": [
+    0,
+    0,
+    512,
+    461
+  ],
+  "res://assets/processed/oracle/units/oracle_recon_drone_back.png": [
+    0,
+    0,
+    512,
+    306
+  ],
+  "res://assets/processed/oracle/units/oracle_trooper.png": [
+    1,
+    1,
+    354,
+    509
+  ],
+  "res://assets/processed/oracle/units/oracle_trooper_back.png": [
+    0,
+    0,
+    340,
+    512
+  ],
+  "res://assets/processed/oracle/vehicles/oracle_medevac_helicopter.png": [
+    0,
+    0,
+    512,
+    342
+  ],
+  "res://assets/processed/oracle/vehicles/oracle_medevac_helicopter_back.png": [
+    0,
+    0,
+    512,
+    333
+  ],
+  "res://assets/processed/oracle/vehicles/oracle_vehicle.png": [
+    1,
+    1,
+    507,
+    369
+  ],
+  "res://assets/processed/oracle/vehicles/oracle_vehicle_back.png": [
+    0,
+    0,
+    512,
+    362
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_bank.png": [
+    0,
+    0,
+    512,
+    419
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_diplomatic_tower.png": [
+    0,
+    0,
+    192,
+    512
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_financial_market.png": [
+    0,
+    0,
+    512,
+    411
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_hq.png": [
+    1,
+    2,
+    486,
+    506
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_mining_cave.png": [
+    0,
+    0,
+    512,
+    463
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_power_plant.png": [
+    0,
+    0,
+    512,
+    292
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_research_center.png": [
+    0,
+    0,
+    490,
+    512
+  ],
+  "res://assets/processed/prometheus/buildings/prometheus_unit_factory.png": [
+    0,
+    0,
+    512,
+    448
+  ],
+  "res://assets/processed/prometheus/units/prometheus_champion.png": [
+    1,
+    1,
+    418,
+    508
+  ],
+  "res://assets/processed/prometheus/units/prometheus_champion_back.png": [
+    0,
+    0,
+    438,
+    512
+  ],
+  "res://assets/processed/prometheus/units/prometheus_maintenance_drone.png": [
+    0,
+    0,
+    512,
+    365
+  ],
+  "res://assets/processed/prometheus/units/prometheus_maintenance_drone_back.png": [
+    0,
+    0,
+    512,
+    302
+  ],
+  "res://assets/processed/prometheus/units/prometheus_recon_drone.png": [
+    0,
+    0,
+    512,
+    333
+  ],
+  "res://assets/processed/prometheus/units/prometheus_recon_drone_back.png": [
+    0,
+    0,
+    512,
+    323
+  ],
+  "res://assets/processed/prometheus/units/prometheus_trooper.png": [
+    2,
+    2,
+    477,
+    507
+  ],
+  "res://assets/processed/prometheus/units/prometheus_trooper_back.png": [
+    0,
+    0,
+    322,
+    512
+  ],
+  "res://assets/processed/prometheus/vehicles/prometheus_medevac_helicopter.png": [
+    0,
+    0,
+    512,
+    341
+  ],
+  "res://assets/processed/prometheus/vehicles/prometheus_medevac_helicopter_back.png": [
+    0,
+    0,
+    512,
+    325
+  ],
+  "res://assets/processed/prometheus/vehicles/prometheus_vehicle.png": [
+    1,
+    1,
+    510,
+    338
+  ],
+  "res://assets/processed/prometheus/vehicles/prometheus_vehicle_back.png": [
+    0,
+    0,
+    512,
+    300
+  ]
 }

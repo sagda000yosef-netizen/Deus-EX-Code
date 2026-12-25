@@ -15,6 +15,87 @@ const LANG := preload("res://scripts/core/rts_language.gd")
 const UI_KIT := preload("res://ui/deus_ui_kit.gd")
 const TEXTS := preload("res://scenes/boss_showdown/boss_showdown_texts.gd")
 const WEAPON_CATALOG := preload("res://scenes/boss_showdown/boss_weapon_catalog.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
+
+
+class BossTouchJoystick:
+	extends Control
+
+	signal stick_changed(dir: Vector2)
+
+	var max_radius: float = 46.0
+	var _dragging: bool = false
+	var _touch_index: int = -1
+	var _knob_offset: Vector2 = Vector2.ZERO
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		custom_minimum_size = Vector2(138.0, 138.0)
+
+	func _exit_tree() -> void:
+		_reset_stick()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_VISIBILITY_CHANGED and not visible:
+			_reset_stick()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			var st := event as InputEventScreenTouch
+			if st.pressed and _touch_index == -1:
+				_touch_index = st.index
+				_dragging = true
+				_update_stick(st.position)
+				accept_event()
+			elif not st.pressed and st.index == _touch_index:
+				_reset_stick()
+				accept_event()
+		elif event is InputEventScreenDrag:
+			var sd := event as InputEventScreenDrag
+			if _dragging and sd.index == _touch_index:
+				_update_stick(sd.position)
+				accept_event()
+		elif event is InputEventMouseButton:
+			if event.device == InputEvent.DEVICE_ID_EMULATION or _touch_index != -1:
+				return
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					_dragging = true
+					_update_stick(mb.position)
+					accept_event()
+				elif _dragging:
+					_reset_stick()
+					accept_event()
+		elif event is InputEventMouseMotion and _dragging:
+			if event.device == InputEvent.DEVICE_ID_EMULATION or _touch_index != -1:
+				return
+			var mm := event as InputEventMouseMotion
+			_update_stick(mm.position)
+			accept_event()
+
+	func _update_stick(local_pos: Vector2) -> void:
+		var center: Vector2 = size * 0.5
+		_knob_offset = (local_pos - center).limit_length(max_radius)
+		stick_changed.emit(_knob_offset / maxf(max_radius, 1.0))
+		queue_redraw()
+
+	func _reset_stick() -> void:
+		_dragging = false
+		_touch_index = -1
+		_knob_offset = Vector2.ZERO
+		stick_changed.emit(Vector2.ZERO)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center: Vector2 = size * 0.5
+		var ring_col: Color = Color("#00F5D4") if not _dragging else Color("#FFD93D")
+		draw_circle(center, max_radius + 14.0, Color(0.05, 0.08, 0.16, 0.72))
+		draw_arc(center, max_radius + 14.0, 0.0, TAU, 36, ring_col, 2.4, true)
+		var knob_pos: Vector2 = center + _knob_offset
+		draw_circle(knob_pos, 22.0, Color(0.0, 0.96, 0.83, 0.35 if not _dragging else 0.52))
+		draw_arc(knob_pos, 22.0, 0.0, TAU, 24, ring_col, 2.4, true)
+		draw_circle(knob_pos, 7.0, Color.WHITE)
 
 const UI_DIR: String = "res://assets/boss_showdown/ui/"
 const BG_PANEL := Color(0.05, 0.08, 0.16, 0.88)
@@ -46,7 +127,7 @@ var _mute_btn: Button = null
 var _exit_btn: Button = null
 var _hint_lbl: Label = null
 var _banner_lbl: Label = null
-var _mobile_panel: GridContainer = null
+var _mobile_panel: HBoxContainer = null
 
 var _weapon_cards: Array[Dictionary] = []
 var _end_overlay: Control = null
@@ -389,45 +470,35 @@ func _build_weapon_dock(root_ctrl: Control) -> void:
 
 
 func _build_mobile_controls(root_ctrl: Control) -> void:
-	_mobile_panel = GridContainer.new()
+	_mobile_panel = HBoxContainer.new()
 	_mobile_panel.name = "MobileTouchPad"
-	_mobile_panel.columns = 3
-	_mobile_panel.visible = false
+	_mobile_panel.visible = PLATFORM.is_mobile() or PLATFORM.is_touch_ui_enabled()
 	_mobile_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_mobile_panel.offset_left = 14.0
-	_mobile_panel.offset_top = -120.0
-	_mobile_panel.offset_bottom = -12.0
-	_mobile_panel.add_theme_constant_override("h_separation", 4)
-	_mobile_panel.add_theme_constant_override("v_separation", 4)
+	_mobile_panel.offset_left = 16.0
+	_mobile_panel.offset_top = -156.0
+	_mobile_panel.offset_right = 236.0
+	_mobile_panel.offset_bottom = -14.0
+	_mobile_panel.add_theme_constant_override("separation", 10)
+	_mobile_panel.alignment = BoxContainer.ALIGNMENT_END
 	root_ctrl.add_child(_mobile_panel)
 
-	var jump_btn := _make_btn("⬆", COLOR_CYAN, Vector2(40.0, 34.0))
+	var joy := BossTouchJoystick.new()
+	joy.name = "BossTouchJoystick"
+	joy.stick_changed.connect(func(d: Vector2) -> void: move_vec_changed.emit(d))
+	_mobile_panel.add_child(joy)
+
+	var act_col := VBoxContainer.new()
+	act_col.add_theme_constant_override("separation", 8)
+	act_col.alignment = BoxContainer.ALIGNMENT_END
+	_mobile_panel.add_child(act_col)
+
+	var jump_btn := _make_btn("⬆", COLOR_CYAN, Vector2(56.0, 52.0))
 	jump_btn.pressed.connect(func() -> void: jump_pressed.emit())
-	_mobile_panel.add_child(jump_btn)
+	act_col.add_child(jump_btn)
 
-	var up_btn := _make_btn("▲", COLOR_CYAN, Vector2(40.0, 34.0))
-	up_btn.button_down.connect(func() -> void: move_vec_changed.emit(Vector2(0.0, -1.0)))
-	up_btn.button_up.connect(func() -> void: move_vec_changed.emit(Vector2.ZERO))
-	_mobile_panel.add_child(up_btn)
-
-	var dash_btn := _make_btn("⚡", COLOR_GOLD, Vector2(40.0, 34.0))
+	var dash_btn := _make_btn("⚡", COLOR_GOLD, Vector2(56.0, 52.0))
 	dash_btn.pressed.connect(func() -> void: dash_pressed.emit())
-	_mobile_panel.add_child(dash_btn)
-
-	var left_btn := _make_btn("◀", COLOR_CYAN, Vector2(40.0, 34.0))
-	left_btn.button_down.connect(func() -> void: move_vec_changed.emit(Vector2(-1.0, 0.0)))
-	left_btn.button_up.connect(func() -> void: move_vec_changed.emit(Vector2.ZERO))
-	_mobile_panel.add_child(left_btn)
-
-	var down_btn := _make_btn("▼", COLOR_CYAN, Vector2(40.0, 34.0))
-	down_btn.button_down.connect(func() -> void: move_vec_changed.emit(Vector2(0.0, 1.0)))
-	down_btn.button_up.connect(func() -> void: move_vec_changed.emit(Vector2.ZERO))
-	_mobile_panel.add_child(down_btn)
-
-	var right_btn := _make_btn("▶", COLOR_CYAN, Vector2(40.0, 34.0))
-	right_btn.button_down.connect(func() -> void: move_vec_changed.emit(Vector2(1.0, 0.0)))
-	right_btn.button_up.connect(func() -> void: move_vec_changed.emit(Vector2.ZERO))
-	_mobile_panel.add_child(right_btn)
+	act_col.add_child(dash_btn)
 
 
 func _build_overlays(root_ctrl: Control) -> void:

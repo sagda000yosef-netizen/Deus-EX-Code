@@ -3,7 +3,7 @@ class_name OpenAIImageClient
 extends Node
 
 ## Async OpenAI Images API client (`gpt-image-1`, `gpt-image-1.5`, `gpt-image-1-mini`)
-## tuned for generating transparent-background PNG assets inside Godot 4.7.2.
+## tuned for generating transparent-background PNG assets inside Godot 4.8.
 
 signal image_generated(image: Image, png_bytes: PackedByteArray, revised_prompt: String)
 signal request_failed(error_message: String)

@@ -31,7 +31,7 @@ Post-processing uses `addons/openai_image_asset_generator/image_post_processor.g
 inside Godot headless mode and outputs final PNGs with alpha channel:
 
 - Arenas & backgrounds:
-  `C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/process_arenas_and_bgs.gd`
+  `E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/process_arenas_and_bgs.gd`
 - Faction units & buildings:
   - `res://tools/process_deus_units.gd`
   - `res://tools/process_ares_units.gd`
@@ -40,7 +40,7 @@ inside Godot headless mode and outputs final PNGs with alpha channel:
   - `res://tools/process_gaia_buildings.gd`
   - `res://tools/process_oracle_prometheus_assets.gd`
 - Preview sheets:
-  `C:\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tools/render_faction_preview_sheets.gd`
+  `E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tools/render_faction_preview_sheets.gd`
 
 ## 3. Verification
 

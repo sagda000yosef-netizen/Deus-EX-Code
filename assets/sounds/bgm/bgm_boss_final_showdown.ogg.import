@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/bgm_boss_final_showdown.ogg-080de21fc7ed97d20
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

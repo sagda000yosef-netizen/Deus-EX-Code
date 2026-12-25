@@ -8,6 +8,7 @@ extends PanelContainer
 const UI_AUDIO := preload("res://scripts/managers/rts_ui_audio.gd")
 const LANG := preload("res://scripts/core/rts_language.gd")
 const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
 
 var _selection_mgr: Node2D = null
 var _selected_units: Array[Node2D] = []
@@ -45,12 +46,13 @@ func _build_ui() -> void:
 	hbox.add_theme_constant_override("separation", 6)
 	add_child(hbox)
 
+	var is_touch: bool = PLATFORM.is_mobile() or PLATFORM.is_touch_ui_enabled()
 	_toggle_btn = Button.new()
 	_toggle_btn.name = "SquadToggleButton"
 	_toggle_btn.text = LANG.pick("🎖 Squad (0) ▴", "🎖 الفرقة (0) ▴")
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
-	_toggle_btn.custom_minimum_size = Vector2(116.0, 24.0)
-	_toggle_btn.add_theme_font_size_override("font_size", 11)
+	_toggle_btn.custom_minimum_size = Vector2(126.0 if is_touch else 116.0, 34.0 if is_touch else 24.0)
+	_toggle_btn.add_theme_font_size_override("font_size", 12 if is_touch else 11)
 	_toggle_btn.pressed.connect(_on_toggle_pressed)
 	hbox.add_child(_toggle_btn)
 
@@ -115,13 +117,15 @@ func _build_ui() -> void:
 	_details_box.add_child(_run_btn)
 
 	_group_btns.clear()
+	var g_sz := Vector2(34.0, 34.0) if is_touch else Vector2(22.0, 24.0)
+	var g_fs: int = 12 if is_touch else 10
 	for gid: int in range(1, 6):
 		var gb := Button.new()
 		gb.name = "GroupBtn_%d" % gid
 		gb.text = "%d" % gid
-		gb.custom_minimum_size = Vector2(22.0, 24.0)
+		gb.custom_minimum_size = g_sz
 		gb.focus_mode = Control.FOCUS_NONE
-		gb.add_theme_font_size_override("font_size", 10)
+		gb.add_theme_font_size_override("font_size", g_fs)
 		var cap_id: int = gid
 		gb.pressed.connect(func() -> void:
 			if _selection_mgr != null and _selection_mgr.has_method("select_control_group"):
@@ -179,15 +183,20 @@ func _on_toggle_pressed() -> void:
 
 func _apply_collapsed_geometry() -> void:
 	var is_open: bool = _details_box != null and _details_box.visible
+	var is_touch: bool = PLATFORM.is_mobile() or PLATFORM.is_touch_ui_enabled()
 	if is_open:
-		offset_left = -335.0
-		offset_right = 335.0
-		offset_top = _bottom_offset - 42.0
+		var half_w: float = 395.0 if is_touch else 335.0
+		var h: float = 48.0 if is_touch else 42.0
+		offset_left = -half_w
+		offset_right = half_w
+		offset_top = _bottom_offset - h
 		offset_bottom = _bottom_offset
 	else:
-		offset_left = -74.0
-		offset_right = 74.0
-		offset_top = _bottom_offset - 34.0
+		var half_cw: float = 82.0 if is_touch else 74.0
+		var ch: float = 40.0 if is_touch else 34.0
+		offset_left = -half_cw
+		offset_right = half_cw
+		offset_top = _bottom_offset - ch
 		offset_bottom = _bottom_offset
 
 

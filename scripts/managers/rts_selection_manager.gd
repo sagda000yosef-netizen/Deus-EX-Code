@@ -14,9 +14,11 @@ signal attack_move_order_issued(world_target: Vector2, unit_count: int)
 signal attack_move_mode_changed(active: bool)
 signal attack_order_issued(enemy: Node2D, unit_count: int)
 signal stop_order_issued(unit_count: int)
+signal touch_order_mode_changed(mode: String)
 
 const ISO_GRID := preload("res://scripts/core/iso_grid.gd")
 const THEATER_DIPLO := preload("res://scripts/core/rts_theater_diplomacy.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
 
 const DRAG_THRESHOLD: float = 8.0
 
@@ -35,8 +37,12 @@ var _move_marker_timer: float = 0.0
 var _move_marker_is_run: bool = false
 var _move_marker_is_attack_move: bool = false
 var attack_move_mode: bool = false
+var touch_order_mode: String = "smart"
 var _last_right_click_ms: int = 0
 var _last_right_click_pos: Vector2 = Vector2.ZERO
+var _last_tap_order_ms: int = 0
+var _last_tap_order_pos: Vector2 = Vector2.ZERO
+var _active_touch_ids: Dictionary = {}
 
 
 func _ready() -> void:
@@ -50,6 +56,18 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			_active_touch_ids[st.index] = true
+			if _active_touch_ids.size() >= 2 and _is_dragging:
+				_is_dragging = false
+				queue_redraw()
+		else:
+			_active_touch_ids.erase(st.index)
+		return
+	if _active_touch_ids.size() >= 2 and (event is InputEventMouseButton or event is InputEventMouseMotion):
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -132,10 +150,37 @@ func _get_all_units() -> Array[Node2D]:
 	return result
 
 
+func set_touch_order_mode(mode: String) -> void:
+	var clean: String = mode.to_lower().strip_edges()
+	if clean != "smart" and clean != "select" and clean != "move":
+		clean = "smart"
+	if touch_order_mode == clean:
+		return
+	touch_order_mode = clean
+	touch_order_mode_changed.emit(touch_order_mode)
+
+
+func select_all_player_units() -> int:
+	var owned: Array[Node2D] = []
+	for u: Node2D in _get_all_units():
+		if not is_instance_valid(u):
+			continue
+		if u.has_method("is_player_owned"):
+			if not bool(u.call("is_player_owned")):
+				continue
+		elif u.get("faction_id") != null and str(u.get("faction_id")) != player_faction_id:
+			continue
+		owned.append(u)
+	select_units(owned)
+	return selected_units.size()
+
+
 func _finish_left_selection(additive: bool) -> void:
 	var all_units: Array[Node2D] = _get_all_units()
 	var drag_dist: float = _drag_start_world.distance_to(_drag_current_world)
 	var new_selection: Array[Node2D] = []
+	var touch_pad: float = PLATFORM.get_touch_selection_padding()
+	var touch_mode_active: bool = PLATFORM.is_mobile() or PLATFORM.is_touch_ui_enabled()
 
 	if additive:
 		for u: Node2D in selected_units:
@@ -149,9 +194,32 @@ func _finish_left_selection(additive: bool) -> void:
 		for u: Node2D in all_units:
 			var r: float = float(u.call("get_selection_radius")) if u.has_method("get_selection_radius") else 24.0
 			var d: float = u.global_position.distance_to(_drag_current_world)
-			if d <= r + 8.0 and d < best_dist:
+			if d <= r + 8.0 + touch_pad and d < best_dist:
 				best_dist = d
 				clicked_unit = u
+		if touch_mode_active and not selected_units.is_empty():
+			if touch_order_mode == "move":
+				var enemy_m: Node2D = find_enemy_at(_drag_current_world)
+				if enemy_m != null:
+					issue_attack_order(enemy_m)
+					return
+				var now_m: int = Time.get_ticks_msec()
+				var is_dbl_m: bool = (now_m - _last_tap_order_ms) <= 380 and _drag_current_world.distance_to(_last_tap_order_pos) <= 64.0
+				_last_tap_order_ms = now_m
+				_last_tap_order_pos = _drag_current_world
+				issue_move_to(_drag_current_world, is_dbl_m)
+				return
+			if touch_order_mode == "smart" and clicked_unit == null:
+				var enemy_s: Node2D = find_enemy_at(_drag_current_world)
+				if enemy_s != null:
+					issue_attack_order(enemy_s)
+					return
+				var now_s: int = Time.get_ticks_msec()
+				var is_dbl_s: bool = (now_s - _last_tap_order_ms) <= 380 and _drag_current_world.distance_to(_last_tap_order_pos) <= 64.0
+				_last_tap_order_ms = now_s
+				_last_tap_order_pos = _drag_current_world
+				issue_move_to(_drag_current_world, is_dbl_s)
+				return
 		if clicked_unit != null:
 			if additive and clicked_unit in new_selection:
 				new_selection.erase(clicked_unit)
@@ -367,8 +435,10 @@ func issue_attack_order(enemy: Node2D) -> int:
 func find_enemy_at(world_pos: Vector2, radius: float = 30.0) -> Node2D:
 	if units_container == null:
 		return null
+	var touch_pad: float = PLATFORM.get_touch_selection_padding()
+	var eff_radius: float = radius + touch_pad
 	var best: Node2D = null
-	var best_d: float = radius
+	var best_d: float = eff_radius
 	for child: Node in units_container.get_children():
 		if not (child is Node2D) or not is_instance_valid(child):
 			continue
@@ -382,7 +452,7 @@ func find_enemy_at(world_pos: Vector2, radius: float = 30.0) -> Node2D:
 			continue
 		var r: float = float(n2d.call("get_selection_radius")) if n2d.has_method("get_selection_radius") else 24.0
 		var d: float = n2d.global_position.distance_to(world_pos)
-		if d <= maxf(r, radius) and d < best_d:
+		if d <= maxf(r + touch_pad, eff_radius) and d < best_d:
 			best_d = d
 			best = n2d
 	return best

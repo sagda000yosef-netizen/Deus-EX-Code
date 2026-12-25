@@ -32,6 +32,8 @@ const ECONOMY_BASE_SCRIPT := preload("res://scripts/managers/rts_economy_base.gd
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const LANG := preload("res://scripts/core/rts_language.gd")
 const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
+const MOBILE_OVERLAY_SCRIPT := preload("res://ui/hud/rts_mobile_touch_overlay.gd")
 
 const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
 const BLD_PP_RES := preload("res://data/buildings/deus_power_plant.tres")
@@ -73,6 +75,7 @@ var pause_menu: CanvasLayer = null
 var squad_bar: PanelContainer = null
 var mission_debrief: Node = null
 var audio_deck: Node = null
+var mobile_touch_overlay: CanvasLayer = null
 
 var signal_jammer: CharacterBody2D = null
 var hq_node: Node2D = null
@@ -467,7 +470,32 @@ func _mount_shared_hud_systems(
 	hud_root.add_child(offscreen_indicators)
 	offscreen_indicators.call("configure", rts_camera, units_layer, buildings_layer, "deus")
 	_register_offscreen_markers()
+
+	PLATFORM.apply_window_ui_scale(get_tree())
+	if mobile_touch_overlay != null and is_instance_valid(mobile_touch_overlay):
+		mobile_touch_overlay.call("mount", {
+			"camera": rts_camera,
+			"selection_manager": selection_manager,
+			"building_manager": building_manager,
+			"hero_node": hero_ref,
+		})
+	else:
+		mobile_touch_overlay = MOBILE_OVERLAY_SCRIPT.new() as CanvasLayer
+		add_child(mobile_touch_overlay)
+		mobile_touch_overlay.call("mount", {
+			"camera": rts_camera,
+			"selection_manager": selection_manager,
+			"building_manager": building_manager,
+			"hero_node": hero_ref,
+		})
+	call_deferred("_apply_mobile_hud_polish", hud_root, top_hbox.get_parent() as Control)
 	return hero_ref
+
+
+func _apply_mobile_hud_polish(hud_root: Control, top_bar: Control) -> void:
+	if not is_inside_tree():
+		return
+	PLATFORM.apply_hud_mobile_readability(hud_root, top_bar)
 
 
 func _build_mission_hud() -> void:

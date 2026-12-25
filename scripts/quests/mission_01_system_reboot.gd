@@ -207,10 +207,10 @@ func _build_mission_hud() -> void:
 
 	var top_hub_btn := Button.new()
 	top_hub_btn.name = "TopFirstContactButton"
-	top_hub_btn.text = "📡 المرحلة 3"
+	top_hub_btn.text = "🔑 المرحلة 3"
 	top_hub_btn.focus_mode = Control.FOCUS_NONE
 	top_hub_btn.add_theme_font_size_override("font_size", 11)
-	top_hub_btn.pressed.connect(func() -> void: _go_scene("res://scenes/battlefield/mission_03_first_contact.tscn"))
+	top_hub_btn.pressed.connect(func() -> void: _go_scene("res://scenes/battlefield/mission_05_unknown_code.tscn"))
 	top_hbox.add_child(top_hub_btn)
 
 	var top_next_btn := Button.new()
@@ -229,7 +229,7 @@ func _build_mission_hud() -> void:
 		"deus_reboot_citadel",
 		"deus",
 		-1,
-		false,
+		true,
 		false
 	)
 

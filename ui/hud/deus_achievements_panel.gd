@@ -34,16 +34,14 @@ func close_panel() -> void:
 func _build_panel() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_theme_stylebox_override("panel", DeusUiKit.make_warm_scrim_style())
 
 	var outer := VBoxContainer.new()
 	outer.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(outer)
 
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0.0, 90.0)
-	outer.add_child(spacer)
-
 	var inner := PanelContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	inner.add_theme_stylebox_override("panel", _panel_style())
 	outer.add_child(inner)
 
@@ -59,49 +57,37 @@ func _build_panel() -> void:
 
 	_title_label = Label.new()
 	_title_label.text = LANG.pick("🏆 Achievements", "🏆 الإنجازات")
-	DeusUiKit.style_label(_title_label, 22, DeusUiKit.C_ACCENT)
+	DeusUiKit.style_label(_title_label, 22, DeusUiKit.L_TEXT)
 	v.add_child(_title_label)
 
 	_summary_label = Label.new()
-	DeusUiKit.style_label(_summary_label, 13, DeusUiKit.C_OK)
+	DeusUiKit.style_label(_summary_label, 13, DeusUiKit.L_OK)
 	v.add_child(_summary_label)
 
 	_stats_label = Label.new()
-	DeusUiKit.style_label(_stats_label, 12, DeusUiKit.C_TEXT_DIM)
+	DeusUiKit.style_label(_stats_label, 12, DeusUiKit.L_TEXT_MUTED)
 	v.add_child(_stats_label)
-	v.add_child(HSeparator.new())
+	v.add_child(DeusUiKit.make_warm_separator())
 
 	_rows_vbox = VBoxContainer.new()
 	_rows_vbox.add_theme_constant_override("separation", 6)
 	v.add_child(_rows_vbox)
 
-	v.add_child(HSeparator.new())
+	v.add_child(DeusUiKit.make_warm_separator())
 
 	_close_btn = Button.new()
 	_close_btn.text = LANG.pick("✔ Close", "✔ إغلاق")
-	_close_btn.custom_minimum_size = Vector2(0.0, 38.0)
+	_close_btn.custom_minimum_size = Vector2(0.0, 40.0)
 	_close_btn.focus_mode = Control.FOCUS_NONE
-	DeusUiKit.style_button(_close_btn, 14)
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(0.05, 0.16, 0.28, 0.95)
-	bs.border_color = DeusUiKit.C_OK
-	bs.set_border_width_all(1)
-	bs.set_corner_radius_all(8)
-	_close_btn.add_theme_stylebox_override("normal", bs)
+	DeusUiKit.style_frost_button(_close_btn, 14, true, DeusUiKit.L_OK, 10)
 	_close_btn.pressed.connect(close_panel)
 	v.add_child(_close_btn)
 
 
 func _panel_style() -> StyleBoxFlat:
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.02, 0.05, 0.1, 0.97)
-	st.border_color = DeusUiKit.C_ACCENT
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(12)
-	st.content_margin_left = 24.0
-	st.content_margin_right = 24.0
-	st.content_margin_top = 18.0
-	st.content_margin_bottom = 18.0
+	var st: StyleBoxFlat = DeusUiKit.make_frost_card_style(DeusUiKit.L_WARN, 18, true, 24.0, 18.0)
+	st.shadow_size = 24
+	st.shadow_color = Color(0.28, 0.20, 0.12, 0.24)
 	return st
 
 
@@ -151,15 +137,15 @@ func _career_stats_text() -> String:
 
 func _make_row(def: Dictionary, got: bool) -> PanelContainer:
 	var row := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.05, 0.12, 0.2, 0.85) if got else Color(0.03, 0.06, 0.11, 0.75)
-	st.border_color = DeusUiKit.C_OK if got else Color(0.3, 0.36, 0.45, 0.5)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(8)
-	st.content_margin_left = 12.0
-	st.content_margin_right = 12.0
-	st.content_margin_top = 8.0
-	st.content_margin_bottom = 8.0
+	var st: StyleBoxFlat = DeusUiKit.make_frost_subcard_style(
+		DeusUiKit.L_OK if got else DeusUiKit.L_BORDER,
+		10,
+		12.0,
+		8.0
+	)
+	if got:
+		st.bg_color = Color("#EFFBF6")
+		st.border_color = DeusUiKit.L_OK.lerp(DeusUiKit.L_BORDER, 0.30)
 	row.add_theme_stylebox_override("panel", st)
 
 	var h := HBoxContainer.new()
@@ -168,7 +154,7 @@ func _make_row(def: Dictionary, got: bool) -> PanelContainer:
 
 	var icon := Label.new()
 	icon.text = str(def.get("icon", "⭐"))
-	DeusUiKit.style_label(icon, 22, DeusUiKit.C_TEXT, false)
+	DeusUiKit.style_label(icon, 22, DeusUiKit.L_TEXT, false)
 	icon.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	h.add_child(icon)
 
@@ -180,19 +166,19 @@ func _make_row(def: Dictionary, got: bool) -> PanelContainer:
 	var en_title_fallback: String = str(def.get("id", "")).replace("_", " ").capitalize()
 	var title := Label.new()
 	title.text = LANG.pick(str(def.get("title_en", en_title_fallback)), str(def.get("title_ar", "")))
-	DeusUiKit.style_label(title, 14, DeusUiKit.C_TEXT if got else DeusUiKit.C_TEXT_DIM)
+	DeusUiKit.style_label(title, 14, DeusUiKit.L_TEXT if got else DeusUiKit.L_TEXT_MUTED)
 	v.add_child(title)
 
 	var desc := Label.new()
 	desc.text = LANG.pick(str(def.get("desc_en", def.get("desc_ar", ""))), str(def.get("desc_ar", "")))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	DeusUiKit.style_label(desc, 11, DeusUiKit.C_TEXT_DIM)
+	DeusUiKit.style_label(desc, 11, DeusUiKit.L_TEXT_MUTED if got else DeusUiKit.L_TEXT_SUBTLE)
 	v.add_child(desc)
 
 	var reward := Label.new()
 	var r: int = int(def.get("reward", 0))
 	reward.text = LANG.pick("✔ %d pts" % r if got else "🔒 %d pts" % r, "✔ %d نقاط" % r if got else "🔒 %d نقاط" % r)
-	DeusUiKit.style_label(reward, 12, DeusUiKit.C_OK if got else DeusUiKit.C_TEXT_DIM, false)
+	DeusUiKit.style_label(reward, 12, DeusUiKit.L_OK if got else DeusUiKit.L_TEXT_SUBTLE, false)
 	reward.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	h.add_child(reward)
 	return row

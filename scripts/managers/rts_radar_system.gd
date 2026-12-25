@@ -9,6 +9,7 @@ signal radar_move_order_requested(world_pos: Vector2)
 
 const FOG_SCRIPT := preload("res://scripts/managers/rts_fog_of_war.gd")
 const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
 const FACTION_RADAR_COLORS: Dictionary = {
 	"deus": Color("#00D4FF"),
 	"ares": Color("#FB923C"),
@@ -38,6 +39,8 @@ var _fog_tex: ImageTexture = null
 var _fog_size: Vector2i = Vector2i.ZERO
 var _fog_refresh_timer: float = 0.0
 var _redraw_timer: float = 0.0
+var _last_left_tap_ms: int = 0
+var _last_left_tap_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -207,6 +210,12 @@ func _gui_input(event: InputEvent) -> void:
 			var world_pos: Vector2 = _radar_to_world(mb.position)
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				radar_focus_requested.emit(world_pos)
+				if PLATFORM.is_mobile() or PLATFORM.is_touch_ui_enabled():
+					var now_ms: int = Time.get_ticks_msec()
+					if (now_ms - _last_left_tap_ms) <= 350 and mb.position.distance_to(_last_left_tap_pos) <= 28.0:
+						radar_move_order_requested.emit(world_pos)
+					_last_left_tap_ms = now_ms
+					_last_left_tap_pos = mb.position
 				accept_event()
 			elif mb.button_index == MOUSE_BUTTON_RIGHT:
 				radar_move_order_requested.emit(world_pos)

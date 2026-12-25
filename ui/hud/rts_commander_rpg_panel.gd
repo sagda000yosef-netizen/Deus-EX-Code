@@ -39,9 +39,10 @@ func close_panel() -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.02, 0.06, 0.72)
+	dim.color = Color(0.20, 0.16, 0.12, 0.44)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
@@ -52,15 +53,9 @@ func _build_ui() -> void:
 
 	var inner := PanelContainer.new()
 	inner.custom_minimum_size = Vector2(740.0, 510.0)
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.03, 0.06, 0.13, 0.98)
-	st.border_color = UI_KIT.C_ACCENT
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(12)
-	st.content_margin_left = 22.0
-	st.content_margin_right = 22.0
-	st.content_margin_top = 16.0
-	st.content_margin_bottom = 16.0
+	var st: StyleBoxFlat = UI_KIT.make_frost_card_style(UI_KIT.L_PURPLE, 18, true, 22.0, 16.0)
+	st.shadow_size = 24
+	st.shadow_color = Color(0.28, 0.20, 0.12, 0.24)
 	inner.add_theme_stylebox_override("panel", st)
 	center.add_child(inner)
 
@@ -69,14 +64,14 @@ func _build_ui() -> void:
 	inner.add_child(v)
 
 	_title_lbl = Label.new()
-	UI_KIT.style_label(_title_lbl, 20, UI_KIT.C_ACCENT)
+	UI_KIT.style_label(_title_lbl, 20, UI_KIT.L_TEXT)
 	v.add_child(_title_lbl)
 
 	_meta_lbl = Label.new()
-	UI_KIT.style_label(_meta_lbl, 13, UI_KIT.C_WARN)
+	UI_KIT.style_label(_meta_lbl, 13, UI_KIT.L_WARN)
 	v.add_child(_meta_lbl)
 
-	v.add_child(HSeparator.new())
+	v.add_child(UI_KIT.make_warm_separator())
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(690.0, 345.0)
@@ -91,18 +86,18 @@ func _build_ui() -> void:
 
 	var rpg_hdr := Label.new()
 	rpg_hdr.text = LANG.pick("Section 1 — Commander RPG Tracks (4 Paths)", "القسم 1 — مسارات تطوير القائد (4 مسارات)")
-	UI_KIT.style_label(rpg_hdr, 14, UI_KIT.C_OK)
+	UI_KIT.style_label(rpg_hdr, 14, UI_KIT.L_OK)
 	body.add_child(rpg_hdr)
 
 	_tracks_vbox = VBoxContainer.new()
 	_tracks_vbox.add_theme_constant_override("separation", 6)
 	body.add_child(_tracks_vbox)
 
-	body.add_child(HSeparator.new())
+	body.add_child(UI_KIT.make_warm_separator())
 
 	var dip_hdr := Label.new()
 	dip_hdr.text = LANG.pick("Section 2 — Faction Standing & Projected Ending", "القسم 2 — العلاقات الدبلوماسية والنهاية المتوقعة")
-	UI_KIT.style_label(dip_hdr, 14, UI_KIT.C_ACCENT)
+	UI_KIT.style_label(dip_hdr, 14, UI_KIT.L_ACCENT)
 	body.add_child(dip_hdr)
 
 	_diplomacy_vbox = VBoxContainer.new()
@@ -111,14 +106,14 @@ func _build_ui() -> void:
 
 	var end_box := PanelContainer.new()
 	var est := StyleBoxFlat.new()
-	est.bg_color = Color(0.06, 0.08, 0.18, 0.92)
-	est.border_color = Color("#A78BFA")
+	est.bg_color = Color("#F5F0FE")
+	est.border_color = UI_KIT.L_PURPLE.lerp(UI_KIT.L_BORDER, 0.30)
 	est.set_border_width_all(1)
-	est.set_corner_radius_all(8)
-	est.content_margin_left = 12.0
-	est.content_margin_right = 12.0
-	est.content_margin_top = 8.0
-	est.content_margin_bottom = 8.0
+	est.set_corner_radius_all(12)
+	est.content_margin_left = 14.0
+	est.content_margin_right = 14.0
+	est.content_margin_top = 10.0
+	est.content_margin_bottom = 10.0
 	end_box.add_theme_stylebox_override("panel", est)
 	body.add_child(end_box)
 
@@ -127,19 +122,19 @@ func _build_ui() -> void:
 	end_box.add_child(ev)
 
 	_ending_title_lbl = Label.new()
-	UI_KIT.style_label(_ending_title_lbl, 14, Color("#FDE047"))
+	UI_KIT.style_label(_ending_title_lbl, 14, UI_KIT.L_PURPLE)
 	ev.add_child(_ending_title_lbl)
 
 	_ending_desc_lbl = Label.new()
 	_ending_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI_KIT.style_label(_ending_desc_lbl, 12, UI_KIT.C_TEXT_DIM)
+	UI_KIT.style_label(_ending_desc_lbl, 12, UI_KIT.L_TEXT_MUTED)
 	ev.add_child(_ending_desc_lbl)
 
 	_close_btn = Button.new()
 	_close_btn.name = "CloseCommanderRPGButton"
-	_close_btn.custom_minimum_size = Vector2(0.0, 36.0)
+	_close_btn.custom_minimum_size = Vector2(0.0, 38.0)
 	_close_btn.focus_mode = Control.FOCUS_NONE
-	UI_KIT.style_button(_close_btn, 13)
+	UI_KIT.style_frost_button(_close_btn, 13, true, UI_KIT.L_OK, 10)
 	_close_btn.pressed.connect(close_panel)
 	v.add_child(_close_btn)
 
@@ -188,18 +183,11 @@ func _rebuild_tracks(tracks: Dictionary, pts: int) -> void:
 	for spec: Dictionary in COMMANDER_RPG.get_all_tracks():
 		var tid: String = str(spec["id"])
 		var cur_lvl: int = clampi(int(tracks.get(tid, 0)), 0, COMMANDER_RPG.MAX_LEVEL)
-		var accent := Color.from_string(str(spec.get("accent", "#38BDF8")), UI_KIT.C_ACCENT)
+		var raw_accent := Color.from_string(str(spec.get("accent", "#39A7DF")), UI_KIT.L_ACCENT)
+		var accent: Color = UI_KIT.light_safe_accent(raw_accent)
 
 		var row_panel := PanelContainer.new()
-		var pst := StyleBoxFlat.new()
-		pst.bg_color = Color(0.05, 0.09, 0.18, 0.90)
-		pst.border_color = accent
-		pst.set_border_width_all(1)
-		pst.set_corner_radius_all(6)
-		pst.content_margin_left = 10.0
-		pst.content_margin_right = 10.0
-		pst.content_margin_top = 6.0
-		pst.content_margin_bottom = 6.0
+		var pst: StyleBoxFlat = UI_KIT.make_frost_subcard_style(accent, 10, 12.0, 8.0)
 		row_panel.add_theme_stylebox_override("panel", pst)
 		_tracks_vbox.add_child(row_panel)
 
@@ -223,13 +211,13 @@ func _rebuild_tracks(tracks: Dictionary, pts: int) -> void:
 		var d_lbl := Label.new()
 		d_lbl.text = COMMANDER_RPG.get_track_desc(tid)
 		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		UI_KIT.style_label(d_lbl, 11, UI_KIT.C_TEXT_DIM)
+		UI_KIT.style_label(d_lbl, 11, UI_KIT.L_TEXT_MUTED)
 		info.add_child(d_lbl)
 
 		var up_btn := Button.new()
 		up_btn.name = "UpgradeTrack_" + tid
 		up_btn.focus_mode = Control.FOCUS_NONE
-		up_btn.custom_minimum_size = Vector2(120.0, 32.0)
+		up_btn.custom_minimum_size = Vector2(126.0, 34.0)
 		if cur_lvl >= COMMANDER_RPG.MAX_LEVEL:
 			up_btn.text = LANG.pick("MAX", "مكتمل")
 			up_btn.disabled = true
@@ -237,7 +225,7 @@ func _rebuild_tracks(tracks: Dictionary, pts: int) -> void:
 			up_btn.text = LANG.pick("+ Upgrade (1pt)", "+ ترقية (1 نقطة)")
 			up_btn.disabled = pts <= 0
 		up_btn.pressed.connect(func() -> void: _on_upgrade_pressed(tid))
-		UI_KIT.style_button(up_btn, 12)
+		UI_KIT.style_frost_button(up_btn, 12, not up_btn.disabled, accent, 8)
 		hbox.add_child(up_btn)
 		_upgrade_buttons[tid] = up_btn
 
@@ -263,7 +251,7 @@ func _rebuild_diplomacy(cs: Node) -> void:
 			var flbl := Label.new()
 			flbl.text = fid.to_upper()
 			flbl.custom_minimum_size = Vector2(110.0, 0.0)
-			UI_KIT.style_label(flbl, 12, UI_KIT.C_TEXT)
+			UI_KIT.style_label(flbl, 12, UI_KIT.L_TEXT)
 			row.add_child(flbl)
 
 			var bar := ProgressBar.new()
@@ -273,12 +261,13 @@ func _rebuild_diplomacy(cs: Node) -> void:
 			bar.show_percentage = false
 			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			bar.custom_minimum_size = Vector2(200.0, 14.0)
+			UI_KIT.style_frost_progress_bar(bar, UI_KIT.L_OK if val >= 0 else UI_KIT.L_DANGER)
 			row.add_child(bar)
 
 			var vlbl := Label.new()
 			vlbl.text = "%+d" % val
 			vlbl.custom_minimum_size = Vector2(54.0, 0.0)
-			UI_KIT.style_label(vlbl, 12, UI_KIT.C_OK if val >= 0 else UI_KIT.C_DANGER)
+			UI_KIT.style_label(vlbl, 12, UI_KIT.L_OK if val >= 0 else UI_KIT.L_DANGER)
 			row.add_child(vlbl)
 
 	var choices_count: int = (cs.get("moral_choices") as Dictionary).size() if cs != null and cs.get("moral_choices") is Dictionary else 0

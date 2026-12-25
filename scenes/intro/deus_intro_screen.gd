@@ -1322,12 +1322,22 @@ func _build_audio() -> void:
 	if ResourceLoader.exists(BGM_PATH):
 		var bgm_stream: AudioStream = load(BGM_PATH) as AudioStream
 		if bgm_stream != null:
+			RTSAudioDeck.enable_stream_loop(bgm_stream)
 			_bgm_player.stream = bgm_stream
+			_bgm_player.bus = &"BGM" if AudioServer.get_bus_index("BGM") != -1 else &"Master"
+			_bgm_player.process_mode = Node.PROCESS_MODE_ALWAYS
+			_bgm_player.finished.connect(func() -> void:
+				if _bgm_player != null and is_instance_valid(_bgm_player) and _bgm_player.is_inside_tree() and not _is_headless():
+					_bgm_player.play()
+			)
 			_bgm_player.volume_db = -28.0
 			if not _is_headless():
+				var bgm_idx: int = AudioServer.get_bus_index("BGM")
+				if bgm_idx >= 0 and AudioServer.get_bus_volume_db(bgm_idx) > -70.0:
+					AudioServer.set_bus_mute(bgm_idx, false)
 				_bgm_player.play()
 				var tw: Tween = create_tween()
-				tw.tween_property(_bgm_player, "volume_db", -12.0, 1.4)
+				tw.tween_property(_bgm_player, "volume_db", -10.0, 1.4)
 
 
 func _refresh_footer() -> void:

@@ -168,10 +168,10 @@ func issue_attack_move_order(world_target: Vector2, run_mode: bool = false) -> v
 	_set_state(AIState.ATTACK_MOVING)
 
 
-func issue_attack_order(enemy: Node2D) -> void:
-	if current_state == AIState.STANDBY or enemy == null:
+func issue_attack_order(enemy: Variant) -> void:
+	if current_state == AIState.STANDBY or not is_instance_valid(enemy) or not (enemy is Node2D):
 		return
-	target_enemy = enemy
+	target_enemy = enemy as Node2D
 	_los_timer = 0.0
 	_has_attack_move_goal = false
 	_forced_run_order = false
@@ -422,8 +422,8 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 		var grp_fid: String = enemy_group.trim_prefix("faction_")
 		if has_diplo and not bool(diplo.call("are_hostile", my_faction, grp_fid)):
 			continue
-		for n: Node in _get_cached_group(tree, enemy_group):
-			if not (n is Node2D) or not is_instance_valid(n):
+		for n: Variant in _get_cached_group(tree, enemy_group):
+			if not is_instance_valid(n) or not (n is Node2D):
 				continue
 			var u := n as Node2D
 			if u == kinetic_unit:
@@ -475,8 +475,8 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 		var best_bld_score: float = INF
 		var scan_bld_limit: float = max_range if max_range > 0.0 else 4200.0
 		var scan_bld_sq: float = scan_bld_limit * scan_bld_limit
-		for b: Node in _get_cached_group(tree, "rts_buildings"):
-			if not (b is Node2D) or not is_instance_valid(b):
+		for b: Variant in _get_cached_group(tree, "rts_buildings"):
+			if not is_instance_valid(b) or not (b is Node2D):
 				continue
 			var b2d := b as Node2D
 			var bd_sq: float = my_pos.distance_squared_to(b2d.global_position)
@@ -500,7 +500,7 @@ func _find_nearest_enemy(max_range: float = -1.0) -> Node2D:
 	return best
 
 
-func _maybe_start_tactical_retreat(threat: Node2D) -> bool:
+func _maybe_start_tactical_retreat(threat: Variant) -> bool:
 	if kinetic_unit == null or not is_instance_valid(kinetic_unit):
 		return false
 	if not DIFFICULTY.is_ai_retreat_enabled() or _retreat_cooldown > 0.0:
@@ -520,8 +520,8 @@ func _maybe_start_tactical_retreat(threat: Node2D) -> bool:
 	if ratio <= 0.0 or ratio > 0.28:
 		return false
 	var away_dir: Vector2 = Vector2(-1.0, -0.5).normalized()
-	if threat != null and is_instance_valid(threat):
-		var diff: Vector2 = kinetic_unit.global_position - threat.global_position
+	if is_instance_valid(threat) and threat is Node2D:
+		var diff: Vector2 = kinetic_unit.global_position - (threat as Node2D).global_position
 		if diff.length_squared() > 1.0:
 			away_dir = diff.normalized()
 	var dest: Vector2 = kinetic_unit.global_position + away_dir * 210.0
@@ -540,26 +540,27 @@ func _maybe_start_tactical_retreat(threat: Node2D) -> bool:
 	return true
 
 
-func _is_target_invalid(enemy: Node2D) -> bool:
-	if enemy == null or not is_instance_valid(enemy):
+func _is_target_invalid(enemy: Variant) -> bool:
+	if not is_instance_valid(enemy) or not (enemy is Node2D):
 		return true
-	if enemy is RTSCombatUnit:
-		var cu := enemy as RTSCombatUnit
+	var enemy_node: Node2D = enemy as Node2D
+	if enemy_node is RTSCombatUnit:
+		var cu := enemy_node as RTSCombatUnit
 		if cu.is_in_standby or cu.is_currently_cloaked():
 			return true
 		var my_f: String = _resolve_my_faction()
 		if cu.faction_id == my_f:
 			return true
 		return not _are_factions_hostile_cached(my_f, cu.faction_id)
-	if bool(enemy.get("is_in_standby")):
+	if bool(enemy_node.get("is_in_standby")):
 		return true
-	var tf: Variant = enemy.get("faction_id")
+	var tf: Variant = enemy_node.get("faction_id")
 	var my_f_fb: String = _resolve_my_faction()
 	if tf != null:
 		var tf_s: String = str(tf)
 		if tf_s == my_f_fb or not _are_factions_hostile_cached(my_f_fb, tf_s):
 			return true
-	return enemy.has_method("is_currently_cloaked") and bool(enemy.call("is_currently_cloaked"))
+	return enemy_node.has_method("is_currently_cloaked") and bool(enemy_node.call("is_currently_cloaked"))
 
 
 func _are_factions_hostile_cached(fac_a: String, fac_b: String) -> bool:

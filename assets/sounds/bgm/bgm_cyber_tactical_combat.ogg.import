@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/bgm_cyber_tactical_combat.ogg-33ae32f4e9ba346
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

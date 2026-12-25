@@ -27,6 +27,8 @@ const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
 const DEBRIEF_SCRIPT := preload("res://ui/hud/rts_mission_debrief.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const CLASSIC_FRAME := preload("res://ui/hud/rts_classic_hud_frame.gd")
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
+const MOBILE_OVERLAY_SCRIPT := preload("res://ui/hud/rts_mobile_touch_overlay.gd")
 
 const BLD_CC_RES := preload("res://data/buildings/deus_command_center.tres")
 const BLD_PP_RES := preload("res://data/buildings/deus_power_plant.tres")
@@ -586,6 +588,12 @@ func _toggle_diplomacy_panel() -> void:
 		_diplomacy_panel.visible = not _diplomacy_panel.visible
 
 
+func _apply_mobile_hud_polish(hud_root: Control, top_bar: Control) -> void:
+	if not is_inside_tree():
+		return
+	PLATFORM.apply_hud_mobile_readability(hud_root, top_bar)
+
+
 func _build_hud() -> void:
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.name = "MiningDiplomacyHUD"
@@ -627,7 +635,7 @@ func _build_hud() -> void:
 	_update_res_text()
 
 	var back_btn := Button.new()
-	back_btn.text = "◀ المرحلة 5"
+	back_btn.text = "◀ المرحلة 3"
 	back_btn.focus_mode = Control.FOCUS_NONE
 	back_btn.pressed.connect(func() -> void:
 		var tree: SceneTree = get_tree()
@@ -639,7 +647,7 @@ func _build_hud() -> void:
 
 	var next_s4_btn := Button.new()
 	next_s4_btn.name = "NextStage04Button"
-	next_s4_btn.text = "🌿 المرحلة 7 ▶"
+	next_s4_btn.text = "🌿 المرحلة 5 ▶"
 	next_s4_btn.focus_mode = Control.FOCUS_NONE
 	next_s4_btn.pressed.connect(func() -> void:
 		FLOW.open_gaia_mission(get_tree())
@@ -686,6 +694,17 @@ func _build_hud() -> void:
 	pause_menu = PAUSE_MENU_SCRIPT.new() as CanvasLayer
 	add_child(pause_menu)
 	pause_menu.call("mount", th, building_manager, "المرحلة 3: التعدين والعلاقات")
+
+	PLATFORM.apply_window_ui_scale(get_tree())
+	var mobile_overlay: CanvasLayer = MOBILE_OVERLAY_SCRIPT.new() as CanvasLayer
+	add_child(mobile_overlay)
+	mobile_overlay.call("mount", {
+		"camera": rts_camera,
+		"selection_manager": selection_manager,
+		"building_manager": building_manager,
+		"hero_node": hero_ref,
+	})
+	call_deferred("_apply_mobile_hud_polish", root, th.get_parent() as Control)
 
 	mission_debrief = DEBRIEF_SCRIPT.new()
 	mission_debrief.name = "RTSMissionDebrief"

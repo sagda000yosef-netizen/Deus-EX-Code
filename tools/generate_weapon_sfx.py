@@ -13,11 +13,78 @@ from __future__ import annotations
 import array
 import math
 import random
+import struct
 import wave
 from pathlib import Path
 
 SR = 44100
 TAU = 2.0 * math.pi
+ROOT_DIR = Path(__file__).resolve().parent.parent
+TACTICAL_PACK_DIR = ROOT_DIR / "assets" / "sounds" / "tactical_pack"
+
+
+def load_studio_slice(
+    filename: str,
+    max_dur_s: float,
+    trim_head: bool = True,
+    pitch: float = 1.0,
+) -> tuple[list[float], list[float]]:
+    """Load a read-only studio WAV from tactical_pack, trim leading silence, pitch-shift, fade tail, and normalize."""
+    path = TACTICAL_PACK_DIR / filename
+    if not path.exists():
+        n = int(max_dur_s * SR)
+        return [0.0] * n, [0.0] * n
+    with wave.open(str(path), "rb") as wf:
+        ch = wf.getnchannels()
+        sw = wf.getsampwidth()
+        sr_in = wf.getframerate()
+        nf = wf.getnframes()
+        raw = wf.readframes(nf)
+    if sw != 2 or nf == 0:
+        n = int(max_dur_s * SR)
+        return [0.0] * n, [0.0] * n
+    vals = struct.unpack("<" + "h" * (len(raw) // 2), raw)
+    if ch == 2:
+        l_in = [vals[i] / 32768.0 for i in range(0, len(vals), 2)]
+        r_in = [vals[i + 1] / 32768.0 for i in range(0, len(vals), 2)]
+    else:
+        l_in = [vals[i] / 32768.0 for i in range(0, len(vals), ch)]
+        r_in = list(l_in)
+
+    start_idx = 0
+    if trim_head:
+        peak_raw = max(max(abs(x) for x in l_in), max(abs(x) for x in r_in), 1e-6)
+        thresh = peak_raw * 0.045
+        for i in range(len(l_in)):
+            if abs(l_in[i]) >= thresh or abs(r_in[i]) >= thresh:
+                start_idx = max(0, i - int(0.001 * sr_in))
+                break
+    l_in = l_in[start_idx:]
+    r_in = r_in[start_idx:]
+
+    out_n = max(1, int(max_dur_s * SR))
+    rate = (sr_in / float(SR)) * max(0.5, pitch)
+    out_l = [0.0] * out_n
+    out_r = [0.0] * out_n
+    in_len = len(l_in)
+    for i in range(out_n):
+        pos = i * rate
+        idx = int(pos)
+        if idx >= in_len - 1:
+            break
+        frac = pos - idx
+        out_l[i] = l_in[idx] + (l_in[idx + 1] - l_in[idx]) * frac
+        out_r[i] = r_in[idx] + (r_in[idx + 1] - r_in[idx]) * frac
+
+    fade_n = min(int(0.065 * SR), out_n // 2)
+    for k in range(fade_n):
+        g = ((fade_n - 1 - k) / float(max(1, fade_n - 1))) ** 1.6
+        out_l[out_n - fade_n + k] *= g
+        out_r[out_n - fade_n + k] *= g
+
+    pk = max(max(abs(x) for x in out_l), max(abs(x) for x in out_r), 1e-6)
+    inv = 1.0 / pk
+    return [x * inv for x in out_l], [x * inv for x in out_r]
 
 
 class BiquadFilter:
@@ -168,8 +235,8 @@ def stereo_widen_and_crunch(
     right: list[float],
     delay_ms: float = 0.85,
     cross: float = 0.16,
-    crunch_mix: float = 0.22,
-    room_wet: float = 0.13,
+    crunch_mix: float = 0.0,
+    room_wet: float = 0.12,
 ) -> tuple[list[float], list[float]]:
     n = len(left)
     d = max(1, int(round(SR * delay_ms / 1000.0)))
@@ -178,12 +245,14 @@ def stereo_widen_and_crunch(
     for i in range(n):
         delayed_r = right[i - d] if i >= d else 0.0
         delayed_l = left[i - d] if i >= d else 0.0
-        w_l[i] = left[i] + delayed_r * cross - delayed_l * (cross * 0.3)
-        w_r[i] = right[i] + delayed_l * cross - delayed_r * (cross * 0.3)
+        w_l[i] = left[i] + delayed_r * cross - delayed_l * (cross * 0.25)
+        w_r[i] = right[i] + delayed_l * cross - delayed_r * (cross * 0.25)
     r_l, r_r = industrial_room(w_l, w_r, wet=room_wet)
+    # Modern warm saturation preserving crisp ballistic transient punch
+    drive = 1.15 + max(0.0, min(0.25, crunch_mix)) * 0.4
     return (
-        bit_and_rate_crunch(r_l, sr_div=2, bits=12, mix=crunch_mix),
-        bit_and_rate_crunch(r_r, sr_div=2, bits=12, mix=crunch_mix),
+        [soft_clip(x, drive) for x in r_l],
+        [soft_clip(x, drive) for x in r_r],
     )
 
 
@@ -192,7 +261,7 @@ def write_stereo_wav(
     left: list[float],
     right: list[float],
     sr: int = SR,
-    peak: float = 0.86,
+    peak: float = 0.95,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     n = min(len(left), len(right))
@@ -236,16 +305,17 @@ def write_stereo_wav(
 
 
 def gen_baton_strike(seed: int, clang_hz: float, sub_start_hz: float) -> tuple[list[float], list[float]]:
-    """Hydraulic piston slam + metallic inharmonic clang + heavy sub-thump + electric arc snap."""
+    """Heavy kinetic shockwave slam: massive sub-bass drop + electric plasma whip + deep armored clang."""
     rng = random.Random(seed)
-    dur = 0.28
+    dur = 0.32
     n = int(dur * SR)
     left = [0.0] * n
     right = [0.0] * n
 
-    bp_piston = BiquadFilter("bandpass", 650.0, q=2.0)
-    hp_arc = BiquadFilter("highpass", 2400.0, q=1.1)
-    lp_sub = BiquadFilter("lowpass", 240.0, q=0.8)
+    bp_whip = BiquadFilter("bandpass", 1150.0, q=1.5)
+    hp_arc = BiquadFilter("highpass", 2200.0, q=0.9)
+    lp_sub = BiquadFilter("lowpass", 260.0, q=0.8)
+    s_l, s_r = load_studio_slice("sfx_energy_shield_impact.wav", dur, trim_head=True, pitch=0.82 + (seed % 3) * 0.06)
 
     p_sub = 0.0
     p_c1 = 0.0
@@ -255,133 +325,131 @@ def gen_baton_strike(seed: int, clang_hz: float, sub_start_hz: float) -> tuple[l
         t = i / SR
         u = i / n
 
-        # 1. Hydraulic piston air slam (0..90ms)
-        bp_piston.set_params(exp_sweep(380.0, 1450.0, min(1.0, u * 2.8)), 1.8)
-        piston_env = math.sin(min(1.0, u / 0.38) * math.pi) * ((1.0 - u) ** 0.9)
-        piston = bp_piston.process(rng.uniform(-1.0, 1.0)) * piston_env * 0.95
+        bp_whip.set_params(exp_sweep(620.0, 2200.0, min(1.0, u * 3.0)), 1.4)
+        whip_env = math.sin(min(1.0, u / 0.28) * math.pi) * ((1.0 - u) ** 0.9)
+        whip = bp_whip.process(rng.uniform(-1.0, 1.0)) * whip_env * 0.72
 
-        # 2. Heavy sub-thump (sub_start_hz -> 44 Hz) at impact (u >= 0.07)
-        imp_u = max(0.0, (u - 0.07) / 0.93)
-        sub_f = exp_sweep(sub_start_hz, 44.0, min(1.0, imp_u * 2.2))
+        sub_f = exp_sweep(sub_start_hz * 1.12, 38.0, min(1.0, u * 1.9))
         p_sub += sub_f / SR
-        sub_env = (min(1.0, imp_u / 0.025) if u >= 0.07 else u / 0.07 * 0.2) * ((1.0 - imp_u) ** 2.1)
-        sub = lp_sub.process(math.sin(p_sub * TAU)) * sub_env * 1.25
+        sub_env = min(1.0, t / 0.0025) * ((1.0 - u) ** 1.75)
+        sub = lp_sub.process(math.sin(p_sub * TAU)) * sub_env * 1.55
 
-        # 3. Metallic inharmonic clang via ring modulation
-        p_c1 += clang_hz / SR
-        p_c2 += (clang_hz * 1.63) / SR
-        clang_env = (min(1.0, max(0.0, u - 0.06) / 0.015)) * ((1.0 - imp_u) ** 1.8)
-        metal = ring_mod(saw_wave(p_c1), math.sin(p_c2 * TAU)) * clang_env * 0.65
+        p_c1 += (clang_hz * 0.85) / SR
+        p_c2 += (clang_hz * 1.42) / SR
+        clang_env = min(1.0, t / 0.002) * ((1.0 - u) ** 1.6)
+        metal = ring_mod(saw_wave(p_c1), math.sin(p_c2 * TAU)) * clang_env * 0.42
 
-        # 4. Crisp electric arc snap at impact
-        arc_t = max(0.0, t - 0.02)
-        arc_env = math.exp(-arc_t / 0.008) if t >= 0.02 else 0.0
-        arc = hp_arc.process(rng.uniform(-1.0, 1.0)) * arc_env * 0.72
+        arc_env = math.exp(-t / 0.011)
+        arc = hp_arc.process(rng.uniform(-1.0, 1.0)) * arc_env * 0.88
 
-        left[i] = soft_clip(piston + sub + metal + arc, 1.85)
-        right[i] = soft_clip(piston * 0.92 + sub + metal * 1.06 - arc * 0.85, 1.85)
+        sl = s_l[i] * 0.58 * ((1.0 - u) ** 0.55)
+        sr_v = s_r[i] * 0.58 * ((1.0 - u) ** 0.55)
 
-    return stereo_widen_and_crunch(left, right, delay_ms=0.9, cross=0.17, crunch_mix=0.25, room_wet=0.16)
+        left[i] = soft_clip((whip + sub + metal + arc + sl) * 0.55, 1.45)
+        right[i] = soft_clip((whip * 0.94 + sub + metal * 1.04 - arc * 0.85 + sr_v) * 0.55, 1.45)
+
+    return stereo_widen_and_crunch(left, right, delay_ms=0.8, cross=0.16, crunch_mix=0.0, room_wet=0.14)
 
 
 def gen_rapid_pulse(seed: int, bark_hz: float, mod_ratio: float) -> tuple[list[float], list[float]]:
-    """Punchy C&C staccato pulse-carbine bark: mechanical bolt clack + resonant saw bark + chest punch."""
+    """Heavy tactical assault/plasma rifle gunshot: explosive muzzle crack + studio plasma transient + chest sub-punch."""
     rng = random.Random(seed)
-    dur = 0.14
+    dur = 0.26
     n = int(dur * SR)
     left = [0.0] * n
     right = [0.0] * n
 
-    hp_bolt = BiquadFilter("highpass", 1900.0, q=1.0)
-    bp_bark = BiquadFilter("bandpass", 920.0, q=2.1)
+    bp_crack = BiquadFilter("bandpass", 2800.0, q=0.85)
+    hp_snap = BiquadFilter("highpass", 1500.0, q=0.75)
+    bp_body = BiquadFilter("bandpass", 520.0, q=1.2)
+    pitch_v = 0.94 + ((seed % 3) * 0.065)
+    s_l, s_r = load_studio_slice("sfx_plasma_rifle_burst.wav", dur, trim_head=True, pitch=pitch_v)
 
-    p_saw = 0.0
-    p_mod = 0.0
     p_punch = 0.0
+    p_body = 0.0
 
     for i in range(n):
         t = i / SR
         u = i / n
 
-        # 1. Sharp 2.5ms mechanical bolt clack
-        bolt_env = math.exp(-t / 0.0024)
-        bolt = hp_bolt.process(rng.uniform(-1.0, 1.0)) * bolt_env * 1.05
+        # 1. Explosive ballistic muzzle crack (first 18ms)
+        crack_env = math.exp(-t / 0.0085)
+        crack_n = rng.uniform(-1.0, 1.0)
+        crack = (bp_crack.process(crack_n) * 1.25 + hp_snap.process(crack_n) * 0.85) * crack_env * 1.15
 
-        # 2. Resonant mid-range saw/FM bark (bark_hz -> 240 Hz)
-        f_bark = exp_sweep(bark_hz, 240.0, min(1.0, u ** 0.74))
-        p_saw += f_bark / SR
-        p_mod += (f_bark * mod_ratio) / SR
-        bark_env = min(1.0, t / 0.0014) * ((1.0 - u) ** 1.45)
-        osc = saw_wave(p_saw) * 0.65 + math.sin(p_saw * TAU + 1.8 * math.sin(p_mod * TAU)) * 0.45
-        bark = bp_bark.process(osc + rng.uniform(-0.22, 0.22)) * bark_env * 1.35
-
-        # 3. Tight chest punch (175 -> 58 Hz)
-        f_punch = exp_sweep(175.0, 58.0, min(1.0, u * 2.1))
+        # 2. Deep chest-punching sub-kick (195 -> 48 Hz)
+        f_punch = exp_sweep(195.0, 48.0, min(1.0, u * 2.2))
         p_punch += f_punch / SR
-        punch_env = min(1.0, t / 0.0015) * ((1.0 - u) ** 2.4)
-        punch = math.sin(p_punch * TAU) * punch_env * 0.90
+        punch_env = min(1.0, t / 0.0014) * ((1.0 - u) ** 1.95)
+        punch = math.sin(p_punch * TAU) * punch_env * 1.48
 
-        left[i] = soft_clip(bolt + bark + punch, 1.95)
-        right[i] = soft_clip(bolt * 0.9 + bark * 1.04 + punch, 1.95)
+        # 3. Punchy low-mid rifle chamber body
+        f_body = exp_sweep(bark_hz * 0.42, 115.0, min(1.0, u * 1.6))
+        p_body += f_body / SR
+        body_env = min(1.0, t / 0.0018) * ((1.0 - u) ** 1.55)
+        body = bp_body.process(saw_wave(p_body) * 0.7 + rng.uniform(-0.35, 0.35)) * body_env * 0.78
 
-    return stereo_widen_and_crunch(left, right, delay_ms=0.55, cross=0.14, crunch_mix=0.28, room_wet=0.12)
+        # 4. Crisp mechanical bolt snap + slight tail echo
+        bolt_t = max(0.0, t - 0.032)
+        bolt_env = math.exp(-bolt_t / 0.006) if t >= 0.032 else 0.0
+        bolt = hp_snap.process(rng.uniform(-1.0, 1.0)) * bolt_env * 0.30
+
+        # 5. Normalized studio plasma burst layer
+        stud_env = (1.0 - u) ** 0.55
+        sl = s_l[i] * 0.92 * stud_env
+        sr_v = s_r[i] * 0.92 * stud_env
+
+        left[i] = soft_clip((crack + punch + body + bolt + sl) * 0.52, 1.50)
+        right[i] = soft_clip((crack * 0.96 + punch + body * 1.04 + bolt * 0.9 + sr_v) * 0.52, 1.50)
+
+    return stereo_widen_and_crunch(left, right, delay_ms=0.65, cross=0.14, crunch_mix=0.0, room_wet=0.13)
 
 
 def gen_laser_beam(seed: int, f_start: float, f_end: float) -> tuple[list[float], list[float]]:
-    """Iconic C&C Obelisk / Heavy Industrial Laser: capacitor crack + gritty PWM/saw roar + 120Hz grid buzz + sub boom."""
+    """High-power railgun / heavy laser blast: studio railgun transient + thunderous sub-drop + voltage roar."""
     rng = random.Random(seed)
-    dur = 0.48
+    dur = 0.52
     n = int(dur * SR)
     left = [0.0] * n
     right = [0.0] * n
 
-    hp_crack = BiquadFilter("highpass", 2100.0, q=1.0)
-    bp_roar_l = BiquadFilter("bandpass", 1500.0, q=2.2)
-    bp_roar_r = BiquadFilter("bandpass", 1560.0, q=2.2)
+    hp_crack = BiquadFilter("highpass", 1800.0, q=0.85)
+    bp_roar_l = BiquadFilter("bandpass", 1400.0, q=1.5)
+    bp_roar_r = BiquadFilter("bandpass", 1460.0, q=1.5)
+    s_l, s_r = load_studio_slice("sfx_sniper_railgun_shot.wav", dur, trim_head=True, pitch=0.96 + (seed % 2) * 0.07)
 
-    p_pwm_l = 0.0
-    p_pwm_r = 0.0
     p_saw = 0.0
-    p_grid = 0.0
     p_sub = 0.0
 
     for i in range(n):
         t = i / SR
         u = i / n
 
-        # 1. Instant high-voltage capacitor crack
-        crack_env = math.exp(-t / 0.0065) if t < 0.032 else 0.0
-        crack = hp_crack.process(rng.uniform(-1.0, 1.0)) * crack_env * 1.10
+        crack_env = math.exp(-t / 0.012)
+        crack = hp_crack.process(rng.uniform(-1.0, 1.0)) * crack_env * 1.15
 
-        # 2. Gritty PWM / sawtooth laser roar (f_start -> f_end)
-        l_freq = exp_sweep(f_start, f_end, u ** 0.65)
-        p_pwm_l += l_freq / SR
-        p_pwm_r += (l_freq * 1.006) / SR
-        p_saw += (l_freq * 0.5) / SR
-        duty = 0.25 + 0.45 * math.sin(u * 14.0)
-        roar_env = min(1.0, t / 0.003) * ((1.0 - u) ** 1.1)
-        raw_l = square_wave(p_pwm_l, duty) * 0.62 + saw_wave(p_saw) * 0.48
-        raw_r = square_wave(p_pwm_r, duty) * 0.62 + saw_wave(p_saw) * 0.48
-        bp_roar_l.set_params(exp_sweep(2600.0, 520.0, u), 2.1)
-        bp_roar_r.set_params(exp_sweep(2700.0, 550.0, u), 2.1)
-        roar_l = (raw_l * 0.55 + bp_roar_l.process(raw_l + rng.uniform(-0.28, 0.28)) * 0.65) * roar_env
-        roar_r = (raw_r * 0.55 + bp_roar_r.process(raw_r + rng.uniform(-0.28, 0.28)) * 0.65) * roar_env
+        l_freq = exp_sweep(f_start * 0.82, f_end * 0.65, u ** 0.62)
+        p_saw += l_freq / SR
+        roar_env = min(1.0, t / 0.0025) * ((1.0 - u) ** 1.05)
+        raw = saw_wave(p_saw) * 0.68 + square_wave(p_saw * 0.5, 0.35) * 0.32
+        bp_roar_l.set_params(exp_sweep(2400.0, 420.0, u), 1.6)
+        bp_roar_r.set_params(exp_sweep(2500.0, 450.0, u), 1.6)
+        roar_l = (raw * 0.45 + bp_roar_l.process(raw + rng.uniform(-0.22, 0.22)) * 0.55) * roar_env * 0.72
+        roar_r = (raw * 0.45 + bp_roar_r.process(raw + rng.uniform(-0.22, 0.22)) * 0.55) * roar_env * 0.72
 
-        # 3. 120Hz industrial power-grid buzz
-        p_grid += 120.0 / SR
-        grid_env = min(1.0, t / 0.01) * ((1.0 - u) ** 1.35)
-        grid = saw_wave(p_grid) * grid_env * 0.34
-
-        # 4. Deep sub boom (110 -> 38 Hz)
-        sub_f = exp_sweep(110.0, 38.0, min(1.0, u * 1.45))
+        sub_f = exp_sweep(160.0, 38.0, min(1.0, u * 1.5))
         p_sub += sub_f / SR
-        sub_env = min(1.0, t / 0.004) * ((1.0 - u) ** 1.65)
-        sub = math.sin(p_sub * TAU) * sub_env * 0.85
+        sub_env = min(1.0, t / 0.003) * ((1.0 - u) ** 1.35)
+        sub = math.sin(p_sub * TAU) * sub_env * 1.38
 
-        left[i] = soft_clip(crack + roar_l + grid + sub, 1.9)
-        right[i] = soft_clip(crack * 0.92 + roar_r + grid + sub, 1.9)
+        stud_env = (1.0 - u) ** 0.35
+        sl = s_l[i] * 1.05 * stud_env
+        sr_v = s_r[i] * 1.05 * stud_env
 
-    return stereo_widen_and_crunch(left, right, delay_ms=1.05, cross=0.18, crunch_mix=0.26, room_wet=0.16)
+        left[i] = soft_clip((crack + roar_l + sub + sl) * 0.54, 1.45)
+        right[i] = soft_clip((crack * 0.95 + roar_r + sub + sr_v) * 0.54, 1.45)
+
+    return stereo_widen_and_crunch(left, right, delay_ms=0.95, cross=0.16, crunch_mix=0.0, room_wet=0.15)
 
 
 def gen_weapon_switch(seed: int) -> tuple[list[float], list[float]]:
@@ -419,45 +487,39 @@ def gen_weapon_switch(seed: int) -> tuple[list[float], list[float]]:
 
 
 def gen_sync_hit(seed: int, ricochet_hz: float) -> tuple[list[float], list[float]]:
-    """Metallic armor/kinetic shield ricochet + gritty spark burst + damped low-mid thump."""
+    """Heavy armor / energy shield impact: studio impact slice + low-mid thud + crisp spark crack."""
     rng = random.Random(seed)
-    dur = 0.21
+    dur = 0.28
     n = int(dur * SR)
     left = [0.0] * n
     right = [0.0] * n
 
-    hp_spark = BiquadFilter("highpass", 2600.0, q=1.2)
-    lp_thump = BiquadFilter("lowpass", 360.0, q=0.8)
+    hp_spark = BiquadFilter("highpass", 2000.0, q=0.9)
+    lp_thump = BiquadFilter("lowpass", 320.0, q=0.8)
+    s_l, s_r = load_studio_slice("sfx_energy_shield_impact.wav", dur, trim_head=True, pitch=0.95 + (seed % 2) * 0.09)
 
-    p_r = 0.0
-    p_r2 = 0.0
     p_thud = 0.0
 
     for i in range(n):
         t = i / SR
         u = i / n
 
-        # Ricochet metallic ping sweeping down slightly
-        rf = exp_sweep(ricochet_hz, ricochet_hz * 0.68, u ** 0.7)
-        p_r += rf / SR
-        p_r2 += (rf * 1.47) / SR
-        ping_env = min(1.0, t / 0.0018) * ((1.0 - u) ** 1.85)
-        ping = ring_mod(saw_wave(p_r), math.sin(p_r2 * TAU)) * ping_env * 0.72 + math.sin(p_r * TAU) * ping_env * 0.35
+        spark_env = math.exp(-t / 0.015)
+        spark = hp_spark.process(rng.uniform(-1.0, 1.0)) * spark_env * 0.82
 
-        # Gritty spark burst
-        spark_env = math.exp(-t / 0.018)
-        spark = hp_spark.process(rng.uniform(-1.0, 1.0)) * spark_env * 0.62
-
-        # Damped armor thump (190 -> 64 Hz)
-        tf = exp_sweep(190.0, 64.0, min(1.0, u * 2.2))
+        tf = exp_sweep(145.0, 45.0, min(1.0, u * 2.0))
         p_thud += tf / SR
-        thud_env = min(1.0, t / 0.002) * ((1.0 - u) ** 2.6)
-        thud = lp_thump.process(math.sin(p_thud * TAU)) * thud_env * 0.95
+        thud_env = min(1.0, t / 0.002) * ((1.0 - u) ** 2.1)
+        thud = lp_thump.process(math.sin(p_thud * TAU)) * thud_env * 1.38
 
-        left[i] = soft_clip(ping + spark + thud, 1.75)
-        right[i] = soft_clip(ping * 0.94 - spark * 0.85 + thud, 1.75)
+        stud_env = (1.0 - u) ** 0.45
+        sl = s_l[i] * 1.05 * stud_env
+        sr_v = s_r[i] * 1.05 * stud_env
 
-    return stereo_widen_and_crunch(left, right, delay_ms=0.75, cross=0.16, crunch_mix=0.25, room_wet=0.15)
+        left[i] = soft_clip((spark + thud + sl) * 0.58, 1.45)
+        right[i] = soft_clip((-spark * 0.85 + thud + sr_v) * 0.58, 1.45)
+
+    return stereo_widen_and_crunch(left, right, delay_ms=0.7, cross=0.15, crunch_mix=0.0, room_wet=0.14)
 
 
 def gen_hero_jump(seed: int) -> tuple[list[float], list[float]]:
@@ -556,46 +618,38 @@ def gen_standby_enter() -> tuple[list[float], list[float]]:
 
 
 def gen_kinetic_push(seed: int) -> tuple[list[float], list[float]]:
-    """Dune 2000 Sonic Tank style seismic/sonic pulse: pulsing AM-modulated low-mid wave + sub pressure + air blast."""
+    """Heavy tank artillery / shock cannon: studio cannon blast + earth-shaking low-end boom + explosive crack."""
     rng = random.Random(seed)
-    dur = 0.38
+    dur = 0.56
     n = int(dur * SR)
     left = [0.0] * n
     right = [0.0] * n
 
-    bp_wave = BiquadFilter("bandpass", 420.0, q=2.5)
-    p_sonic_l = 0.0
-    p_sonic_r = 0.0
+    hp_crack = BiquadFilter("highpass", 1200.0, q=0.75)
+    lp_boom = BiquadFilter("lowpass", 240.0, q=0.8)
+    s_l, s_r = load_studio_slice("sfx_heavy_cannon_fire.wav", dur, trim_head=True, pitch=0.98)
+
     p_sub = 0.0
-    p_am = 0.0
 
     for i in range(n):
         t = i / SR
         u = i / n
 
-        # 24Hz pulsing AM warble (classic Sonic Tank texture)
-        p_am += 24.0 / SR
-        am = 0.55 + 0.45 * math.sin(p_am * TAU)
+        crack_env = math.exp(-t / 0.018)
+        crack = hp_crack.process(rng.uniform(-1.0, 1.0)) * crack_env * 1.15
 
-        f_sonic = exp_sweep(260.0, 90.0, u ** 0.78)
-        p_sonic_l += f_sonic / SR
-        p_sonic_r += (f_sonic * 1.01) / SR
-        env = min(1.0, t / 0.015) * ((1.0 - u) ** 1.2)
-        s_l = (saw_wave(p_sonic_l) * 0.65 + math.sin(p_sonic_l * 2.0 * TAU) * 0.35) * am * env * 0.85
-        s_r = (saw_wave(p_sonic_r) * 0.65 + math.sin(p_sonic_r * 2.0 * TAU) * 0.35) * am * env * 0.85
+        p_sub += exp_sweep(130.0, 34.0, min(1.0, u * 1.4)) / SR
+        sub_env = min(1.0, t / 0.003) * ((1.0 - u) ** 1.3)
+        sub = lp_boom.process(math.sin(p_sub * TAU)) * sub_env * 1.65
 
-        # Deep sub pressure wave
-        p_sub += exp_sweep(125.0, 38.0, u) / SR
-        sub = math.sin(p_sub * TAU) * min(1.0, t / 0.012) * ((1.0 - u) ** 1.5) * 0.88
+        stud_env = (1.0 - u) ** 0.35
+        sl = s_l[i] * 1.10 * stud_env
+        sr_v = s_r[i] * 1.10 * stud_env
 
-        # Gritty expanding air blast
-        bp_wave.set_params(exp_sweep(340.0, 1700.0, min(1.0, u * 1.8)), 2.2)
-        blast = bp_wave.process(rng.uniform(-1.0, 1.0)) * env * 0.85
+        left[i] = soft_clip((crack + sub + sl) * 0.52, 1.50)
+        right[i] = soft_clip((crack * 0.94 + sub + sr_v) * 0.52, 1.50)
 
-        left[i] = soft_clip(s_l + sub + blast, 1.8)
-        right[i] = soft_clip(s_r + sub - blast * 0.85, 1.8)
-
-    return stereo_widen_and_crunch(left, right, delay_ms=1.2, cross=0.20, crunch_mix=0.25, room_wet=0.17)
+    return stereo_widen_and_crunch(left, right, delay_ms=1.0, cross=0.18, crunch_mix=0.0, room_wet=0.16)
 
 
 def gen_light_barrier(seed: int) -> tuple[list[float], list[float]]:

@@ -12,7 +12,7 @@ description: >-
 1. Run the headless test suite first:
    `powershell -ExecutionPolicy Bypass -File tools\run_all_tests.ps1`
 2. Verify export templates exist at:
-   `%APPDATA%\Godot\export_templates\4.7.2.stable`
+   `%APPDATA%\Godot\export_templates\4.8.stable`
 3. Verify `export_presets.cfg` contains the `"Windows Desktop"` preset
    targeting `build/windows/DeusExCode.exe` (note `/build/` is gitignored).
 

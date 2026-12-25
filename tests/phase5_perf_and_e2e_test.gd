@@ -3,7 +3,7 @@ extends SceneTree
 ## اختبار المرحلة الخامسة (Phase 5): الجاهزية للإطلاق والأداء والتكامل الشامل
 ## 1) التحقق من إعدادات التصدير export_presets.cfg واستبعاد الأصول الخام (>118 MB) وأدوات التطوير.
 ## 2) اختبار الإجهاد والأداء لمعركة حية من 44 وحدة (ORACLE ضد PROMETHEUS) بجميع أنواع الدرونات والوحدات.
-## 3) اختبار مسار اللاعب الكامل من ملف حفظ جديد (القائمة الرئيسية -> المقدمة -> خريطة الـ 14 مرحلة -> RPG/نهايات -> Skirmish).
+## 3) اختبار مسار اللاعب الكامل من ملف حفظ جديد (القائمة الرئيسية -> المقدمة -> خريطة الـ 8 مراحل -> RPG/نهايات -> Skirmish).
 
 const REGISTRY := preload("res://scripts/core/rts_conflict_registry.gd")
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
@@ -122,8 +122,8 @@ func _run_test() -> void:
 		inst.queue_free()
 		await process_frame
 
-	if FLOW.get_stage_count() != 14:
-		_fail("E2E expected 14 campaign stages, got %d" % FLOW.get_stage_count())
+	if FLOW.get_stage_count() != 8:
+		_fail("E2E expected 8 campaign stages, got %d" % FLOW.get_stage_count())
 		return
 
 	for s: Dictionary in FLOW.STAGES:
@@ -142,5 +142,5 @@ func _run_test() -> void:
 	FLOW.reset_intro_session()
 	await process_frame
 
-	print("PASS: phase5_perf_and_e2e_test (export preset, %d-unit %.2fms/f stress, 14-stage E2E OK)" % [active_combat_units, avg_ms])
+	print("PASS: phase5_perf_and_e2e_test (export preset, %d-unit %.2fms/f stress, 8-stage E2E OK)" % [active_combat_units, avg_ms])
 	quit(0)

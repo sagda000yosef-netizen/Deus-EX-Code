@@ -217,7 +217,7 @@ const DECISIONS: Dictionary = {
 	},
 	"dec_prime_code": {
 		"id": "dec_prime_code",
-		"stage_id": "mission_12_prime_code",
+		"stage_id": "mission_13_gods_at_war",
 		"title_en": "THE PRIME CODE — Core Architecture",
 		"title_ar": "الشيفرة الأم — معمارية النواة",
 		"prompt_en": "All fragments of PRIME CODE are reassembled. Choose the compiler seed before entering the final war.",

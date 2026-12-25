@@ -19,14 +19,14 @@ Quick reference for AI agents so every session immediately knows what binaries, 
 ### 1. Godot Engine, Testing & Export
 | Item | Version / Spec | Path / Command |
 | :--- | :--- | :--- |
-| **Godot Editor (GUI)** | `4.7.2.stable.official` | `C:\godot\Godot_v4.7.2-stable_win64.exe` (in User `PATH`) |
-| **Godot Console (Headless / CLI)** | `4.7.2.stable.official` | `C:\godot\Godot_v4.7.2-stable_win64_console.exe` (use for stdout/tests) |
-| **Export Templates** | `4.7.2.stable` | `%APPDATA%\Godot\export_templates\4.7.2.stable` (directory may exist empty; download official template binaries before exporting) |
+| **Godot Editor (GUI)** | `4.8.stable.official` | `E:\Godot_v4.8-stable\Godot_v4.8-stable_win64.exe` (in User `PATH`) |
+| **Godot Console (Headless / CLI)** | `4.8.stable.official` | `E:\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe` (use for stdout/tests) |
+| **Export Templates** | `4.8.stable` | `%APPDATA%\Godot\export_templates\4.8.stable` (directory may exist empty; download official template binaries before exporting) |
 | **Workstation Hardware** | `AMD A6 PRO-7400B` (2 logical cores) | `7 GB RAM`, `AMD Radeon R5 (~1 GB VRAM)` — close Godot/Blender before running local LLM inference |
 | **Godot LSP / Remote Debugger** | LSP `127.0.0.1:6005`, Debug `6007` | Configured in `.vscode/settings.json` and `.vscode/launch.json` |
 | **Test Suite Runner** | 34 `.gd` scripts (`tests/`) | `powershell -ExecutionPolicy Bypass -File tools\run_all_tests.ps1` |
 | **Windows Release Exporter** | Preset `"Windows Desktop"` | `powershell -ExecutionPolicy Bypass -File tools\build_release_windows.ps1` |
-| **Visual Frame Capture** | Windowed frame capture to `user://` | `Godot_v4.7.2-stable_win64_console.exe --path . --resolution 1600x900 --script res://tools/capture_frame.gd -- --scene=<res://...> --after=5 --out=out.png` |
+| **Visual Frame Capture** | Windowed frame capture to `user://` | `Godot_v4.8-stable_win64_console.exe --path . --resolution 1600x900 --script res://tools/capture_frame.gd -- --scene=<res://...> --after=5 --out=out.png` |
 
 ### 2. CLI Tools & Runtimes (`PATH`)
 | Tool / Command | Version | Purpose |
@@ -125,7 +125,7 @@ Sidecar asset-generation system in `tools/` that builds and exports modular 2D/2
 
 #### E. Sandbox Isolation & Importing into This or Any External Project
 - **Sandbox Isolation (`.gdignore`):** Draft folders (`assets/originals/scenarios/silent_eclipse/blender_prototype/` and `modular_prototype/`, plus any `--out-dir` created by `blender_bridge.py` unless `--no-gdignore` is passed) include `.gdignore` so Godot ignores raw `.blend` files, preview sheets, and unapproved drafts.
-- **Promoting into Deus Ex Code:** Copy only approved individual sprite PNGs (`*_iso_dir*.png`, `*_horiz.png`, `*_normal.png`, `*_emissive.png`) or WAVs into `assets/originals/<faction>/...`, process via `tools/process_*.gd` (`addons/openai_image_asset_generator/image_post_processor.gd`) into `assets/processed/<faction>/...`, and verify with `Godot_v4.7.2-stable_win64_console.exe --headless --path . --quit`. Never promote `.blend` files or `preview_*.png` sheets into `assets/processed/`.
+- **Promoting into Deus Ex Code:** Copy only approved individual sprite PNGs (`*_iso_dir*.png`, `*_horiz.png`, `*_normal.png`, `*_emissive.png`) or WAVs into `assets/originals/<faction>/...`, process via `tools/process_*.gd` (`addons/openai_image_asset_generator/image_post_processor.gd`) into `assets/processed/<faction>/...`, and verify with `Godot_v4.8-stable_win64_console.exe --headless --path . --quit`. Never promote `.blend` files or `preview_*.png` sheets into `assets/processed/`.
 - **Fetching / Reusing in ANY External Project:**
   1. **Direct Asset Export:** Copy the self-contained individual `256x256` RGBA PNGs (isometric tile size `128x64`, ground anchor `(128, 174)`, Y-sorted by `gx + gy`) and `sfx/*.wav` directly into any Godot, Unity, Unreal, or custom 2D/2.5D engine.
   2. **On-Demand Cross-Project Rendering:** Run `python tools/blender_bridge.py render --blend <external.blend> --out-dir <external_project/assets> ...` from this repo (or copy `tools/blender_bridge.py` + `tools/blender_render_blend.py` into any project with Python `3.13`, `pillow`, `numpy`, and Blender `5.3`).

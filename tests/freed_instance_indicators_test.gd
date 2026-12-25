@@ -113,7 +113,48 @@ func _run_test() -> void:
 		_fail("freed group members must not produce a centroid")
 		return
 
+	# 4) اختبار انحدار RTSCombatBrain و RTSCombatUnit عند تحرير target_enemy أثناء الاشتباك أو الثبات
+	var attacker: CharacterBody2D = COMBAT_UNIT.new() as CharacterBody2D
+	attacker.set("unit_data", UNIT_BOT_RES)
+	attacker.set("faction_id", "deus")
+	attacker.position = Vector2(200.0, 200.0)
+	var attacker_brain := COMBAT_BRAIN.new()
+	attacker_brain.name = "RTSCombatBrain"
+	attacker.add_child(attacker_brain)
+	units_layer.add_child(attacker)
+
+	var victim: CharacterBody2D = COMBAT_UNIT.new() as CharacterBody2D
+	victim.set("unit_data", UNIT_ARES_RES)
+	victim.set("faction_id", "ares")
+	victim.position = Vector2(260.0, 200.0)
+	units_layer.add_child(victim)
+	await physics_frame
+
+	attacker_brain.call("issue_attack_order", victim)
+	# تحرير الهدف مباشرةً مع بقاء المرجع داخل target_enemy
+	victim.free()
+	await physics_frame
+	await physics_frame
+
+	if not bool(attacker_brain.call("_is_target_invalid", victim)):
+		_fail("RTSCombatBrain._is_target_invalid must return true for a freed target")
+		return
+	attacker_brain.call("issue_attack_order", victim)
+	attacker_brain.call("_maybe_start_tactical_retreat", victim)
+	attacker.call("fire_pulse_at", victim)
+
+	var victim2: CharacterBody2D = COMBAT_UNIT.new() as CharacterBody2D
+	victim2.set("unit_data", UNIT_ARES_RES)
+	victim2.set("faction_id", "ares")
+	victim2.position = Vector2(260.0, 200.0)
+	units_layer.add_child(victim2)
+	await physics_frame
+	attacker_brain.set("target_enemy", victim2)
+	attacker_brain.set("current_state", COMBAT_BRAIN.AIState.HOLD)
+	victim2.free()
+	await physics_frame
+
 	host.queue_free()
 	await process_frame
-	print("PASS: freed instances are safely ignored by offscreen indicators, groups and control groups.")
+	print("PASS: freed instances are safely ignored by indicators, groups, combat brain, and combat unit.")
 	quit(0)

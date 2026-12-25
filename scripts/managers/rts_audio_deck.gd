@@ -42,6 +42,7 @@ const SFX_GROUPS: Dictionary = {
 		"bus": "Weapons",
 		"pitch_min": 0.96,
 		"pitch_max": 1.05,
+		"gain_db": 1.5,
 	},
 	"laser_beam": {
 		"paths": [
@@ -51,6 +52,7 @@ const SFX_GROUPS: Dictionary = {
 		"bus": "Weapons",
 		"pitch_min": 0.96,
 		"pitch_max": 1.05,
+		"gain_db": 1.5,
 	},
 	"baton": {
 		"paths": [
@@ -61,6 +63,7 @@ const SFX_GROUPS: Dictionary = {
 		"bus": "Weapons",
 		"pitch_min": 0.94,
 		"pitch_max": 1.08,
+		"gain_db": 1.5,
 	},
 	"kinetic_strike": {
 		"paths": [
@@ -71,6 +74,7 @@ const SFX_GROUPS: Dictionary = {
 		"bus": "Weapons",
 		"pitch_min": 0.94,
 		"pitch_max": 1.08,
+		"gain_db": 1.5,
 	},
 	"rifle": {
 		"paths": [
@@ -80,7 +84,8 @@ const SFX_GROUPS: Dictionary = {
 		],
 		"bus": "Weapons",
 		"pitch_min": 0.92,
-		"pitch_max": 1.10,
+		"pitch_max": 1.08,
+		"gain_db": 1.8,
 	},
 	"rapid_shot": {
 		"paths": [
@@ -90,7 +95,8 @@ const SFX_GROUPS: Dictionary = {
 		],
 		"bus": "Weapons",
 		"pitch_min": 0.92,
-		"pitch_max": 1.10,
+		"pitch_max": 1.08,
+		"gain_db": 1.5,
 	},
 	"weapon_switch": {"paths": ["res://assets/sounds/weapons/sfx_weapon_switch.wav"], "bus": "Weapons", "pitch_min": 0.97, "pitch_max": 1.04},
 	"sync_hit": {
@@ -106,7 +112,7 @@ const SFX_GROUPS: Dictionary = {
 	"hero_land": {"paths": ["res://assets/sounds/weapons/sfx_hero_land.wav"], "bus": "SFX", "pitch_min": 0.92, "pitch_max": 1.08},
 	"standby": {"paths": ["res://assets/sounds/weapons/sfx_standby_enter.wav"], "bus": "SFX", "pitch_min": 0.98, "pitch_max": 1.02},
 	"kinetic_push": {"paths": ["res://assets/sounds/gadgets/sfx_kinetic_push.wav"], "bus": "Weapons", "pitch_min": 0.95, "pitch_max": 1.05},
-	"tank_cannon": {"paths": ["res://assets/sounds/gadgets/sfx_kinetic_push.wav"], "bus": "Weapons", "pitch_min": 0.56, "pitch_max": 0.66},
+	"tank_cannon": {"paths": ["res://assets/sounds/gadgets/sfx_kinetic_push.wav"], "bus": "Weapons", "pitch_min": 0.88, "pitch_max": 0.98, "gain_db": 2.0},
 	"tank_impact": {
 		"paths": [
 			"res://assets/sounds/weapons/sfx_sync_hit_01.wav",
@@ -136,16 +142,17 @@ const SFX_GROUPS: Dictionary = {
 	"vo_en_online": {"paths": ["res://assets/sounds/tactical_pack/vo_ai_system_online.wav"], "bus": "Voice", "pitch_min": 0.99, "pitch_max": 1.01},
 }
 
-const SFX_POOL_SIZE: int = 12
-const SPATIAL_POOL_SIZE: int = 6
+const SFX_POOL_SIZE: int = 16
+const SPATIAL_POOL_SIZE: int = 14
 
 var current_track_index: int = 0
 var is_muted: bool = false
-var bgm_volume_linear: float = 0.45
-var sfx_volume_linear: float = 0.72
-var weapons_volume_linear: float = 0.85
+var bgm_volume_linear: float = 0.58
+var sfx_volume_linear: float = 0.80
+var weapons_volume_linear: float = 0.95
 
 var _bgm_player: AudioStreamPlayer = null
+var _bgm_watchdog_timer: float = 0.0
 var _headless: bool = false
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _spatial_players: Array[AudioStreamPlayer2D] = []
@@ -197,11 +204,14 @@ func _safe_bus(bus_name: String) -> String:
 
 func _ready() -> void:
 	add_to_group("rts_audio_deck")
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	# في وضع headless (اختبارات/CI) نبني المشغلات لكن لا نبدأ تشغيل BGM — لا جهاز صوت أصلاً.
 	_headless = DisplayServer.get_name() == "headless"
+	_ensure_bgm_bus_unmuted()
 	_bgm_player = AudioStreamPlayer.new()
 	_bgm_player.name = "BGMPlayer1999"
 	_bgm_player.bus = _safe_bus("BGM")
+	_bgm_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_bgm_player.finished.connect(_on_bgm_finished)
 	add_child(_bgm_player)
 
@@ -216,8 +226,8 @@ func _ready() -> void:
 		var sp2d := AudioStreamPlayer2D.new()
 		sp2d.name = "SpatialSFXChannel_%d" % i
 		sp2d.bus = _safe_bus("Weapons")
-		sp2d.max_distance = 1600.0
-		sp2d.attenuation = 1.2
+		sp2d.max_distance = 2800.0
+		sp2d.attenuation = 0.65
 		add_child(sp2d)
 		_spatial_players.append(sp2d)
 
@@ -262,8 +272,6 @@ func _ready() -> void:
 ## إيقاف المشغلات وتفريغ موارد الصوت قبل مغادرة الشجرة (يمنع بقاء AudioStreamWAV).
 func _exit_tree() -> void:
 	is_muted = true
-	# تحرير مرجع الـ playback فورًا بدل انتظار الحلقة الصوتية (خصوصًا في headless)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(_safe_bus("BGM")), true)
 	if _bgm_player != null and is_instance_valid(_bgm_player):
 		if _bgm_player.is_inside_tree():
 			_bgm_player.stop()
@@ -278,9 +286,47 @@ func _exit_tree() -> void:
 			if sp2d.is_inside_tree():
 				sp2d.stop()
 			sp2d.stream = null
-	# إيقاف تشغيل BGM يجب أن يحدث قبل تفريغه وإلا يتحرر الـ playback ويبقى AudioStreamWAV مرجعًا
 	_sfx_cache.clear()
 	_sfx_group_meta.clear()
+
+
+func _process(delta: float) -> void:
+	if _headless or is_muted or _bgm_player == null or _bgm_player.stream == null:
+		return
+	_bgm_watchdog_timer += delta
+	if _bgm_watchdog_timer >= 0.8:
+		_bgm_watchdog_timer = 0.0
+		if not _bgm_player.playing:
+			_ensure_bgm_bus_unmuted()
+			_bgm_player.play()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
+		if not _headless and not is_muted and _bgm_player != null and _bgm_player.stream != null:
+			_ensure_bgm_bus_unmuted()
+			if not _bgm_player.playing:
+				_bgm_player.play()
+
+
+func _ensure_bgm_bus_unmuted() -> void:
+	var bgm_idx: int = AudioServer.get_bus_index(_safe_bus("BGM"))
+	if bgm_idx >= 0 and AudioServer.get_bus_volume_db(bgm_idx) > -70.0:
+		AudioServer.set_bus_mute(bgm_idx, false)
+
+
+static func enable_stream_loop(st: AudioStream) -> void:
+	if st == null:
+		return
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	elif st is AudioStreamWAV:
+		var w := st as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		var end_sample: int = int(round(w.get_length() * float(maxi(w.mix_rate, 1))))
+		if end_sample > 0:
+			w.loop_end = end_sample
 
 
 func mount_ui(top_bar_hbox: HBoxContainer, hud_root: Control) -> void:
@@ -549,7 +595,7 @@ func bind_hero(hero: Node) -> void:
 		hero.connect("standby_changed", _on_hero_standby_changed)
 
 
-func _on_hero_weapon_fired(weapon_id: String, world_pos: Vector2, hit_enemy: bool) -> void:
+func _on_hero_weapon_fired(weapon_id: String, _world_pos: Vector2, hit_enemy: bool) -> void:
 	var mapped_id: String = weapon_id
 	match weapon_id:
 		"baton":
@@ -558,9 +604,9 @@ func _on_hero_weapon_fired(weapon_id: String, world_pos: Vector2, hit_enemy: boo
 			mapped_id = "rifle"
 		"laser":
 			mapped_id = "laser_beam"
-	play_sfx_at(mapped_id, world_pos)
+	play_sfx(mapped_id, -1.0, -1.0, 2.0)
 	if hit_enemy:
-		play_sfx_at("sync_hit", world_pos, -1.0, -1.0, -3.0)
+		play_sfx("sync_hit", -1.0, -1.0, -1.0)
 
 
 func _on_hero_weapon_changed(_idx: int, _name_ar: String) -> void:
@@ -598,10 +644,12 @@ func set_track(idx: int) -> bool:
 	if _bgm_player != null and ResourceLoader.exists(p):
 		var st: AudioStream = load(p) as AudioStream
 		if st != null:
+			enable_stream_loop(st)
 			_bgm_player.stream = st
 			if _headless:
 				return true
 			if not is_muted:
+				_ensure_bgm_bus_unmuted()
 				_bgm_player.play()
 			return true
 	return false
@@ -694,10 +742,11 @@ func play_sfx(sfx_name: String, pitch_min: float = -1.0, pitch_max: float = -1.0
 
 	var meta: Dictionary = _sfx_group_meta.get(sfx_name, {})
 	var target_bus: String = str(meta.get("bus", "SFX"))
+	var gain_db: float = float(meta.get("gain_db", 0.0))
 	sp.bus = _safe_bus(target_bus)
 	sp.stream = stream
 	sp.pitch_scale = _compute_pitch(sfx_name, pitch_min, pitch_max)
-	sp.volume_db = _bus_volume_db(target_bus, volume_offset_db)
+	sp.volume_db = _bus_volume_db(target_bus, volume_offset_db + gain_db)
 	if DisplayServer.get_name() != "headless":
 		sp.play()
 	return true
@@ -722,11 +771,12 @@ func play_sfx_at(sfx_name: String, world_pos: Vector2, pitch_min: float = -1.0, 
 
 	var meta: Dictionary = _sfx_group_meta.get(sfx_name, {})
 	var target_bus: String = str(meta.get("bus", "Weapons"))
+	var gain_db: float = float(meta.get("gain_db", 0.0))
 	sp2d.bus = _safe_bus(target_bus)
 	sp2d.global_position = world_pos
 	sp2d.stream = stream
 	sp2d.pitch_scale = _compute_pitch(sfx_name, pitch_min, pitch_max)
-	sp2d.volume_db = _bus_volume_db(target_bus, volume_offset_db)
+	sp2d.volume_db = _bus_volume_db(target_bus, volume_offset_db + gain_db)
 	if DisplayServer.get_name() != "headless":
 		sp2d.play()
 	return true

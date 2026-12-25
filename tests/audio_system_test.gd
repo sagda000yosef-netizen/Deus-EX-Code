@@ -115,13 +115,42 @@ func _run_all() -> void:
 		var ms := load(m_path) as Script
 		_assert(ms != null, "Quest script failed to load: " + m_path)
 
+	# 7. Verify BGM loop settings in .import files
+	for ogg_imp: String in [
+		"res://assets/sounds/bgm/bgm_action_assault_anthem.ogg.import",
+		"res://assets/sounds/bgm/bgm_aerial_dogfight_rush.ogg.import",
+		"res://assets/sounds/bgm/bgm_boss_final_showdown.ogg.import",
+		"res://assets/sounds/bgm/bgm_command_briefing_tension.ogg.import",
+		"res://assets/sounds/bgm/bgm_cyber_tactical_combat.ogg.import",
+		"res://assets/sounds/bgm/bgm_victory_heroic_fanfare.ogg.import",
+	]:
+		var txt_o: String = FileAccess.get_file_as_string(ogg_imp)
+		_assert(txt_o.contains("loop=true"), "OGG BGM must loop=true: " + ogg_imp)
+	for wav_imp: String in [
+		"res://assets/sounds/bgm/cyber_olympics_synthwave.wav.import",
+		"res://assets/sounds/rts_1999/bgm_dune_industrial_1999.wav.import",
+		"res://assets/sounds/rts_1999/bgm_sector_recon_1999.wav.import",
+	]:
+		var txt_w: String = FileAccess.get_file_as_string(wav_imp)
+		_assert(txt_w.contains("edit/loop_mode=1"), "WAV BGM must edit/loop_mode=1: " + wav_imp)
+
+	# 8. Verify RTSAudioDeck BGM player stays looped and PROCESS_MODE_ALWAYS, and exit_tree does NOT mute global BGM bus
+	var bgm_idx: int = AudioServer.get_bus_index("BGM")
+	AudioServer.set_bus_mute(bgm_idx, false)
+	_assert(deck.set_track(0), "RTSAudioDeck.set_track(0) failed")
+	_assert(deck._bgm_player.process_mode == Node.PROCESS_MODE_ALWAYS, "BGM player must use PROCESS_MODE_ALWAYS")
+	var st_wav := deck._bgm_player.stream as AudioStreamWAV
+	_assert(st_wav == null or st_wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "WAV track must loop forward")
+	_assert(hero._is_audio_deck_connected(hero.weapon_fired), "Hero weapon_fired should detect RTSAudioDeck binding")
+
 	synth.queue_free()
 	deck.queue_free()
 	hero.queue_free()
 	await process_frame
+	_assert(not AudioServer.is_bus_mute(bgm_idx), "Global BGM bus must NOT remain muted after RTSAudioDeck exits tree")
 
 	if _failures.is_empty():
-		print("PASS: audio_system_test verified buses, 18 WAVs, WeaponData, SynthAudioManager, RTSAudioDeck, Hero, and scripts.")
+		print("PASS: audio_system_test verified buses, 18 WAVs, BGM looping, unmuted exit, WeaponData, RTSAudioDeck, and Hero.")
 		quit(0)
 	else:
 		print("FAILURES: ", _failures.size())

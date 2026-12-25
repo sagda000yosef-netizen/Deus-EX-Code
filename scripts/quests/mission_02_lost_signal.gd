@@ -53,9 +53,9 @@ func _get_mission_config() -> Dictionary:
 		"prev_scene": "res://scenes/battlefield/mission_01_system_reboot.tscn",
 		"back_btn_name": "BackMission01Button",
 		"back_btn_text": "◀ المرحلة 1",
-		"next_scene": "res://scenes/battlefield/mission_03_first_contact.tscn",
+		"next_scene": "res://scenes/battlefield/mission_05_unknown_code.tscn",
 		"next_btn_name": "TopNextStage03Button",
-		"next_btn_text": "📡 المرحلة 3: FIRST CONTACT ▶",
+		"next_btn_text": "🔑 المرحلة 3: UNKNOWN CODE ▶",
 		"hero_spawn_cell": Vector2i(4, 5),
 		"default_bg_id": "oracle_signal_sanctum",
 		"protocol_faction": "oracle",
@@ -76,10 +76,10 @@ func _get_mission_config() -> Dictionary:
 		"victory_desc": (
 			"تمت استعادة شبكة اتصالات DEUS وإنقاذ الوحدات المفقودة (ENG-12 و Shield Drone).\n"
 			+ "تم فك تردد الإشارة الغامضة: [ THE PRIME CODE ]\n"
-			+ "المرحلة التالية: المهمة 3 — FIRST CONTACT (أول تواصل مباشر مع ORACLE)."
+			+ "المرحلة التالية: المهمة 3 — UNKNOWN CODE (فك الشيفرة المجهولة)."
 		),
 		"victory_next_btn_name": "VictoryNextStage03Button",
-		"victory_next_btn_text": "▶ الانتقال إلى المرحلة 3: FIRST CONTACT",
+		"victory_next_btn_text": "▶ الانتقال إلى المرحلة 3: UNKNOWN CODE",
 		"victory_btn_width": 340.0,
 	}
 

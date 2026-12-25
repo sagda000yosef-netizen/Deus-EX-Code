@@ -60,7 +60,7 @@ func cancel_placement() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _pending_building == null:
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		_update_hover()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton

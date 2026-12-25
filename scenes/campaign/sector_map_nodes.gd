@@ -12,10 +12,10 @@ signal stage_clicked(stage_id: String)
 const FLOW := preload("res://scripts/core/rts_campaign_flow.gd")
 const UI_KIT := preload("res://ui/deus_ui_kit.gd")
 
-const ACCENT := Color("#00D4FF")
-const ACCENT_OK := Color("#00FFA3")
-const ACCENT_WARN := Color("#F59E0B")
-const TEXT := Color("#F8FAFC")
+const ACCENT := Color("#39A7DF")
+const ACCENT_OK := Color("#2EB88B")
+const ACCENT_WARN := Color("#E67E22")
+const TEXT := Color("#2C241E")
 
 const NODE_RADIUS: float = 34.0
 const PULSE_SPEED: float = 2.2
@@ -135,8 +135,8 @@ func _draw() -> void:
 		var b: Vector2 = _get_node_pos(i + 1, bounds)
 		var sid_a: String = str((FLOW.STAGES[i] as Dictionary).get("id", ""))
 		var completed_a: bool = str(_status.get(sid_a, "locked")) == "completed"
-		var line_col: Color = ACCENT_OK if completed_a else Color(0.0, 0.83, 1.0, 0.25)
-		var line_w: float = 3.0 if completed_a else 1.6
+		var line_col: Color = ACCENT_OK if completed_a else Color(0.75, 0.68, 0.58, 0.65)
+		var line_w: float = 3.5 if completed_a else 2.0
 		# خط متقطع للمقفل
 		var segs: int = 24
 		for s: int in range(segs):
@@ -153,7 +153,8 @@ func _draw() -> void:
 		var sid: String = str(stage.get("id", ""))
 		var st_str: String = str(_status.get(sid, "locked"))
 		var p: Vector2 = _get_node_pos(i, bounds)
-		var accent := Color.from_string(str(stage.get("accent", "#00D4FF")), ACCENT)
+		var raw_accent := Color.from_string(str(stage.get("accent", "#0284C7")), ACCENT)
+		var accent: Color = DeusUiKit.light_safe_accent(raw_accent)
 		var unlocked: bool = st_str != "locked"
 		var completed: bool = st_str == "completed"
 		var hovered: bool = i == _hover_idx
@@ -161,25 +162,35 @@ func _draw() -> void:
 		# هالة النبض للمفتوحة غير المكتملة
 		if st_str == "unlocked":
 			var pulse: float = 0.5 + 0.5 * sin(_phase * 2.0 + float(i) * 1.1)
-			var halo_r: float = nr + 7.0 + pulse * 6.0
-			draw_circle(p, halo_r, Color(accent.r, accent.g, accent.b, 0.18 + pulse * 0.14))
+			var halo_r: float = nr + 8.0 + pulse * 6.0
+			draw_circle(p, halo_r, Color(accent.r, accent.g, accent.b, 0.14 + pulse * 0.10))
 		elif completed:
-			draw_circle(p, nr + 4.0, Color(ACCENT_OK.r, ACCENT_OK.g, ACCENT_OK.b, 0.14))
+			draw_circle(p, nr + 5.0, Color(ACCENT_OK.r, ACCENT_OK.g, ACCENT_OK.b, 0.14))
+
+		# ظل ناعم دافئ أسفل العقدة
+		draw_circle(p + Vector2(0.0, 4.0), nr + 1.0, Color(0.30, 0.22, 0.13, 0.12))
 
 		# جسم العقدة
 		var fill: Color
 		if completed:
-			fill = Color(0.03, 0.16, 0.13, 0.95)
+			fill = Color("#E7FAF3")
 		elif unlocked:
-			fill = Color(0.04, 0.10, 0.18, 0.95)
+			fill = Color("#FFFDF9")
 		else:
-			fill = Color(0.05, 0.07, 0.11, 0.85)
+			fill = Color("#ECE3D4")
 		draw_circle(p, nr, fill)
-		draw_arc(p, nr, 0.0, TAU, 40,
-			ACCENT_OK if completed else (accent if unlocked else Color(0.35, 0.4, 0.48, 0.7)),
-			3.0 if (unlocked or completed) else 1.6, true)
+		draw_arc(
+			p,
+			nr,
+			0.0,
+			TAU,
+			40,
+			ACCENT_OK if completed else (accent if unlocked else Color("#C7B49A")),
+			3.2 if completed else (3.5 if unlocked else 1.8),
+			true
+		)
 		if hovered and unlocked:
-			draw_arc(p, nr + 3.5, 0.0, TAU, 40, Color.WHITE, 1.6, true)
+			draw_arc(p, nr + 5.0, 0.0, TAU, 40, accent, 2.0, true)
 
 		# الرقم داخل العقدة أو علامة الإكمال
 		var fnt: Font = DeusUiKit.arabic_font()
@@ -191,14 +202,14 @@ func _draw() -> void:
 		elif unlocked:
 			draw_string(fnt, p + Vector2(-14.0, 8.0), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 30.0, num_sz, TEXT)
 		else:
-			draw_string(fnt, p + Vector2(-14.0, 8.0), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 30.0, 14 if is_compact else 16, Color(0.5, 0.55, 0.62, 0.8))
+			draw_string(fnt, p + Vector2(-14.0, 8.0), "🔒", HORIZONTAL_ALIGNMENT_CENTER, 30.0, 14 if is_compact else 16, Color("#8B7D6E"))
 
 		# العنوان أسفل العقدة
 		var title: String = FLOW.get_stage_title(stage)
 		var lbl_w: float = 160.0 if is_compact else 220.0
 		var lbl_sz: int = 11 if is_compact else 13
-		var title_pos: Vector2 = p + Vector2(-lbl_w * 0.5, nr + 18.0)
-		var tcol: Color = TEXT if unlocked else Color(0.55, 0.6, 0.68, 0.8)
+		var title_pos: Vector2 = p + Vector2(-lbl_w * 0.5, nr + 20.0)
+		var tcol: Color = DeusUiKit.L_TEXT if unlocked else DeusUiKit.L_TEXT_SUBTLE
 		if fnt != null:
-			draw_string_outline(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, lbl_w, lbl_sz, 3, Color(0.0, 0.0, 0.0, 0.6))
+			draw_string_outline(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, lbl_w, lbl_sz, 3, Color(1.0, 0.99, 0.97, 0.92))
 			draw_string(fnt, title_pos, title, HORIZONTAL_ALIGNMENT_CENTER, lbl_w, lbl_sz, tcol)

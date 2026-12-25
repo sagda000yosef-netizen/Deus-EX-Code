@@ -30,4 +30,6 @@ __pycache__/
 
 # Release exports & standalone asset kit exports
 /build/
+/builds/
 /exports/
+/.firebase/

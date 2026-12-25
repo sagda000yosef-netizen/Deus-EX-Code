@@ -8,14 +8,22 @@ signal input_mode_changed(mode_id: String)
 signal manual_control_changed(enabled: bool)
 signal control_guide_toggled()
 signal primary_action_triggered()
+signal jump_triggered()
+signal back_requested()
+signal touch_controls_mode_changed(mode: String)
 signal quick_slot_triggered(slot_index: int)
 signal throttle_step_triggered(delta_step: float)
+
+const PLATFORM := preload("res://scripts/core/rts_platform_profile.gd")
 
 var active_input_mode: String = "keyboard"
 var manual_control_enabled: bool = true
 var mobile_controls_forced: bool = false
 var virtual_move_vector: Vector2 = Vector2.ZERO
+var virtual_aim_vector: Vector2 = Vector2.ZERO
 var virtual_interact_held: bool = false
+var virtual_fire_held: bool = false
+var virtual_stance: int = 0
 
 var _lt_down: bool = false
 var _rt_down: bool = false
@@ -23,11 +31,18 @@ var _rt_down: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if DisplayServer.is_touchscreen_available():
+	if PLATFORM.is_android() and get_tree() != null:
+		get_tree().set_quit_on_go_back(false)
+	if PLATFORM.is_mobile():
 		active_input_mode = "mobile"
 		mobile_controls_forced = true
 	elif not Input.get_connected_joypads().is_empty():
 		active_input_mode = "gamepad"
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back_requested.emit()
 
 
 func _input(event: InputEvent) -> void:
@@ -118,7 +133,9 @@ func _process(_delta: float) -> void:
 		_lt_down = false
 		_rt_down = false
 		virtual_move_vector = Vector2.ZERO
+		virtual_aim_vector = Vector2.ZERO
 		virtual_interact_held = false
+		virtual_fire_held = false
 		return
 
 	var lt_now: bool = false
@@ -177,6 +194,8 @@ func get_move_vector() -> Vector2:
 
 
 func get_aim_vector(fallback_dir: Vector2) -> Vector2:
+	if virtual_aim_vector.length_squared() > 0.04:
+		return virtual_aim_vector.normalized()
 	for pad_id: int in Input.get_connected_joypads():
 		var aim_x: float = Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_X)
 		var aim_y: float = Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_Y)
@@ -229,8 +248,49 @@ func set_virtual_move_vector(vec: Vector2) -> void:
 	virtual_move_vector = vec.limit_length(1.0)
 
 
+func set_virtual_aim_vector(vec: Vector2) -> void:
+	virtual_aim_vector = vec.limit_length(1.0)
+
+
 func set_virtual_interact_held(held: bool) -> void:
 	virtual_interact_held = held
+
+
+func set_virtual_fire_held(held: bool) -> void:
+	virtual_fire_held = held
+
+
+func is_virtual_fire_held() -> bool:
+	var tree: SceneTree = get_tree()
+	if tree != null and tree.paused:
+		return false
+	return virtual_fire_held
+
+
+func set_virtual_stance(stance: int) -> void:
+	virtual_stance = clampi(stance, 0, 2)
+
+
+func get_virtual_stance() -> int:
+	return virtual_stance
+
+
+func emit_virtual_jump() -> void:
+	var tree: SceneTree = get_tree()
+	if tree != null and tree.paused:
+		return
+	jump_triggered.emit()
+
+
+func set_touch_controls_mode(mode: String) -> String:
+	var saved: String = PLATFORM.set_touch_controls_mode(mode)
+	touch_controls_mode_changed.emit(saved)
+	input_mode_changed.emit(active_input_mode)
+	return saved
+
+
+func get_touch_controls_mode() -> String:
+	return PLATFORM.get_touch_controls_mode()
 
 
 func emit_virtual_primary_action() -> void:
@@ -252,7 +312,12 @@ func request_toggle_guide() -> void:
 
 
 func should_show_mobile_controls() -> bool:
-	return active_input_mode == "mobile" or mobile_controls_forced
+	var mode: String = PLATFORM.get_touch_controls_mode()
+	if mode == "hidden":
+		return false
+	if mode == "always":
+		return true
+	return active_input_mode == "mobile" or mobile_controls_forced or PLATFORM.is_mobile()
 
 
 func is_fullscreen() -> bool:

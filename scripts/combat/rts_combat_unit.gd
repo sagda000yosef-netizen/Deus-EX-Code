@@ -176,8 +176,8 @@ class TankShellFX:
 			for grp: String in scan_groups:
 				if grp == "faction_" + owner_faction:
 					continue
-				for n: Node in tree.get_nodes_in_group(grp):
-					if not (n is Node2D) or not is_instance_valid(n):
+				for n: Variant in tree.get_nodes_in_group(grp):
+					if not is_instance_valid(n) or not (n is Node2D):
 						continue
 					var u := n as Node2D
 					var uid: int = u.get_instance_id()
@@ -505,6 +505,7 @@ func _apply_facing_visual(dir: Vector2) -> void:
 		facing_quadrant = FacingQuadrant.SE if is_right else FacingQuadrant.SW
 
 	if _sprite != null:
+		var prev_norm_scale: float = _active_norm_scale
 		if _quad_textures.has(facing_quadrant):
 			_sprite.texture = _quad_textures[facing_quadrant] as Texture2D
 			_sprite.flip_h = false
@@ -519,6 +520,12 @@ func _apply_facing_visual(dir: Vector2) -> void:
 			elif _front_tex != null:
 				_sprite.texture = _front_tex
 				_active_norm_scale = _front_norm_scale
+
+		if not is_equal_approx(_active_norm_scale, prev_norm_scale):
+			_last_depth_y = -999999.0
+			var min_y: float = _cached_y_bounds.x if _has_cached_y_bounds else -60.0
+			var max_y: float = _cached_y_bounds.y if _has_cached_y_bounds else 2300.0
+			DEPTH_PERSP.apply_to_visual(_sprite, _active_norm_scale, global_position.y, min_y, max_y)
 
 		var pitch_mag: float = 0.075 if get_unit_class() == "medium_tank" else 0.045
 		if facing_quadrant == FacingQuadrant.NE or facing_quadrant == FacingQuadrant.SW:
@@ -570,24 +577,26 @@ func _spawn_tank_shell(target_unit: Node2D) -> void:
 	parent_layer.add_child(shell)
 
 
-func _spawn_pulse_bolt(target_unit: Node2D, bolt_disruption: float) -> void:
+func _spawn_pulse_bolt(target_unit: Variant, bolt_disruption: float) -> void:
 	var parent_layer: Node = get_parent()
-	if parent_layer == null or target_unit == null or not is_instance_valid(target_unit):
+	if parent_layer == null or not is_instance_valid(target_unit) or not (target_unit is Node2D):
 		return
+	var target_2d: Node2D = target_unit as Node2D
 	var bolt := PulseBoltFX.new()
 	bolt.global_position = global_position + Vector2(0.0, -10.0) + _facing * 14.0
-	bolt.target_node = target_unit
-	bolt.target_pos = target_unit.global_position + Vector2(0.0, -10.0)
+	bolt.target_node = target_2d
+	bolt.target_pos = target_2d.global_position + Vector2(0.0, -10.0)
 	bolt.disruption = bolt_disruption
 	bolt.bolt_color = _get_accent_color() if not visual_faction_id.is_empty() else (Color("#00F0FF") if faction_id == "deus" else Color("#FF4D4D"))
 	parent_layer.add_child(bolt)
 	_play_unit_sfx("rapid_shot", global_position)
 
 
-func fire_pulse_at(target_unit: Node2D) -> void:
-	if is_in_standby or target_unit == null or not is_instance_valid(target_unit):
+func fire_pulse_at(target_unit: Variant) -> void:
+	if is_in_standby or not is_instance_valid(target_unit) or not (target_unit is Node2D):
 		return
-	var dir: Vector2 = target_unit.global_position - global_position
+	var target_2d: Node2D = target_unit as Node2D
+	var dir: Vector2 = target_2d.global_position - global_position
 	var dist: float = dir.length()
 	if dir.length_squared() > 1.0:
 		_facing = dir.normalized()
@@ -598,21 +607,21 @@ func fire_pulse_at(target_unit: Node2D) -> void:
 	if u_class == "medium_tank":
 		_recoil_offset = -_facing * 6.0
 		_muzzle_flash_timer = 0.12
-		_spawn_tank_shell(target_unit)
+		_spawn_tank_shell(target_2d)
 		_play_unit_sfx("tank_cannon", global_position)
 		queue_redraw()
 		return
 
 	_volley_counter += 1
 	if dist > attack_range * 0.65 or (_volley_counter % 2 == 0):
-		_beam_target_world = target_unit.global_position
+		_beam_target_world = target_2d.global_position
 		_beam_is_laser = true
 		_beam_timer = 0.22
-		if target_unit.has_method("apply_sync_disruption"):
-			target_unit.call("apply_sync_disruption", attack_disruption)
+		if target_2d.has_method("apply_sync_disruption"):
+			target_2d.call("apply_sync_disruption", attack_disruption)
 		_play_unit_sfx("laser_beam", global_position)
 	else:
-		_burst_target = target_unit
+		_burst_target = target_2d
 		_burst_shots_left = 3
 		_burst_timer = 0.0
 	queue_redraw()

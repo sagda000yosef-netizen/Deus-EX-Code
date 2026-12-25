@@ -468,7 +468,7 @@ func _build_mission_hud() -> void:
 	top_hbox.add_child(_notif_btn)
 	var prev_btn := Button.new()
 	prev_btn.name = "PrevStage6Button"
-	prev_btn.text = "◀ مرحلة 6"
+	prev_btn.text = "◀ مرحلة 4"
 	prev_btn.focus_mode = Control.FOCUS_NONE
 	prev_btn.pressed.connect(func() -> void:
 		_go_scene("res://scenes/battlefield/deus_mining_diplomacy_hub.tscn")
@@ -476,10 +476,10 @@ func _build_mission_hud() -> void:
 	top_hbox.add_child(prev_btn)
 	var next_btn := Button.new()
 	next_btn.name = "NextStage8Button"
-	next_btn.text = "مرحلة 8 ▶"
+	next_btn.text = "مرحلة 6 ▶"
 	next_btn.focus_mode = Control.FOCUS_NONE
 	next_btn.pressed.connect(func() -> void:
-		_go_scene("res://scenes/battlefield/mission_08_oracles_vision.tscn")
+		_go_scene("res://scenes/battlefield/mission_09_golden_city.tscn")
 	)
 	top_hbox.add_child(next_btn)
 	FLOW.make_map_button(top_hbox)
@@ -646,11 +646,11 @@ func _build_mission_hud() -> void:
 
 	var next_vic_btn := Button.new()
 	next_vic_btn.name = "NextStageVictoryButton"
-	next_vic_btn.text = "▶ المرحلة 8: رؤية ORACLE"
+	next_vic_btn.text = "▶ المرحلة 6: المدينة الذهبية"
 	next_vic_btn.focus_mode = Control.FOCUS_NONE
 	next_vic_btn.custom_minimum_size = Vector2(260.0, 36.0)
 	next_vic_btn.pressed.connect(func() -> void:
-		_go_scene("res://scenes/battlefield/mission_08_oracles_vision.tscn")
+		_go_scene("res://scenes/battlefield/mission_09_golden_city.tscn")
 	)
 	v_box.add_child(next_vic_btn)
 

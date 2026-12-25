@@ -2,7 +2,7 @@
 ## CODE OF GODS
 ### Game Design Document – GDD v1.0
 
-**محرك التطوير:** Godot 4.7.2  
+**محرك التطوير:** Godot 4.8  
 **لغة البرمجة:** GDScript  
 **نوع اللعبة:** Isometric Real-Time Strategy + RPG  
 **نمط اللعب:** Single Player  

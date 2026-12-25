@@ -191,7 +191,12 @@ func _on_hero_weapon_fired(wpn: Dictionary, muzzle: Vector2, target_pos: Vector2
 	var wkind: String = str(wpn["kind"])
 	var wcol := wpn["color"] as Color
 	var base_dmg: float = float(wpn["damage"])
-	_audio.play_sfx("click" if wkind != "rocket" else "hatch")
+	if wkind == "beam":
+		_audio.play_sfx("laser_beam", 60)
+	elif wkind == "rocket":
+		_audio.play_sfx("heavy_cannon", 90)
+	else:
+		_audio.play_sfx("rifle", 55)
 
 	if wkind == "beam":
 		var hit_pt: Vector2 = target_pos
