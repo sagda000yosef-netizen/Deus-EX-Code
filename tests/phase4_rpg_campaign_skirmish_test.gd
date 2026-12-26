@@ -124,13 +124,9 @@ func _run_test() -> void:
 	hub_inst.queue_free()
 	await process_frame
 
-	# 4) اختبار المهام الجديدة 08..14 كاملة
+	# 4) اختبار مهام الحملة النشطة 09 و 13 و 14
 	for mid: String in [
-		"mission_08_oracles_vision",
 		"mission_09_golden_city",
-		"mission_10_broken_alliance",
-		"mission_11_lost_origin",
-		"mission_12_prime_code",
 		"mission_13_gods_at_war",
 		"mission_14_last_decision",
 	]:
@@ -142,7 +138,7 @@ func _run_test() -> void:
 	cs.call("reset_progress")
 	await process_frame
 
-	print("PASS: phase4_rpg_campaign_skirmish_test (4 RPG tracks, 5 endings, missions 08-14, skirmish options OK)")
+	print("PASS: phase4_rpg_campaign_skirmish_test (4 RPG tracks, 5 endings, active missions 09/13/14, skirmish options OK)")
 	quit(0)
 
 

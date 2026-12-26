@@ -60,15 +60,6 @@ func _run_test() -> void:
 			_fail("Failed to load Texture2D in Godot: %s" % png_res)
 			return
 
-		var prev_res: String = "res://scenes/buildings/%s_preview.tscn" % bid
-		if not ResourceLoader.exists(prev_res):
-			_fail("Missing building preview scene: %s" % prev_res)
-			return
-		var prev_scene: PackedScene = load(prev_res) as PackedScene
-		if prev_scene == null:
-			_fail("Failed to load preview scene: %s" % prev_res)
-			return
-
 	var fac_res: Resource = load("res://data/factions/gaia_faction.tres")
 	if fac_res == null or str(fac_res.get("faction_id")) != "gaia":
 		_fail("Missing or invalid res://data/factions/gaia_faction.tres")

@@ -46,22 +46,7 @@ func _run_all() -> void:
 		if wav != null:
 			_assert(wav.get_length() > 0.05, "WAV duration too short: " + p)
 
-	# 3. Verify WeaponData .tres resources
-	var w_paths: Array[String] = [
-		"res://data/weapons/weapon_kinetic_baton.tres",
-		"res://data/weapons/weapon_rapid_rifle.tres",
-		"res://data/weapons/weapon_laser_beam.tres",
-	]
-	for wp: String in w_paths:
-		var wd := load(wp) as WeaponData
-		_assert(wd != null, "Failed to load WeaponData: " + wp)
-		if wd != null:
-			_assert(not wd.fire_sfx_id.is_empty(), "Empty fire_sfx_id on " + wp)
-			_assert(not wd.impact_sfx_id.is_empty(), "Empty impact_sfx_id on " + wp)
-			_assert(not wd.equip_sfx_id.is_empty(), "Empty equip_sfx_id on " + wp)
-			_assert(wd.pitch_min < wd.pitch_max, "Invalid pitch range on " + wp)
-
-	# 4. Verify SynthAudioManager
+	# 3. Verify SynthAudioManager (legacy data/weapons/*.tres archived to E:\deus-ex-code-archive\)
 	var synth := SynthAudioManager.new()
 	root.add_child(synth)
 	await process_frame
@@ -99,12 +84,8 @@ func _run_all() -> void:
 	_assert(fired_count[0] == 1, "Hero weapon_fired signal did not emit")
 	_assert(jumped_count[0] == 1, "Hero hero_jumped signal did not emit")
 
-	# 6. Verify StageAudioBridge, SideViewPlayer, GadgetController scripts load cleanly
-	var bridge_script := load("res://src/stage_audio_bridge.gd") as Script
-	var player_script := load("res://src/player.gd") as Script
+	# 6. Verify GadgetController script loads cleanly (legacy src/ archived to E:\deus-ex-code-archive\)
 	var gadget_script := load("res://units/gadgets/gadget_controller.gd") as Script
-	_assert(bridge_script != null and bridge_script.can_instantiate(), "StageAudioBridge script error")
-	_assert(player_script != null and player_script.can_instantiate(), "SideViewPlayer script error")
 	_assert(gadget_script != null and gadget_script.can_instantiate(), "GadgetController script error")
 
 	for m_path: String in [

@@ -13,7 +13,7 @@ const FACTION_CATALOG := preload("res://scripts/core/rts_faction_catalog.gd")
 const DECISION_DIALOG_SCRIPT := preload("res://ui/hud/rts_campaign_decision_dialog.gd")
 const DECISIONS := preload("res://scripts/core/rts_campaign_decisions.gd")
 
-@export var mission_id: String = "mission_08_oracles_vision"
+@export var mission_id: String = "mission_09_golden_city"
 @export var mission_data: Resource = null
 
 const UNIT_ORACLE_RECON: Resource = preload("res://data/units/oracle_recon_drone.tres")
@@ -35,36 +35,6 @@ const SPRITE_PROM_MEDEVAC: String = "res://assets/processed/prometheus/vehicles/
 const SPRITE_GAIA_STRIDER: String = "res://assets/processed/gaia/units/gaia_champion.png"
 
 const MISSIONS: Dictionary = {
-	"mission_08_oracles_vision": {
-		"chapter_en": "Chapter 2 — THE FIVE THRONES",
-		"chapter_ar": "الفصل الثاني — العروش الخمسة",
-		"title_en": "MISSION 08: ORACLE'S VISION",
-		"title_ar": "المهمة 8: رؤية ORACLE",
-		"plate": "res://assets/environment/terrain/arena_oracle_signal_sanctum.png",
-		"rim": Color("#B388FF"),
-		"bg_id": "oracle_signal_sanctum",
-		"protocol": "oracle",
-		"ai_doctrine": "oracle",
-		"use_commander_ai": false,
-		"next_scene": "res://scenes/battlefield/mission_09_golden_city.tscn",
-		"prev_scene": "res://scenes/battlefield/mission_gaia_equilibrium.tscn",
-		"decision_id": "dec_oracles_vision",
-		"final_decision": false,
-		"requires_supply": false,
-		"relay_count": 2,
-		"fragment_count": 1,
-		"outpost_buildings": [
-			{"sprite": "res://assets/processed/oracle/buildings/oracle_hq.png", "cell": Vector2i(17, 11)},
-			{"sprite": "res://assets/processed/oracle/buildings/oracle_research_center.png", "cell": Vector2i(15, 9)},
-			{"sprite": "res://assets/processed/oracle/buildings/oracle_diplomatic_tower.png", "cell": Vector2i(18, 14)},
-		],
-		"enemies": [
-			{"faction": "oracle", "kind": "oracle_trooper", "cell": Vector2i(11, 8)},
-			{"faction": "oracle", "kind": "oracle_recon", "cell": Vector2i(13, 10)},
-			{"faction": "oracle", "kind": "oracle_champion", "cell": Vector2i(15, 11)},
-			{"faction": "oracle", "kind": "oracle_vehicle", "cell": Vector2i(17, 13)},
-		],
-	},
 	"mission_09_golden_city": {
 		"chapter_en": "Chapter 2 — THE FIVE THRONES",
 		"chapter_ar": "الفصل الثاني — العروش الخمسة",
@@ -94,83 +64,6 @@ const MISSIONS: Dictionary = {
 			{"faction": "prometheus", "kind": "prom_recon", "cell": Vector2i(13, 11)},
 			{"faction": "prometheus", "kind": "prom_champion", "cell": Vector2i(15, 12)},
 			{"faction": "prometheus", "kind": "prom_vehicle", "cell": Vector2i(17, 15)},
-		],
-	},
-	"mission_10_broken_alliance": {
-		"chapter_en": "Chapter 2 — THE FIVE THRONES",
-		"chapter_ar": "الفصل الثاني — العروش الخمسة",
-		"title_en": "MISSION 10: BROKEN ALLIANCE",
-		"title_ar": "المهمة 10: تحالف مكسور",
-		"plate": "res://assets/environment/terrain/arena_ares_iron_front.png",
-		"rim": Color("#F59E0B"),
-		"bg_id": "ares_iron_front",
-		"protocol": "ares",
-		"ai_doctrine": "ares",
-		"use_commander_ai": true,
-		"next_scene": "res://scenes/battlefield/mission_11_lost_origin.tscn",
-		"prev_scene": "res://scenes/battlefield/mission_09_golden_city.tscn",
-		"decision_id": "dec_broken_alliance",
-		"final_decision": false,
-		"requires_supply": false,
-		"relay_count": 2,
-		"fragment_count": 0,
-		"enemies": [
-			{"faction": "ares", "kind": "ares_bot", "cell": Vector2i(11, 7)},
-			{"faction": "ares", "kind": "ares_mech", "cell": Vector2i(14, 12)},
-			{"faction": "oracle", "kind": "oracle_champion", "cell": Vector2i(16, 14)},
-		],
-	},
-	"mission_11_lost_origin": {
-		"chapter_en": "Chapter 3 — THE FINAL EQUATION",
-		"chapter_ar": "الفصل الثالث — المعادلة الأخيرة",
-		"title_en": "MISSION 11: THE LOST ORIGIN",
-		"title_ar": "المهمة 11: الأصل المفقود",
-		"plate": "res://assets/environment/terrain/arena_deus_reboot_citadel.png",
-		"rim": Color("#38BDF8"),
-		"bg_id": "deus_reboot_citadel",
-		"protocol": "deus",
-		"ai_doctrine": "oracle",
-		"use_commander_ai": false,
-		"next_scene": "res://scenes/battlefield/mission_12_prime_code.tscn",
-		"prev_scene": "res://scenes/battlefield/mission_10_broken_alliance.tscn",
-		"decision_id": "",
-		"final_decision": false,
-		"requires_supply": false,
-		"relay_count": 1,
-		"fragment_count": 3,
-		"enemies": [
-			{"faction": "oracle", "kind": "oracle_trooper", "cell": Vector2i(11, 6)},
-			{"faction": "prometheus", "kind": "prom_champion", "cell": Vector2i(14, 13)},
-			{"faction": "prometheus", "kind": "prom_vehicle", "cell": Vector2i(17, 15)},
-		],
-	},
-	"mission_12_prime_code": {
-		"chapter_en": "Chapter 3 — THE FINAL EQUATION",
-		"chapter_ar": "الفصل الثالث — المعادلة الأخيرة",
-		"title_en": "MISSION 12: THE PRIME CODE",
-		"title_ar": "المهمة 12: الشيفرة الأم",
-		"plate": "res://assets/environment/terrain/arena_oracle_signal_sanctum.png",
-		"rim": Color("#FDE047"),
-		"bg_id": "oracle_signal_sanctum",
-		"protocol": "oracle",
-		"ai_doctrine": "oracle",
-		"use_commander_ai": true,
-		"next_scene": "res://scenes/battlefield/mission_13_gods_at_war.tscn",
-		"prev_scene": "res://scenes/battlefield/mission_11_lost_origin.tscn",
-		"decision_id": "dec_prime_code",
-		"final_decision": false,
-		"requires_supply": true,
-		"relay_count": 2,
-		"fragment_count": 2,
-		"outpost_buildings": [
-			{"sprite": "res://assets/processed/oracle/buildings/oracle_power_plant.png", "cell": Vector2i(17, 10)},
-			{"sprite": "res://assets/processed/oracle/buildings/oracle_financial_market.png", "cell": Vector2i(19, 13)},
-		],
-		"enemies": [
-			{"faction": "oracle", "kind": "oracle_champion", "cell": Vector2i(12, 9)},
-			{"faction": "oracle", "kind": "oracle_medevac", "cell": Vector2i(14, 10)},
-			{"faction": "oracle", "kind": "oracle_vehicle", "cell": Vector2i(16, 12)},
-			{"faction": "oracle", "kind": "oracle_trooper", "cell": Vector2i(18, 14)},
 		],
 	},
 	"mission_13_gods_at_war": {
@@ -245,7 +138,7 @@ var _jammer_done: bool = false
 
 
 func _get_mission_spec() -> Dictionary:
-	return MISSIONS.get(mission_id, MISSIONS["mission_08_oracles_vision"]) as Dictionary
+	return MISSIONS.get(mission_id, MISSIONS["mission_09_golden_city"]) as Dictionary
 
 
 func _get_mission_data() -> Resource:

@@ -56,10 +56,8 @@ func _run_test() -> void:
 				_fail("Missing unit sprite for %s.%s: %s" % [fid, slot, u_sp])
 				return
 
-	# 2. التحقق من أن المهام 3 و 4 و 5 تستخدم أصول ORACLE الأصلية بدل ARES
+	# 2. التحقق من أن المهمة 5 تستخدم أصول ORACLE الأصلية بدل ARES
 	for mission_path: String in [
-		"res://scenes/battlefield/mission_03_first_contact.tscn",
-		"res://scenes/battlefield/mission_04_core_factory.tscn",
 		"res://scenes/battlefield/mission_05_unknown_code.tscn",
 	]:
 		var m_packed: PackedScene = load(mission_path) as PackedScene

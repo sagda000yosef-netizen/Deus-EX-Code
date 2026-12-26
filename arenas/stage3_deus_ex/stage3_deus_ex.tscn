@@ -1,6 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="Script" path="res://arenas/stage3_deus_ex/stage3_deus_ex.gd" id="1_stage3"]
-
-[node name="Stage3DeusEx" type="Node2D"]
-script = ExtResource("1_stage3")

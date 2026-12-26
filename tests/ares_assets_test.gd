@@ -2,7 +2,7 @@ extends SceneTree
 
 ## اختبار اكتمال أصول فصيل ARES بنسبة 100%:
 ## - ares_faction.tres و ares_emblem.svg
-## - 8 مبانٍ (.tres + معاينة .tscn + PNG شفاف <= 512px)
+## - 8 مبانٍ (.tres + PNG شفاف <= 512px)
 ## - 6 موارد وحدات (.tres)
 ## - 12 سبرايتات وحدات ومركبات (6 أمامي + 6 خلفي بـ alpha حقيقية).
 
@@ -33,10 +33,6 @@ func _run_test() -> void:
 		var b_res: Resource = load("res://data/buildings/%s.tres" % bid)
 		if b_res == null or str(b_res.get("building_id")) != bid:
 			_fail("Missing or invalid ARES building .tres: %s" % bid)
-			return
-		var preview_path: String = "res://scenes/buildings/%s_preview.tscn" % bid
-		if not ResourceLoader.exists(preview_path):
-			_fail("Missing ARES building preview: %s" % preview_path)
 			return
 		var img_path: String = "res://assets/processed/ares/buildings/%s.png" % bid
 		var img := Image.new()
@@ -95,7 +91,7 @@ func _run_test() -> void:
 		_fail("Failed to load ARES emblem SVG as Texture2D")
 		return
 
-	print("PASS: All 8 ARES buildings, previews, faction, 6 unit resources, 12 unit sprites (front+back), and emblem verified.")
+	print("PASS: All 8 ARES buildings, faction, 6 unit resources, 12 unit sprites (front+back), and emblem verified.")
 	quit(0)
 
 

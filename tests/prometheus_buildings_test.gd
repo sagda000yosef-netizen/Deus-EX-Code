@@ -3,7 +3,7 @@ extends SceneTree
 ## اختبار التحقق من اكتمال منشآت PROMETHEUS الثمانية:
 ## 1. وجود جميع الصور في assets/processed/prometheus/buildings/ مع قناة ألفا حقيقية ومقاس أقصى <= 512px.
 ## 2. تحميل جميع موارد data/buildings/prometheus_*.tres بنجاح وبمسارات صحيحة.
-## 3. تحميل جميع مشاهد المعاينة scenes/buildings/prometheus_*_preview.tscn ومعرض الفصيل.
+## 3. تحميل معرض الفصيل ووحداته.
 
 const POST := preload("res://addons/openai_image_asset_generator/image_post_processor.gd")
 
@@ -57,11 +57,6 @@ func _run_test() -> void:
 			_fail("Failed to load Texture2D in Godot: %s" % png_res)
 			return
 
-		var prev_res: String = "res://scenes/buildings/%s_preview.tscn" % bid
-		if not ResourceLoader.exists(prev_res) or (load(prev_res) as PackedScene) == null:
-			_fail("Missing or invalid preview scene: %s" % prev_res)
-			return
-
 	var showcase: PackedScene = load("res://scenes/buildings/prometheus_faction_showcase.tscn") as PackedScene
 	if showcase == null:
 		_fail("Missing prometheus_faction_showcase.tscn")
@@ -112,7 +107,7 @@ func _run_test() -> void:
 			_fail("Failed to load back Texture2D: %s" % b_png_res)
 			return
 
-	print("PASS: prometheus_buildings_test (8 buildings, 8 previews, showcase, 6 front + 6 back units/drones OK)")
+	print("PASS: prometheus_buildings_test (8 buildings, showcase, 6 front + 6 back units/drones OK)")
 	quit(0)
 
 

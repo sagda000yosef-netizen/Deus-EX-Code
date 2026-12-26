@@ -26,7 +26,7 @@ func _initialize() -> void:
 
 
 func _run_test() -> void:
-	var packed: PackedScene = load("res://scenes/battlefield/mission_04_core_factory.tscn") as PackedScene
+	var packed: PackedScene = load("res://scenes/battlefield/mission_05_unknown_code.tscn") as PackedScene
 	var m: Node2D = packed.instantiate() as Node2D
 	root.add_child(m)
 	await process_frame

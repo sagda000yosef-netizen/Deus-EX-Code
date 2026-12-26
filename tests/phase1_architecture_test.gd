@@ -62,12 +62,10 @@ func _run_test() -> void:
 	# استعادة الحالة الأصلية
 	SAVE_MGR.save_game_data(backup)
 
-	# === 2) RTSMissionBase inheritance across all 6 campaign missions ===
+	# === 2) RTSMissionBase inheritance across active campaign missions ===
 	var mission_scenes: Array[String] = [
 		"res://scenes/battlefield/mission_01_system_reboot.tscn",
 		"res://scenes/battlefield/mission_02_lost_signal.tscn",
-		"res://scenes/battlefield/mission_03_first_contact.tscn",
-		"res://scenes/battlefield/mission_04_core_factory.tscn",
 		"res://scenes/battlefield/mission_05_unknown_code.tscn",
 		"res://scenes/battlefield/mission_gaia_equilibrium.tscn",
 	]

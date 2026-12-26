@@ -25,8 +25,6 @@ const BG_IDS: Array[String] = [
 const STAGE_SCENES: Array[Dictionary] = [
 	{"scene": "res://scenes/battlefield/mission_01_system_reboot.tscn", "bg": "deus_reboot_citadel"},
 	{"scene": "res://scenes/battlefield/mission_02_lost_signal.tscn", "bg": "oracle_signal_sanctum"},
-	{"scene": "res://scenes/battlefield/mission_03_first_contact.tscn", "bg": "oracle_signal_sanctum"},
-	{"scene": "res://scenes/battlefield/mission_04_core_factory.tscn", "bg": "deus_reboot_citadel"},
 	{"scene": "res://scenes/battlefield/mission_05_unknown_code.tscn", "bg": "oracle_signal_sanctum"},
 	{"scene": "res://scenes/battlefield/deus_mining_diplomacy_hub.tscn", "bg": "ares_iron_front"},
 	{"scene": "res://scenes/battlefield/mission_gaia_equilibrium.tscn", "bg": "gaia_bio_domain"},

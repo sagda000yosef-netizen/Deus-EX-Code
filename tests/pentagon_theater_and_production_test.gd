@@ -9,6 +9,7 @@ const CATALOG := preload("res://scripts/core/rts_faction_catalog.gd")
 const RADAR_SCRIPT := preload("res://scripts/managers/rts_radar_system.gd")
 const CONTEXT_MENU_SCRIPT := preload("res://ui/hud/rts_building_context_menu.gd")
 const BUILDING_SCRIPT := preload("res://scripts/buildings/rts_building.gd")
+const MISSION_01_SCENE_PATH: String = "res://scenes/battlefield/mission_01_system_reboot.tscn"
 
 
 func _initialize() -> void:
@@ -34,9 +35,9 @@ func _run_all() -> void:
 
 
 func _test_axis1_radar_and_battlefield() -> bool:
-	var bf_packed: PackedScene = load("res://scenes/battlefield/rts_battlefield.tscn") as PackedScene
+	var bf_packed: PackedScene = load(MISSION_01_SCENE_PATH) as PackedScene
 	if bf_packed == null:
-		_fail("Failed to load rts_battlefield.tscn")
+		_fail("Failed to load mission_01_system_reboot.tscn")
 		return false
 	var bf: Node2D = bf_packed.instantiate() as Node2D
 	root.add_child(bf)
@@ -48,7 +49,7 @@ func _test_axis1_radar_and_battlefield() -> bool:
 	var top_btn: Button = bf.find_child("ToggleRadarButton", true, false) as Button
 	if pill == null or mm_panel == null or top_btn == null:
 		bf.queue_free()
-		_fail("Missing CornerRadarPillButton / TacticalMinimapPanel / ToggleRadarButton in rts_battlefield")
+		_fail("Missing CornerRadarPillButton / TacticalMinimapPanel / ToggleRadarButton in mission_01_system_reboot")
 		return false
 	if not pill.visible or mm_panel.visible:
 		bf.queue_free()
@@ -69,13 +70,19 @@ func _test_axis1_radar_and_battlefield() -> bool:
 	var units_layer: Node2D = bf.get("units_layer") as Node2D
 	if units_layer == null or units_layer.get_child_count() == 0:
 		bf.queue_free()
-		_fail("Missing starter units in rts_battlefield")
+		_fail("Missing starter units in mission_01_system_reboot")
 		return false
-	var first_u: Node = units_layer.get_child(0)
-	var sp: Sprite2D = first_u.get_node_or_null("UnitSprite") as Sprite2D
-	if sp == null or sp.texture == null or not sp.texture.resource_path.contains("assets/processed/deus/"):
+	var found_deus_sprite: bool = false
+	for u_child: Node in units_layer.get_children():
+		var sp: Sprite2D = u_child.get_node_or_null("UnitSprite") as Sprite2D
+		if sp == null:
+			sp = u_child.find_child("*", true, false) as Sprite2D
+		if sp != null and sp.texture != null and sp.texture.resource_path.contains("assets/processed/deus/"):
+			found_deus_sprite = true
+			break
+	if not found_deus_sprite:
 		bf.queue_free()
-		_fail("Expected RTSKineticUnit to render authentic DEUS processed sprite")
+		_fail("Expected at least one unit to render authentic DEUS processed sprite")
 		return false
 
 	# التحقق من تميز ألوان الفصائل الخمسة في الرادار
@@ -107,8 +114,8 @@ func _test_axis2_no_legacy_and_five_factions_menu() -> bool:
 			_fail("Expected >=5 unit specs for %s, got %d" % [fid, specs.size()])
 			return false
 
-	# 2) إنتاج الوحدات من مركز القيادة في mission_04 دون أي مظهر Cyberforge
-	var m_packed: PackedScene = load("res://scenes/battlefield/mission_04_core_factory.tscn") as PackedScene
+	# 2) إنتاج الوحدات من مركز القيادة في mission_05 دون أي مظهر Cyberforge
+	var m_packed: PackedScene = load("res://scenes/battlefield/mission_05_unknown_code.tscn") as PackedScene
 	var m: Node2D = m_packed.instantiate() as Node2D
 	root.add_child(m)
 	await process_frame

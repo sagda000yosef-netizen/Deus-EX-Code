@@ -116,54 +116,8 @@ const STAGES: Array[Dictionary] = [
 	},
 ]
 
-## مراحل قديمة/مكررة معطّلة من مسار الحملة مع حفظ ملفاتها دون حذف.
-const DISABLED_LEGACY_STAGES: Array[Dictionary] = [
-	{
-		"id": "level_01_calibration",
-		"title_en": "CALIBRATION CORRIDOR",
-		"scene_path": "res://scenes/level_01.tscn",
-	},
-	{
-		"id": "level_02_neural_grid",
-		"title_en": "NEURAL GRID EXPANSION",
-		"scene_path": "res://scenes/level_02.tscn",
-	},
-	{
-		"id": "stage_04_deus_ex_arena",
-		"title_en": "DEUS EX ARENA",
-		"scene_path": "res://arenas/stage3_deus_ex/stage3_deus_ex.tscn",
-	},
-	{
-		"id": "mission_03_first_contact",
-		"title_en": "FIRST CONTACT",
-		"scene_path": "res://scenes/battlefield/mission_03_first_contact.tscn",
-	},
-	{
-		"id": "mission_04_core_factory",
-		"title_en": "THE CORE FACTORY",
-		"scene_path": "res://scenes/battlefield/mission_04_core_factory.tscn",
-	},
-	{
-		"id": "mission_08_oracles_vision",
-		"title_en": "ORACLE'S VISION",
-		"scene_path": "res://scenes/battlefield/mission_08_oracles_vision.tscn",
-	},
-	{
-		"id": "mission_10_broken_alliance",
-		"title_en": "BROKEN ALLIANCE",
-		"scene_path": "res://scenes/battlefield/mission_10_broken_alliance.tscn",
-	},
-	{
-		"id": "mission_11_lost_origin",
-		"title_en": "THE LOST ORIGIN",
-		"scene_path": "res://scenes/battlefield/mission_11_lost_origin.tscn",
-	},
-	{
-		"id": "mission_12_prime_code",
-		"title_en": "THE PRIME CODE",
-		"scene_path": "res://scenes/battlefield/mission_12_prime_code.tscn",
-	},
-]
+## المراحل القديمة/المكررة المعطّلة — تم نقلها إلى الأرشيف: E:\deus-ex-code-archive\
+const DISABLED_LEGACY_STAGES: Array[Dictionary] = []
 
 
 static func get_stage_title(stage: Dictionary) -> String:

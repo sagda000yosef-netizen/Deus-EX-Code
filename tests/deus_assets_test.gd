@@ -2,7 +2,7 @@ extends SceneTree
 
 ## اختبار اكتمال أصول فصيل DEUS بنسبة 100%:
 ## - deus_faction.tres و deus_emblem.svg
-## - 8 مبانٍ (.tres + معاينة .tscn + PNG شفاف)
+## - 8 مبانٍ (.tres + PNG شفاف)
 ## - 5 موارد وحدات (.tres)
 ## - 10 سبرايتات وحدات ومركبات (5 أمامي + 5 خلفي بـ alpha حقيقية).
 
@@ -33,10 +33,6 @@ func _run_test() -> void:
 		var b_res: Resource = load("res://data/buildings/%s.tres" % bid)
 		if b_res == null or str(b_res.get("building_id")) != bid:
 			_fail("Missing or invalid DEUS building .tres: %s" % bid)
-			return
-		var preview_path: String = "res://scenes/buildings/%s_preview.tscn" % bid
-		if not ResourceLoader.exists(preview_path):
-			_fail("Missing DEUS building preview: %s" % preview_path)
 			return
 		var img_path: String = "res://assets/processed/deus/buildings/%s.png" % bid
 		var img := Image.new()
@@ -89,7 +85,7 @@ func _run_test() -> void:
 		_fail("Failed to load DEUS emblem SVG as Texture2D")
 		return
 
-	print("PASS: All 8 DEUS buildings, previews, faction, 5 unit resources, 10 unit sprites (front+back), and emblem verified.")
+	print("PASS: All 8 DEUS buildings, faction, 5 unit resources, 10 unit sprites (front+back), and emblem verified.")
 	quit(0)
 
 
